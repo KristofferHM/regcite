@@ -14,12 +14,19 @@ from html.parser import HTMLParser
 
 NORMALISER_VERSION = 1
 
+IMAGE = "[image]"
+
 _SKIP = {"head", "script", "style"}
 _VOID = {"br", "col", "hr", "img", "input", "link", "meta"}
 _BLOCK = {"div", "hr", "li", "ol", "p", "table", "tbody", "td", "th", "thead", "tr", "ul"}
 # A label in one of these continues on the same line as the text that follows it.
 _LABEL_CLASSES = {"grid-list-column-1", "no-parag"}
 _MARKER = re.compile("[►▼][A-Z]+[0-9]*|◄")
+
+
+def normalise_line(text: str) -> str:
+    """The one text rule, for corpus lines and quotes: drop markers, collapse whitespace, NFC."""
+    return unicodedata.normalize("NFC", " ".join(_MARKER.sub(" ", text).split()))
 
 
 class _Extractor(HTMLParser):
@@ -34,7 +41,7 @@ class _Extractor(HTMLParser):
     def _break(self) -> None:
         if self._join_next:
             return
-        line = " ".join(_MARKER.sub(" ", "".join(self._buffer)).split())
+        line = normalise_line("".join(self._buffer))
         if line:
             self.lines.append(line)
         self._buffer.clear()
@@ -44,7 +51,7 @@ class _Extractor(HTMLParser):
             self._buffer.append(" ")
             return
         if tag == "img":
-            self.handle_data(" [image] ")
+            self.handle_data(f" {IMAGE} ")
             return
         classes = frozenset((dict(attrs).get("class") or "").split())
         if tag in _BLOCK:
@@ -96,4 +103,4 @@ def normalise(html: str) -> str:
     extractor = _Extractor()
     extractor.feed(html)
     extractor.close()
-    return unicodedata.normalize("NFC", "\n".join(extractor.lines)) + "\n"
+    return "\n".join(extractor.lines) + "\n"

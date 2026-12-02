@@ -1,7 +1,11 @@
-"""Split a normalised act into chunks and rejoin them. Articles only: annexes are RC-03.
+"""Split a normalised act into chunks, one per smallest labelled unit, and rejoin them.
 
-Skeleton (RC-02a starts): chunks are an article's header plus its numbered paragraphs.
-Points inside a paragraph are not split yet.
+Handled: articles, numbered paragraphs, lettered points, roman sub-points. Text that follows
+a list without a label of its own belongs to the paragraph (or article) that holds the list,
+so a path can occur twice: once before its list and once after.
+
+Not handled: annexes and tables (RC-03), numeric points such as "(1)" (RC-02b), unlabelled
+subparagraphs as units of their own, and references from one article to another (RC-11).
 """
 
 import re
@@ -10,13 +14,18 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 _ARTICLE = re.compile(r"^Article ([0-9]+[a-z]*)$", re.MULTILINE)
-_PARAGRAPH = re.compile(r"^([0-9]+[a-z]*)\. ", re.MULTILINE)
+_PARAGRAPH = re.compile(r"([0-9]+[a-z]*)\. ")
+_POINT = re.compile(r"\(([a-z]+)\) ")
 # What can follow an article without belonging to it.
 _AFTER_ARTICLE = re.compile(
     r"^(?:(?:C(?:HAPTER|hapter)|S(?:ECTION|ection)|T(?:ITLE|itle)|ANNEX) [IVXLC0-9]+[a-z]*$"
     r"|ANNEX$|This (?:Regulation|Directive) shall be binding in its entirety)",
     re.MULTILINE,
 )
+_ROMAN = (
+    "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx "
+    "xxi xxii xxiii xxiv xxv xxvi xxvii xxviii xxix xxx"
+).split()
 
 
 @dataclass(frozen=True)
@@ -30,6 +39,89 @@ class Chunk:
     end: int
     text: str
 
+    @property
+    def chunk_id(self) -> str:
+        """Unique within a corpus: a path may repeat, a start offset cannot."""
+        return f"{self.celex}/{self.version}/{self.path}@{self.start}"
+
+
+def in_unit(path: str, unit: str) -> bool:
+    """True if ``path`` is ``unit`` or lies inside it ("article 1" never holds "article 11")."""
+    return path == unit or path.startswith(unit + "(")
+
+
+def _next_letter(point: str) -> str:
+    return chr(ord(point) + 1) if len(point) == 1 and point < "z" else ""
+
+
+class _Labeller:
+    """Walks an article's lines and says which unit each line belongs to."""
+
+    def __init__(self, article: str) -> None:
+        self._base = f"article {article}"
+        self._paragraph = ""
+        self._point = ""
+        self._sub = ""
+        self._opens_list = False
+        self._seen: set[str] = set()
+
+    def _path(self) -> str:
+        labels = (self._paragraph, self._point, self._sub)
+        return self._base + "".join(f"({label})" for label in labels if label)
+
+    def path_of(self, line: str) -> str:
+        paragraph, point = _PARAGRAPH.match(line), _POINT.match(line)
+        if paragraph:
+            self._paragraph, self._point, self._sub = paragraph[1], "", ""
+        elif point:
+            self._enter_point(point[1])
+        else:
+            self._point, self._sub = "", ""
+        self._opens_list = line.endswith(":")
+        path = self._path()
+        if paragraph or point:
+            if path in self._seen:
+                raise ValueError(f"{path}: label occurs twice")
+            self._seen.add(path)
+        return path
+
+    def _enter_point(self, label: str) -> None:
+        """Tell the letter (i) from the roman (i): sequence first, then whether a list opened."""
+        continues_sub = (
+            label in _ROMAN
+            and bool(self._sub)
+            and _ROMAN.index(label) == _ROMAN.index(self._sub) + 1
+        )
+        opens_sub = label == "i" and bool(self._point) and not self._sub and self._opens_list
+        continues_letters = bool(self._point) and label == _next_letter(self._point)
+        if continues_sub and continues_letters:
+            raise ValueError(f"{self._path()}: ({label}) could be a letter or a numeral")
+        if continues_sub or opens_sub:
+            self._sub = label
+        else:
+            self._point, self._sub = label, ""
+
+
+def _article_chunks(
+    text: str, celex: str, version: str, article: str, start: int, end: int
+) -> list[Chunk]:
+    title = text[start:end].split("\n")[1]
+    if not title:
+        raise ValueError(f"{celex}: article {article} has no title")
+    labeller = _Labeller(article)
+    spans: list[tuple[str, int, int]] = []
+    position = start
+    for number, line in enumerate(text[start:end].splitlines(keepends=True)):
+        # The "Article N" line and the printed title are never labels.
+        path = f"article {article}" if number < 2 else labeller.path_of(line.rstrip("\n"))
+        stop = position + len(line)
+        if spans and spans[-1][0] == path:
+            spans[-1] = (path, spans[-1][1], stop)
+        else:
+            spans.append((path, position, stop))
+        position = stop
+    return [Chunk(celex, version, article, p, title, a, b, text[a:b]) for p, a, b in spans]
+
 
 def parse_act(text: str, celex: str, version: str) -> list[Chunk]:
     """Offsets index ``text``: every chunk satisfies ``text[start:end] == chunk.text``."""
@@ -40,23 +132,28 @@ def parse_act(text: str, celex: str, version: str) -> list[Chunk]:
     if len(set(numbers)) != len(numbers):
         # Quoted amendments could look like articles; a wrong split must not pass silently.
         raise ValueError(f"{celex}: repeated article numbers")
-    chunks = []
+    chunks: list[Chunk] = []
     for i, header in enumerate(headers):
         limit = headers[i + 1].start() if i + 1 < len(headers) else len(text)
         after = _AFTER_ARTICLE.search(text, header.end(), limit)
         end = after.start() if after else limit
-        body = text[header.end() + 1 : end]
-        heading = body.split("\n", 1)[0]
-        paragraphs = list(_PARAGRAPH.finditer(text, header.end(), end))
-        article = header[1]
-        starts = [(header.start(), article)]
-        starts += [(m.start(), f"{article}({m[1]})") for m in paragraphs]
-        bounds = [start for start, _ in starts[1:]] + [end]
-        for (start, path), stop in zip(starts, bounds, strict=True):
-            chunks.append(
-                Chunk(celex, version, article, path, heading, start, stop, text[start:stop])
-            )
+        chunks += _article_chunks(text, celex, version, header[1], header.start(), end)
     return chunks
+
+
+def gaps(text: str, chunks: Iterable[Chunk]) -> list[tuple[int, int]]:
+    """The stretches of ``text`` outside every chunk, in order. Refuses overlapping chunks."""
+    found = []
+    position = 0
+    for chunk in sorted(chunks, key=lambda c: c.start):
+        if chunk.start < position:
+            raise ValueError(f"{chunk.chunk_id}: overlaps the chunk before it")
+        if chunk.start > position:
+            found.append((position, chunk.start))
+        position = chunk.end
+    if position < len(text):
+        found.append((position, len(text)))
+    return found
 
 
 def rejoin(chunks: Iterable[Chunk], article: str) -> str:

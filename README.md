@@ -2,7 +2,7 @@
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E1:** what runs is the pinned corpus fetch and its offline check, the leak check, CI jobs for hygiene, lint, types and tests, and a first article parser. **There is no search, answer, citation check, evaluation, page or deployment, and no metric has been measured.**
+**Status, evening E2:** what runs is the pinned corpus fetch and its offline check, the leak check, CI, and, as library code for the MRV articles only, a parser, a verbatim citation verifier and lexical search. **There is no command line, answer, hybrid search, evaluation, page or deployment, and no metric has been measured.**
 
 Works today:
 
