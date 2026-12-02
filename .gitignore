@@ -7,8 +7,10 @@ __pycache__/
 .mypy_cache/
 
 # local data, never committed
-data/raw/
-data/index/
+data/
+*.sqlite
+*.sqlite3
+*.db
 .env
 .env.*
 !.env.example

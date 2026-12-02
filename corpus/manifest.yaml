@@ -1,0 +1,37 @@
+# Pinned corpus. Changing a digest is a reviewed edit, never something a script does.
+# sha256 covers the normalised text (UTF-8, LF) exactly as written to data/raw/<celex>.txt.
+#
+# Source: © European Union, EUR-Lex / Publications Office. Texts are normalised, so they
+# are changed from the source; only the Official Journal is authentic.
+#
+# Endpoint: the Publications Office (Cellar) English XHTML manifestation. The URL was found by
+# requesting https://publications.europa.eu/resource/celex/<version or celex> with
+# "Accept: application/xhtml+xml" and "Accept-Language: eng", then following the redirect.
+# The plain EUR-Lex legal-content URL answered HTTP 202 with an empty body on 2026-12-02.
+normaliser: 1
+acts:
+  - celex: 32003L0087
+    name: EU ETS Directive 2003/87/EC
+    version: 02003L0087-20240301
+    source_url: https://publications.europa.eu/resource/cellar/1c8a1afb-f104-11ee-8e14-01aa75ed71a1.0006.02/DOC_1
+    sha256: "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a"
+    fetched_on: "2026-12-02"
+    unconfirmed: whether a correction to this consolidation exists
+
+  - celex: 32015R0757
+    name: MRV Regulation (EU) 2015/757
+    version: 02015R0757-20250101
+    source_url: https://publications.europa.eu/resource/cellar/78b2d4f6-ee43-11ef-b5e9-01aa75ed71a1.0006.02/DOC_1
+    sha256: "4f0c5382c92852b4170b1fdf8ea075b716927c8cf500fc19ea0ab771cfde18b0"
+    fetched_on: "2026-12-02"
+    unconfirmed: whether a correction to this consolidation exists
+
+  - celex: 32023R1805
+    name: FuelEU Maritime Regulation (EU) 2023/1805
+    # Consolidation 02023R1805-20230922 is listed, but Cellar served no English XHTML, HTML or
+    # PDF for it (404) on 2026-12-02, so the original Official Journal text is pinned.
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/c9a4756f-58e4-11ee-9220-01aa75ed71a1.0006.03/DOC_1
+    sha256: "e8a0a63297f4e014d094e010c3ccf97207b4684c31866f478d5d3993d80f7b2e"
+    fetched_on: "2026-12-02"
+    unconfirmed: how the 2023-09-22 consolidation differs from this original text

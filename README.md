@@ -2,15 +2,24 @@
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, 2 Dec 2026: planning only. No application code exists, nothing is deployed and no metric has been measured.** The commands below are targets and do not work yet: `serve` in Sprint 2, the rest in Sprint 0.
+**Status, evening E1:** what runs is the pinned corpus fetch and its offline check, the leak check, CI jobs for hygiene, lint, types and tests, and a first article parser. **There is no search, answer, citation check, evaluation, page or deployment, and no metric has been measured.**
 
-## Run with no cloud account (target)
+Works today:
+
+```
+uv sync
+uv run python scripts/fetch_corpus.py          # pinned texts into data/raw (ignored)
+uv run python scripts/fetch_corpus.py --check  # verify them, no network
+uv run python scripts/check_leaks.py
+uv run pytest
+```
+
+## Run with no cloud account (target, not working yet)
 
 Needs Python, [uv](https://docs.astral.sh/uv/) and one online setup. No key or account; offline afterwards.
 
 ```
 uv sync
-uv run regcite fetch     # pinned EUR-Lex texts into data/ (ignored)
 uv run regcite index
 uv run regcite ask "What must be monitored and reported for a ro-ro cargo?"
 uv run regcite serve     # local page and API

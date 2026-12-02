@@ -6,7 +6,7 @@ Format: ID, title, MoSCoW, points, sprint. 1 point = 1 hour, uncalibrated until 
 
 **RC-00 House rules enforced · Must · 1 · S0**
 As owner I want leaks blocked, not discouraged.
-- Given any file under `data/` or a staged secret, when CI or pre-commit runs, then it fails. (Today `.gitignore` covers only `data/raw/` and `data/index/`.)
+- Given any file under `data/` or a staged secret, when CI or pre-commit runs, then it fails.
 
 **RC-01 Fetch a pinned corpus · Must · 2** (a: MRV only, 1, S0; b: other acts, 1, S1)
 As owner I want the same text on every machine.
