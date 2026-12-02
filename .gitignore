@@ -1,0 +1,23 @@
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# local data, never committed
+data/raw/
+data/index/
+.env
+.env.*
+!.env.example
+
+# artefacts
+out/
+artifacts/
+
+# editor
+.vscode/
+.idea/
+.DS_Store
