@@ -2,7 +2,7 @@
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E2:** what runs is the pinned corpus fetch and its offline check, the leak check, CI, and, as library code for the MRV articles only, a parser, a verbatim citation verifier and lexical search. **There is no command line, answer, hybrid search, evaluation, page or deployment, and no metric has been measured.**
+**Status, evening E3:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of one act, the MRV Regulation: lexical search, quoted passages checked verbatim, or a refusal, with no language model. It refuses questions that name the ETS Directive, FuelEU or an annex. **There is no hybrid search, reranking, language model, evaluation, page or deployment, and no metric has been measured.**
 
 Works today:
 
@@ -10,11 +10,12 @@ Works today:
 uv sync
 uv run python scripts/fetch_corpus.py          # pinned texts into data/raw (ignored)
 uv run python scripts/fetch_corpus.py --check  # verify them, no network
+uv run regcite ask "What must the monitoring plan contain?"   # --json for the full response
 uv run python scripts/check_leaks.py
 uv run pytest
 ```
 
-## Run with no cloud account (target, not working yet)
+## Run with no cloud account (target; only `ask` works, MRV articles only)
 
 Needs Python, [uv](https://docs.astral.sh/uv/) and one online setup. No key or account; offline afterwards.
 
