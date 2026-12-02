@@ -1,0 +1,27 @@
+# Golden set — template and rules
+#
+# This file is a TEMPLATE. The real set lives in corpus/golden-set.yaml and is written by the owner.
+# The assistant may scaffold this format, validate it, and propose candidate questions for review.
+# It may not write expected citations or answerability labels: an evaluation whose expected answers
+# were written by the same party that wrote the system measures agreement, not correctness.
+#
+# One entry per question. Fields:
+#   id           stable, short, eg. mrv-01
+#   question     what a person would actually type
+#   answerable   true | false
+#   cites        the units that must be retrieved, in priority order. Use the same path syntax the
+#                parser emits: "article 6", "article 6(3)", "article 6(3)(b)"
+#   grades       optional: 2 = must be retrieved and cited, 1 = good supporting evidence, 0 = irrelevant
+#   expected     for answerable: one or two sentences in your own words, no quotes needed. For
+#                unanswerable: why it is outside the corpus boundary
+#   notes        anything a reader needs, eg. "value lives in an annex table (RC-03, not built)"
+#
+# Rules for a good item:
+#   - ask it the way an operator would, not the way the regulation is worded
+#   - the expected citation must be a unit that actually contains the answer; check it by opening
+#     the act, not by trusting the system
+#   - include unanswerable items: a system that never refuses has not been tested
+#   - keep quotations out of `expected`; the quote is the system's job, the citation is yours
+
+version: 1
+items: []
