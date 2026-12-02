@@ -1,0 +1,63 @@
+# Delivery
+
+Azure facts below were checked against Microsoft's pages on 2 Dec 2026. Recheck before deploying.
+
+## No Docker on this machine
+
+The development machine has neither Docker nor Podman (checked 2 Dec 2026). **Images are built and smoke-tested only in CI**, published by digest to GHCR, and never built locally. Local runs use `uv`. A container fault is therefore seen only after a push; keep the Dockerfile small and the CI log readable. Nothing in the demo depends on a local container.
+
+The Azure CLI is also absent: deploy runs in Actions; `scripts/teardown.sh` runs in Azure Cloud Shell.
+
+## CI jobs
+
+| Job | When | Blocks |
+|---|---|---|
+| `hygiene`: secret scan, no `data/`, no index | push, PR | merge |
+| `lint` | push, PR | merge |
+| `types` (strict) | push, PR | merge |
+| `tests` (unit, provider and retriever contracts) | push, PR | merge |
+| `eval-gate` (extractive) | push, PR | merge |
+| `container`: build (the only place), offline smoke, scan | push, PR | merge |
+| `eval-release` (Ollama; Azure if configured) | nightly, manual | deploy |
+| `deploy` (OIDC, then smoke) | manual on `main` | – |
+
+Corpus and model weights are fetched by pinned hash and kept in the CI cache, never as published artifacts. If EUR-Lex is unavailable and the cache is cold, `eval-gate` fails as infrastructure; it does not pass.
+
+## Environments
+
+- **local**: any profile; the reference environment.
+- **ci**: extractive, ephemeral.
+- **demo**: one Azure environment. Rollback is redeploying the previous image digest.
+
+## Azure topology and limits relied on
+
+| Service | Limit | Consequence |
+|---|---|---|
+| Container Apps, consumption | 180,000 vCPU-s, 360,000 GiB-s and 2 million requests free per subscription-month | scale to zero, max 1 replica; at 0.5 vCPU/1 GiB the grant is 100 running hours |
+| AI Search Free (docs now brand it Foundry IQ) | 50 MB, 3 indexes, shared hardware, may be deleted when inactive, one free service | abort above 40 MB; rebuild script; no uptime claim |
+| – same | no managed identity for outbound indexers | push documents ourselves; no indexers |
+| – same | semantic ranker runs on Free within limits | not depended on; local reranker instead |
+| Azure OpenAI | no general registration form; limited-access models are an exception; Tier 0 cannot request quota increases | existing access is not the same as usable quota |
+
+Sources: [search limits](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity), [search tiers](https://learn.microsoft.com/en-us/azure/search/search-sku-tier), [Container Apps billing](https://learn.microsoft.com/en-us/azure/container-apps/billing), [limited access](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/limited-access), [OpenAI quotas](https://learn.microsoft.com/en-us/azure/foundry/openai/quotas-limits).
+
+- ASSUMPTION: vector fields work on Free (the limits page lists vector dimensions for it, but no separate vector quota). A one-document vector query when RC-23 starts confirms it.
+- ASSUMPTION: the owner's subscription has non-zero quota for one chat model. The portal's quota page confirms it.
+- ASSUMPTION: Azure OpenAI tokens are billed, with no permanent free allowance, so "free tier only" permits it solely against account credit. The price page and the owner confirm it.
+- ASSUMPTION: Sweden Central offers every service. Portal creation confirms it.
+- ASSUMPTION: role-based query access works on Search Free. If not, use a query key as a Container Apps secret.
+
+AI Search applies only once stretch story RC-23 ships; until then the app uses the local index on Azure Files.
+
+## Cost guardrail
+
+1. **Prevention:** public traffic uses `extractive`; Azure generation needs a demo token; daily token and request caps in the app; max 1 replica; Log Analytics daily cap. Keep the Azure free-account spending limit on if the account has one.
+2. **Detection:** resource-group budget with alerts at 50, 80 and 100 %. The owner sets its amount. Budgets only notify: they do not stop resources, cost data is typically 8–24 hours late and evaluation is daily. The app caps are the real brake.
+3. **Removal:** `scripts/teardown.sh` prints the subscription and resource group, requires the group name to be typed, refuses a group lacking the `project=regcite` tag, deletes, waits and verifies. It also lists soft-deleted Azure OpenAI accounts for purging. Run it after the interview process; rehearse in Sprint 2.
+
+## Secrets
+
+- `.env` locally, ignored; `.env.example` holds names only.
+- GitHub → Azure by OIDC, limited to the resource group and `demo` environment; no client secret.
+- Managed identity for app → Azure OpenAI; keys only where identity is unsupported, held as Container Apps secrets.
+- Logs redact authorization headers and omit question text by default.
