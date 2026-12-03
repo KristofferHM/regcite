@@ -196,7 +196,7 @@ def test_terminal_output_holds_no_control_characters(answerer: Answerer) -> None
 
 
 def test_answered_json_shape(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["ask", "What is a port of call?", "--json"]) == 0
+    assert main(["ask", "What is a port of call under the MRV Regulation?", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert list(payload) == [
         "question",

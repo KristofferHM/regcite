@@ -20,7 +20,7 @@ from regcite.parse import Chunk, in_unit, parse_act
 # chunk of the MRV Regulation ("Article 2 Scope") can still be quoted whole (tested).
 MIN_QUOTE_CHARS = 15
 
-_PATH = re.compile(r"(?:article )?([0-9]+[a-z]*(?:\([0-9a-z]+\))*)")
+_PATH = re.compile(r"(?:article )?([0-9]+[a-z]*(?:\([0-9a-z-]+\)(?:\.[0-9]+)?)*)")
 _JOINERS = "'\u2019-\u2010\u2011"
 
 

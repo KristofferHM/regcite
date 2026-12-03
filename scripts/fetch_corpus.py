@@ -28,7 +28,9 @@ def main(argv: list[str] | None = None) -> int:
             for act in acts:
                 print(f"{act.celex} {digest(fetch_text(act))}")
             return 0
-        problems = check(acts, args.raw) if args.check else fetch(acts, args.raw)
+        problems = [] if args.check else fetch(acts, args.raw)
+        # A fetch is believed only once every pinned act is really on disk.
+        problems = problems or check(acts, args.raw)
     except (OSError, CorpusError) as error:
         print(f"ERROR {error}", file=sys.stderr)
         return 1

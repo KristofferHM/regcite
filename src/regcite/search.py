@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-from regcite.parse import Chunk, in_unit
+from regcite.parse import Chunk, in_unit, same_label
 
 K1 = 1.2
 B = 0.75
@@ -25,7 +25,7 @@ SNIPPET_CHARS = 160
 
 _TOKEN = re.compile(r"[^\W_]+")
 _REFERENCE = re.compile(
-    r"(?P<word>article|art\.?)?\s*(?P<number>[0-9]+[a-z]*)(?P<parts>(?:\s*\([0-9a-z]+\))*)",
+    r"(?P<word>article|art\.?)?\s*(?P<number>[0-9]+[a-z]*)(?P<parts>(?:\s*\([0-9a-z-]+\))*)",
     re.IGNORECASE,
 )
 _DEFINITION = re.compile(
@@ -52,7 +52,7 @@ def tokenise(text: str) -> list[str]:
     return _TOKEN.findall(text.lower())
 
 
-def _defined_terms(chunk: Chunk) -> set[str]:
+def defined_terms(chunk: Chunk) -> set[str]:
     return {
         " ".join(tokenise(term))
         for match in _DEFINITION.finditer(chunk.text)
@@ -84,7 +84,7 @@ class LexicalIndex:
         self._lengths = [len(document) for document in documents]
         self._average = sum(self._lengths) / len(documents) if documents else 0.0
         self._df = Counter(term for counts in self._counts for term in counts)
-        self._definitions = [_defined_terms(c) for c in self._chunks]
+        self._definitions = [defined_terms(c) for c in self._chunks]
 
     def _idf(self, term: str) -> float:
         df = self._df[term]
@@ -110,7 +110,7 @@ class LexicalIndex:
         hits = [
             self._hit(i, self._score(i, terms), "reference", set())
             for i, chunk in enumerate(self._chunks)
-            if in_unit(chunk.path, unit)
+            if in_unit(same_label(chunk.path), unit)  # every list that has this label
         ]
         # "2018" may be a year; "Article 2018" cannot be anything but a missing article.
         explicit = reference["word"] or reference["parts"]

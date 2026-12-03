@@ -4,8 +4,22 @@ Handled: articles, numbered paragraphs, lettered points, roman sub-points. Text 
 a list without a label of its own belongs to the paragraph (or article) that holds the list,
 so a path can occur twice: once before its list and once after.
 
-Not handled: annexes and tables (RC-03), numeric points such as "(1)" (RC-02b), unlabelled
-subparagraphs as units of their own, and references from one article to another (RC-11).
+Repeated labels. One paragraph can hold several lists that each start again, as Article 30d(4)
+of Directive 2003/87/EC does. The first keeps the plain path, ``article 30d(4)(a)``; every point
+of the Nth such list carries ``.N``, ``article 30d(4)(a).2``. A list counts as restarted only if
+its first label repeats *and* unlabelled text has stood since the last label. Any other repeat
+raises, because it would be a misparse. The ``.N`` is ours, not the law's, which would say
+"paragraph 4, fifth subparagraph, point (a)".
+
+A line of dashes stands where a consolidation shows that something was repealed. It belongs to
+the paragraph and neither ends a list nor opens one. A repealed article leaves no heading, so it
+has no path and is not found.
+
+Numeric points such as "(1)" share the shape of paragraphs: "Article 3, point (1)" is
+``article 3(1)``.
+
+Not handled: annexes and tables (RC-03), unlabelled subparagraphs as units of their own, dash
+lists, lists inside numeric points (refused), and references between articles (RC-11).
 """
 
 import re
@@ -14,8 +28,11 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 _ARTICLE = re.compile(r"^Article ([0-9]+[a-z]*)$", re.MULTILINE)
-_PARAGRAPH = re.compile(r"([0-9]+[a-z]*)\. ")
-_POINT = re.compile(r"\(([a-z]+)\) ")
+# Amendments number paragraphs "3a" after 3 and "3-e" before it.
+_PARAGRAPH = re.compile(r"([0-9]+(?:-?[a-z]+)?)\. ")
+_POINT = re.compile(r"\(([a-z]+|[0-9]+)\) ")
+_DELETED = re.compile("\u2014{2,}")
+_FIRST = frozenset({"a", "i", "1"})  # how a list can start
 # What can follow an article without belonging to it.
 _AFTER_ARTICLE = re.compile(
     r"^(?:(?:C(?:HAPTER|hapter)|S(?:ECTION|ection)|T(?:ITLE|itle)|ANNEX) [IVXLC0-9]+[a-z]*$"
@@ -45,6 +62,15 @@ class Chunk:
         return f"{self.celex}/{self.version}/{self.path}@{self.start}"
 
 
+def is_deleted_marker(line: str) -> bool:
+    return bool(_DELETED.fullmatch(line))
+
+
+def same_label(path: str) -> str:
+    """The path as the law writes it, without the ``.N`` of a repeated list."""
+    return re.sub(r"(?<=\))\.[0-9]+", "", path)
+
+
 def in_unit(path: str, unit: str) -> bool:
     """True if ``path`` is ``unit`` or lies inside it ("article 1" never holds "article 11")."""
     return path == unit or path.startswith(unit + "(")
@@ -63,21 +89,32 @@ class _Labeller:
         self._point = ""
         self._sub = ""
         self._opens_list = False
+        self._list = 1
+        self._text_since_label = False
         self._seen: set[str] = set()
 
     def _path(self) -> str:
-        labels = (self._paragraph, self._point, self._sub)
-        return self._base + "".join(f"({label})" for label in labels if label)
+        point = f"({self._point})" if self._point else ""
+        if point and self._list > 1:
+            point += f".{self._list}"
+        paragraph = f"({self._paragraph})" if self._paragraph else ""
+        return self._base + paragraph + point + (f"({self._sub})" if self._sub else "")
 
     def path_of(self, line: str) -> str:
+        if _DELETED.fullmatch(line):
+            # Stands where a unit was repealed: it neither ends the list nor opens another.
+            return self._base + (f"({self._paragraph})" if self._paragraph else "")
         paragraph, point = _PARAGRAPH.match(line), _POINT.match(line)
         if paragraph:
-            self._paragraph, self._point, self._sub = paragraph[1], "", ""
+            self._paragraph, self._point, self._sub, self._list = paragraph[1], "", "", 1
         elif point:
             self._enter_point(point[1])
+            if self._path() in self._seen and self._text_since_label and point[1] in _FIRST:
+                self._list += 1
         else:
             self._point, self._sub = "", ""
         self._opens_list = line.endswith(":")
+        self._text_since_label = not (paragraph or point)
         path = self._path()
         if paragraph or point:
             if path in self._seen:
@@ -87,6 +124,8 @@ class _Labeller:
 
     def _enter_point(self, label: str) -> None:
         """Tell the letter (i) from the roman (i): sequence first, then whether a list opened."""
+        if self._point.isdigit() and not label.isdigit():
+            raise ValueError(f"{self._path()}: ({label}) under a numeric point is not handled")
         continues_sub = (
             label in _ROMAN
             and bool(self._sub)

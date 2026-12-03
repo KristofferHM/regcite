@@ -1,0 +1,448 @@
+"""All three acts: the corpus is what the manifest says, and each act is parsed whole."""
+
+import hashlib
+import importlib.util
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+from regcite.answer import _ORDINARY, Answer, Answerer, RefusalReason, Status, _stem, load_acts
+from regcite.corpus import CorpusError, load_manifest
+from regcite.parse import gaps, parse_act, rejoin
+from regcite.verify import Citation, ParsedAct, Reason, Rejected, Verified, by_celex, verify
+from tests.conftest import MRV, ROOT
+
+ETS = "32003L0087"
+FUELEU = "32023R1805"
+
+# From the id="art_N" elements of the pinned XHTML, read on 2026-12-02. Repealed articles
+# (such as 3e and 3f) have no such element.
+ETS_ARTICLES = (
+    "1 2 3 3a 3b 3c 3d 3g 3ga 3gb 3gc 3gd 3ge 3gf 3gg 3h 4 5 6 7 8 9 9a 10 10a 10b 10c 10ca 10d "
+    "10e 10f 11 11a 11b 12 13 14 15 15a 16 17 18 18a 18b 19 20 21 21a 22 22a 23 24 24a 25 25a 26 "
+    "27 27a 28 28a 28b 28c 29 29a 30 30a 30b 30c 30d 30e 30f 30g 30h 30i 30j 30k 30l 30m 31 32 33"
+).split()
+MRV_ARTICLES = (
+    "1 2 3 4 5 6 7 8 9 10 11 11a 12 13 14 15 16 17 18 19 20 21 22 22a 23 24 25 26"
+).split()
+ARTICLES = {ETS: ETS_ARTICLES, MRV: MRV_ARTICLES, FUELEU: [str(n) for n in range(1, 33)]}
+FLOOR = {ETS: (81, 600), MRV: (28, 219), FUELEU: (32, 300)}  # articles, chunks
+WHERE_BODY_ENDS = {
+    ETS: "ANNEX I\n",
+    MRV: "This Regulation shall be",
+    FUELEU: "This Regulation shall be",
+}
+
+each_act = pytest.mark.parametrize("celex", list(ARTICLES))
+
+
+@pytest.fixture(scope="module")
+def answerer(acts: dict[str, ParsedAct]) -> Answerer:
+    return Answerer(acts.values())
+
+
+# RC-01b: the corpus is what the manifest says.
+
+
+def test_manifest_acts_are_exactly_what_the_answerer_indexes(answerer: Answerer) -> None:
+    # Read without our own loader, so that a fault in it cannot hide an act.
+    document = yaml.safe_load((ROOT / "corpus" / "manifest.yaml").read_text(encoding="utf-8"))
+    pinned = [entry["celex"] for entry in document["acts"]]
+    assert answerer.acts() == pinned
+    # A new act needs its articles written down here before this passes.
+    assert set(pinned) == set(ARTICLES) == set(FLOOR) == set(WHERE_BODY_ENDS)
+
+
+@each_act
+def test_loaded_text_is_the_pinned_text(acts: dict[str, ParsedAct], celex: str) -> None:
+    pinned = {a.celex: a for a in load_manifest(ROOT / "corpus" / "manifest.yaml")}[celex]
+    assert acts[celex].version == pinned.version
+    assert hashlib.sha256(acts[celex].text.encode("utf-8")).hexdigest() == pinned.sha256
+
+
+def test_one_lost_act_stops_the_load(tmp_path: Path) -> None:
+    (tmp_path / "corpus").mkdir()
+    (tmp_path / "data" / "raw").mkdir(parents=True)
+    manifest = ROOT / "corpus" / "manifest.yaml"
+    (tmp_path / "corpus" / "manifest.yaml").write_bytes(manifest.read_bytes())
+    for celex in (ETS, MRV):
+        content = (ROOT / "data" / "raw" / f"{celex}.txt").read_bytes()
+        (tmp_path / "data" / "raw" / f"{celex}.txt").write_bytes(content)
+    with pytest.raises(CorpusError, match=f"{FUELEU}: missing"):
+        load_acts(tmp_path)
+
+
+def test_fetch_that_silently_loses_an_act_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spec = importlib.util.spec_from_file_location("fetch", ROOT / "scripts" / "fetch_corpus.py")
+    assert spec
+    assert spec.loader
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+
+    def loses_fueleu(acts: list[object], root: Path) -> list[str]:
+        for celex in (ETS, MRV):
+            content = (ROOT / "data" / "raw" / f"{celex}.txt").read_bytes()
+            (root / f"{celex}.txt").write_bytes(content)
+        return []  # claims that all went well
+
+    monkeypatch.setattr(script, "fetch", loses_fueleu)
+    assert script.main(["--raw", str(tmp_path)]) == 1
+    assert f"{FUELEU}: missing" in capsys.readouterr().err
+
+
+# RC-02b: every act parsed whole.
+
+
+@each_act
+def test_no_article_is_missing_or_invented(acts: dict[str, ParsedAct], celex: str) -> None:
+    act = acts[celex]
+    assert act.articles() == ARTICLES[celex]
+    articles, chunks = FLOOR[celex]
+    assert len(act.articles()) >= articles
+    assert len(act.chunks) >= chunks
+
+
+@each_act
+def test_lossless_byte_for_byte(acts: dict[str, ParsedAct], celex: str) -> None:
+    act = acts[celex]
+    between = gaps(act.text, act.chunks)
+    pieces = [(c.start, c.text) for c in act.chunks]
+    pieces += [(start, act.text[start:end]) for start, end in between]
+    raw = (ROOT / "data" / "raw" / f"{celex}.txt").read_bytes()
+    assert "".join(text for _, text in sorted(pieces)).encode("utf-8") == raw
+    # What may stand outside the chunks: front matter, headings, and everything after the body.
+    front, *headings, back = [act.text[start:end] for start, end in between]
+    assert re.search(r"CHAPTER I\n.+\n$", front, re.IGNORECASE)
+    assert back.startswith(WHERE_BODY_ENDS[celex])
+    for heading in headings:
+        lines = heading.splitlines()
+        assert len(lines) in {2, 4}
+        assert all(re.fullmatch(r"(CHAPTER|SECTION) [IVX0-9]+[a-z]?", x, re.I) for x in lines[::2])
+
+
+@each_act
+def test_chunk_metadata(acts: dict[str, ParsedAct], celex: str) -> None:
+    act = acts[celex]
+    assert len({c.chunk_id for c in act.chunks}) == len(act.chunks)
+    for chunk in act.chunks:
+        assert act.text[chunk.start : chunk.end] == chunk.text
+        assert (chunk.celex, chunk.version) == (celex, act.version)
+        assert f"Article {chunk.article}\n{chunk.heading}\n" in act.text
+        paragraph, point = r"(\([0-9]+(-?[a-z]+)?\))?", r"\(([a-z]+|[0-9]+)\)(\.[0-9]+)?"
+        sub = r"(\([ivx]+\))?"
+        assert re.fullmatch(rf"article {chunk.article}{paragraph}({point}{sub})?", chunk.path)
+
+
+@each_act
+def test_no_labelled_unit_has_two_openings(acts: dict[str, ParsedAct], celex: str) -> None:
+    """A path may come back for unlabelled text, never for a second unit with a label."""
+    opened = [
+        chunk.path
+        for chunk in acts[celex].chunks
+        if re.match(r"\(([a-z]+|[0-9]+)\) |[0-9]+(-?[a-z]+)?\. ", chunk.text)
+    ]
+    assert len(opened) == len(set(opened))
+
+
+@each_act
+def test_every_chunk_is_quotable_under_its_own_path(acts: dict[str, ParsedAct], celex: str) -> None:
+    act = acts[celex]
+    for chunk in act.chunks:
+        quote = chunk.text.strip()
+        result = verify(Citation(celex, act.version, chunk.path, quote), acts)
+        if isinstance(result, Verified):
+            assert act.text[result.start : result.end] == quote
+        else:
+            # A deletion mark or a few words are too short to be evidence, a formula is an image.
+            assert result.reason in {Reason.QUOTE_TOO_SHORT, Reason.CONTAINS_PLACEHOLDER}
+            assert len(quote) < 15 or "[image]" in quote
+
+
+def test_ets_article_30d_4_restarts_its_list(acts: dict[str, ParsedAct]) -> None:
+    """The real duplicate label: two lists, (a)-(g) and (a)-(e), in one paragraph."""
+    act = acts[ETS]
+    points = [(c.path, c.text) for c in act.chunks if c.path.startswith("article 30d(4)(")]
+    first = [f"article 30d(4)({x})" for x in "abcdefg"]
+    second = [f"article 30d(4)({x}).2" for x in "abcde"]
+    assert [path for path, _ in points] == first + second
+    texts = dict(points)
+    assert texts["article 30d(4)(a)"] == "(a) for 2026, EUR 4 000 000 000 ;\n"
+    assert texts["article 30d(4)(a).2"] == "(a) for 2028, EUR 11 400 000 000 ;\n"
+    good = Citation(ETS, act.version, "article 30d(4)(a).2", "for 2028, EUR 11 400 000 000")
+    assert isinstance(verify(good, acts), Verified)
+    wrong = Citation(ETS, act.version, "article 30d(4)(a)", "for 2028, EUR 11 400 000 000")
+    result = verify(wrong, acts)
+    assert isinstance(result, Rejected)
+    assert result.reason == Reason.FOUND_ELSEWHERE
+    assert result.found_in == ("article 30d(4)(a).2",)
+    assert "".join(c.text for c in act.chunks if c.article == "30d") == rejoin(act.chunks, "30d")
+    assert [c.path for c in act.chunks if ".2" in c.path.split(" ")[1]] == second
+
+
+def paths(body: str) -> list[str]:
+    return [c.path for c in parse_act(f"Article 1\nTitle\n{body}", ETS, "v")][1:]
+
+
+def test_second_list_keeps_its_number_for_all_its_points() -> None:
+    body = "1. A:\n(a) x\nText:\n(a) y:\n(i) s\n(b) z\nText:\n(a) w\n2. B:\n(a) v\n"
+    assert paths(body) == [
+        "article 1(1)",
+        "article 1(1)(a)",
+        "article 1(1)",
+        "article 1(1)(a).2",
+        "article 1(1)(a).2(i)",
+        "article 1(1)(b).2",
+        "article 1(1)",
+        "article 1(1)(a).3",
+        "article 1(2)",
+        "article 1(2)(a)",
+    ]
+
+
+def test_list_that_goes_on_after_text_is_not_a_second_list() -> None:
+    assert paths("1. A:\n(a) x\nText\n(b) y\n")[-1] == "article 1(1)(b)"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "1. A:\n(a) x\n(a) y\n",  # no text between: not a new list
+        "1. A:\n(a) x\n\u2014\u2014\u2014\n(a) y\n",  # a deletion mark is not text
+        "1. A:\n(a) x\n(b) y\nText\n(b) z\n",  # a list does not start at (b)
+        "1. A\nText\n1. B\n",  # paragraphs never repeat
+    ],
+)
+def test_any_other_repeat_is_a_misparse_and_raises(body: str) -> None:
+    with pytest.raises(ValueError, match="twice"):
+        paths(body)
+
+
+def test_deletion_mark_does_not_end_a_list() -> None:
+    body = "1. L:\n(a) s:\n(i) x\n\u2014\u2014\u2014\n(ii) z\n(b) y\n"
+    assert paths(body) == [
+        "article 1(1)",
+        "article 1(1)(a)",
+        "article 1(1)(a)(i)",
+        "article 1(1)",  # the mark itself
+        "article 1(1)(a)(ii)",
+        "article 1(1)(b)",
+    ]
+
+
+def test_inserted_paragraphs_before_and_after(acts: dict[str, ParsedAct]) -> None:
+    found = [c.path for c in acts[ETS].chunks if c.path.startswith("article 12(3")]
+    for label in ("3", "3-e", "3-d", "3-c", "3-b", "3-a", "3a", "3b"):
+        assert f"article 12({label})" in found
+
+
+def test_numeric_points(acts: dict[str, ParsedAct]) -> None:
+    found = [c.path for c in acts[FUELEU].chunks if c.article == "3"]
+    assert found == ["article 3", *(f"article 3({n})" for n in range(1, 43))]
+    with pytest.raises(ValueError, match="numeric point"):
+        paths("(1) x:\n(a) y\n")
+
+
+# Questions reach the right act.
+
+
+def check_claims(answer: Answer, acts: dict[str, ParsedAct], celex: str) -> None:
+    assert answer.status == Status.ANSWERED
+    assert answer.dropped == ()
+    for claim in answer.claims:
+        assert claim.celex == celex
+        assert acts[celex].text[claim.start : claim.end] == claim.quote
+        cited = Citation(celex, claim.version, claim.path, claim.quote)
+        assert isinstance(verify(cited, by_celex(acts.values())), Verified)
+
+
+def test_ets_question_is_answered_from_the_ets_directive(
+    answerer: Answerer, acts: dict[str, ParsedAct]
+) -> None:
+    answer = answerer.ask("What does Article 16(3) of the ETS Directive say?")
+    check_claims(answer, acts, ETS)
+    assert [c.path for c in answer.claims] == ["article 16(3)"]
+    assert "excess emissions penalty shall be EUR 100" in answer.claims[0].quote
+    assert answer.search.acts == ("32003L0087 (02003L0087-20240301)",)
+
+
+def test_fueleu_question_is_answered_from_fueleu(
+    answerer: Answerer, acts: dict[str, ParsedAct]
+) -> None:
+    answer = answerer.ask("What is a compliance deficit under FuelEU?")
+    check_claims(answer, acts, FUELEU)
+    assert [c.path for c in answer.claims] == ["article 3(37)"]
+
+
+@pytest.mark.parametrize(
+    ("question", "celex", "path"),
+    [
+        ("What is a shipping company?", ETS, "article 3(w)"),  # no act named
+        ("What is the FuelEU document of compliance?", FUELEU, "article 3(28)"),
+        ("What does Article 6(1) of Directive 2003/87/EC require?", ETS, "article 6(1)"),
+        ("What does Article 4(2) of Regulation (EU) 2023/1805 say?", FUELEU, "article 4(2)"),
+        ("What does Article 6(4) of the MRV Regulation say?", MRV, "article 6(4)"),
+        ("Article 12(3-e) ETS", ETS, "article 12(3-e)"),
+    ],
+)
+def test_named_act_is_the_act_quoted(
+    answerer: Answerer, acts: dict[str, ParsedAct], question: str, celex: str, path: str
+) -> None:
+    answer = answerer.ask(question)
+    check_claims(answer, acts, celex)
+    assert answer.claims[0].path == path
+
+
+def test_repeated_label_is_answered_with_both_readings(answerer: Answerer) -> None:
+    answer = answerer.ask("Article 30d(4)(a) of the ETS Directive")
+    assert [c.path for c in answer.claims] == ["article 30d(4)(a)", "article 30d(4)(a).2"]
+
+
+def test_reference_without_an_act_quotes_every_act_that_has_it(answerer: Answerer) -> None:
+    answer = answerer.ask("Article 6(1)")
+    assert {(c.celex, c.path) for c in answer.claims if c.path == "article 6(1)"} == {
+        (ETS, "article 6(1)"),
+        (MRV, "article 6(1)"),
+        (FUELEU, "article 6(1)"),
+    }
+
+
+def test_missing_article_is_missing_even_if_another_act_has_it(answerer: Answerer) -> None:
+    answer = answerer.ask("What does Article 30d of the MRV Regulation say?")
+    assert answer.refusal is not None
+    assert answer.refusal.reason == RefusalReason.OUT_OF_SCOPE
+    assert "no article 30d" in answer.refusal.explanation
+
+
+@pytest.mark.parametrize(
+    ("question", "words"),
+    [
+        ("What does the Waste Directive require?", "another act"),
+        ("What does Article 5 of the Implementing Regulation say?", "another act"),
+        ("What does Regulation (EU) 2023/956 say?", "2023/956"),
+        ("When does the B2B e-invoicing mandate bite in Norway?", "never uses"),
+        ("What does Annex I of FuelEU say?", "annexes are not indexed"),
+        ("What does MRV say about pooling?", "never uses: pooling"),
+        ("Article 3e of the ETS Directive", "no article 3e"),  # repealed
+    ],
+)
+def test_still_out_of_scope(answerer: Answerer, question: str, words: str) -> None:
+    answer = answerer.ask(question)
+    assert answer.refusal is not None
+    assert answer.refusal.reason == RefusalReason.OUT_OF_SCOPE
+    assert words in answer.refusal.explanation
+
+
+def test_article_number_with_two_acts_named_is_not_guessed(answerer: Answerer) -> None:
+    answer = answerer.ask("Article 12 of MRV and the ETS")
+    assert answer.refusal is not None
+    assert answer.refusal.reason == RefusalReason.INSUFFICIENT_EVIDENCE
+    assert "one at a time" in answer.refusal.explanation
+
+
+def test_deletion_marks_are_not_quoted(answerer: Answerer) -> None:
+    for article in ("3c", "10", "12", "25"):
+        answer = answerer.ask(f"Article {article} of the ETS Directive")
+        assert answer.claims
+        assert not any(c.quote.endswith("\u2014\u2014") for c in answer.claims)
+        assert answer.dropped == ()
+
+
+# The refusal gate: what is outside the corpus, and what a passage supports.
+
+
+def refusal_of(answer: Answer, reason: RefusalReason) -> str:
+    assert answer.status == Status.REFUSED
+    assert answer.claims == ()
+    assert answer.refusal is not None
+    assert answer.refusal.reason == reason
+    return answer.refusal.explanation
+
+
+def test_ets_scope_question_is_answered(answerer: Answerer, acts: dict[str, ParsedAct]) -> None:
+    answer = answerer.ask("Which voyages are covered by the ETS scope for maritime transport?")
+    check_claims(answer, acts, ETS)
+    assert [c.path for c in answer.claims] == ["article 3ga(1)"]
+    assert "fifty percent (50 %) of the emissions from ships" in answer.claims[0].quote
+
+
+def test_ordinary_verb_does_not_make_a_question_out_of_scope(
+    answerer: Answerer, acts: dict[str, ParsedAct]
+) -> None:
+    answer = answerer.ask("What happens if a ship exceeds its GHG intensity limit?")
+    check_claims(answer, acts, FUELEU)
+    # The limit, then what follows from missing it.
+    assert [c.path for c in answer.claims] == ["article 4(1)", "article 23(1)", "article 23(2)"]
+
+
+@pytest.mark.parametrize(
+    ("question", "reason", "words"),
+    [
+        ("What does MARPOL say?", RefusalReason.OUT_OF_SCOPE, "MARPOL, which is not loaded"),
+        (
+            "What does MARPOL require on ship electrical power demand?",
+            RefusalReason.OUT_OF_SCOPE,
+            "MARPOL, which is not loaded",
+        ),
+        # Not on the list of outside instruments, or asked of an act that mentions one.
+        ("What does FuelEU say about MARPOL?", RefusalReason.INSUFFICIENT_EVIDENCE, "passing"),
+        ("What does MEPC say?", RefusalReason.INSUFFICIENT_EVIDENCE, "passing"),
+        ("Tell me about hydrogen", RefusalReason.INSUFFICIENT_EVIDENCE, "passing"),
+    ],
+)
+def test_passing_mention_is_not_an_answer(
+    answerer: Answerer, question: str, reason: RefusalReason, words: str
+) -> None:
+    assert words in refusal_of(answerer.ask(question), reason)
+
+
+@pytest.mark.parametrize(
+    ("question", "words"),
+    [
+        ("How much ETS allowance does a Klaipeda\u2013Karlshamn crossing cost in 2026?", "cost"),
+        ("How much does an allowance cost?", "cost"),  # every word is in the acts
+        ("What is the price of an allowance?", "price"),
+        ("Should I appeal the verifier's decision, and what would it cost?", "advice"),
+        ("What does Article 99 of FuelEU say?", "no article 99"),
+        ("What does the Waste Directive require?", "another act"),
+        ("What does Regulation (EU) 2023/956 say?", "2023/956"),
+        ("Who bakes bread?", "never uses: bakes, bread"),
+    ],
+)
+def test_correct_refusals_still_refuse(answerer: Answerer, question: str, words: str) -> None:
+    assert words in refusal_of(answerer.ask(question), RefusalReason.OUT_OF_SCOPE)
+
+
+@pytest.mark.parametrize(
+    ("question", "lacks"),
+    [
+        ("What is the GHG intensity limit for trucks?", "trucks"),  # in no act
+        ("What is the GHG intensity limit for aircraft?", "aircraft"),  # in another act
+        ("What happens if a ship steals a cargo of bananas?", "steals, bananas"),
+        ("How much of a voyage's emissions is covered on a Klaipeda-Karlshamn crossing?", "klai"),
+    ],
+)
+def test_passage_about_another_subject_is_not_support(
+    answerer: Answerer, question: str, lacks: str
+) -> None:
+    explanation = refusal_of(answerer.ask(question), RefusalReason.INSUFFICIENT_EVIDENCE)
+    assert re.search(rf"lacks: .*{lacks}", explanation)
+    assert "Searched:" in explanation
+
+
+def test_one_word_question_quotes_the_article_titled_for_it(answerer: Answerer) -> None:
+    answer = answerer.ask("What are the FuelEU penalties?")
+    assert {c.article for c in answer.claims} == {"23"}
+
+
+def test_ordinary_words_are_never_words_of_a_title_or_a_definition(answerer: Answerer) -> None:
+    assert {"happens", "its"} <= _ORDINARY
+    assert not {word for word in _ORDINARY if _stem(word) in answerer._subjects}
+
+
+def test_question_about_costs_in_an_act_is_not_a_price_question(answerer: Answerer) -> None:
+    answer = answerer.ask("What does Article 3gc of the ETS Directive say about costs?")
+    assert answer.status == Status.ANSWERED

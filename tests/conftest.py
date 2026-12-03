@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from regcite.answer import load_acts
 from regcite.corpus import load_manifest
 from regcite.verify import ParsedAct
 
@@ -16,6 +17,12 @@ def mrv_bytes() -> bytes:
     if not path.is_file():
         pytest.fail(f"{path} missing: run 'uv run python scripts/fetch_corpus.py'")
     return path.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def acts() -> dict[str, ParsedAct]:
+    """Every act ``regcite ask`` loads, by CELEX."""
+    return {act.celex: act for act in load_acts(ROOT)}
 
 
 @pytest.fixture(scope="session")
