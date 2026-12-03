@@ -67,4 +67,11 @@ jobs:
       - if: steps.corpus.outputs.cache-hit != 'true'
         run: uv run python scripts/fetch_corpus.py
       - run: uv run python scripts/fetch_corpus.py --check
+      # The model id, its revision and the library version; tests check these against the code.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/regcite/models
+          key: model-bge-small-en-v1.5-aa8f8b060edb00e03bfdd08813a2949946c8ba55-fastembed-0.9.1
+      - run: uv run python scripts/fetch_model.py # downloads nothing when the cache holds it
+      - run: uv run python scripts/fetch_model.py --check
       - run: uv run pytest

@@ -116,6 +116,11 @@ class LexicalIndex:
         explicit = reference["word"] or reference["parts"]
         return hits if hits or explicit else None
 
+    def is_reference(self, query: str) -> bool:
+        """Whether the query names an article, existing or not, rather than a topic."""
+        query = query.strip()
+        return self._by_reference(query, sorted(set(tokenise(query)))) is not None
+
     def search(self, query: str, limit: int = 10) -> list[Hit]:
         """Ranked hits; an empty list when nothing matches."""
         if limit < 1:
