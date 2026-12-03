@@ -357,6 +357,12 @@ def report(run: Run) -> str:
     )
     lines += [
         "",
+        "These items were visible while the rules were written, and their failures were used to"
+        " change the rules. With so few of them the numbers are optimistic; a larger set from the"
+        " owner, and reranking, come next.",
+    ]
+    lines += [
+        "",
         "| Item | Result | Status | Ranked by | Rank of required | of supporting | Detail |",
     ]
     lines.append("|---|---|---|---|---|---|---|")

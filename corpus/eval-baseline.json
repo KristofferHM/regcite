@@ -1,7 +1,7 @@
 {
   "measured_on": "2026-12-03",
-  "commit": "0649db891fc0-dirty",
-  "reason": "First measured run of the golden set (E6). Measured locally, not in CI; every item was visible during development.",
+  "commit": "aa7a877dcdc8-dirty",
+  "reason": "E6b: the four failure classes fixed as rules. 12/14 pass, up from 6/14. Measured locally on Windows; the Linux CI run of the previous baseline matched metric for metric. Golden set unchanged.",
   "inputs": {
     "corpus": {
       "32003L0087": "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
@@ -16,18 +16,18 @@
   },
   "metrics": {
     "refusal_accuracy": {
-      "value": 0.642857,
-      "numerator": 9,
+      "value": 0.928571,
+      "numerator": 13,
       "denominator": 14,
-      "low": 0.357143,
-      "high": 0.857143
+      "low": 0.785714,
+      "high": 1.0
     },
     "refusal_precision": {
-      "value": 0.285714,
+      "value": 0.666667,
       "numerator": 2,
-      "denominator": 7,
+      "denominator": 3,
       "low": 0.0,
-      "high": 0.666667
+      "high": 1.0
     },
     "refusal_recall": {
       "value": 1.0,
@@ -37,18 +37,18 @@
       "high": 1.0
     },
     "items_citing_all_required": {
-      "value": 0.333333,
-      "numerator": 4.0,
+      "value": 0.833333,
+      "numerator": 10.0,
       "denominator": 12,
-      "low": 0.083333,
-      "high": 0.615385
+      "low": 0.615385,
+      "high": 1.0
     },
     "items_with_required_hit@5": {
-      "value": 0.666667,
-      "numerator": 8.0,
+      "value": 0.75,
+      "numerator": 9.0,
       "denominator": 12,
-      "low": 0.4,
-      "high": 0.916667
+      "low": 0.5,
+      "high": 1.0
     },
     "items_with_required_hit@10": {
       "value": 0.75,
@@ -58,11 +58,11 @@
       "high": 1.0
     },
     "recall@5": {
-      "value": 0.597222,
-      "numerator": 7.166667,
+      "value": 0.680556,
+      "numerator": 8.166667,
       "denominator": 12,
-      "low": 0.361111,
-      "high": 0.805556
+      "low": 0.458333,
+      "high": 0.875
     },
     "recall@10": {
       "value": 0.680556,
@@ -72,37 +72,37 @@
       "high": 0.875
     },
     "mrr": {
-      "value": 0.568452,
-      "numerator": 6.821429,
+      "value": 0.603175,
+      "numerator": 7.238095,
       "denominator": 12,
-      "low": 0.344322,
-      "high": 0.791667
+      "low": 0.393939,
+      "high": 0.809524
     },
     "ndcg@10": {
-      "value": 0.54756,
-      "numerator": 6.570726,
+      "value": 0.573331,
+      "numerator": 6.879975,
       "denominator": 12,
-      "low": 0.353669,
-      "high": 0.746589
+      "low": 0.381379,
+      "high": 0.764475
     },
     "citation_accuracy": {
-      "value": 0.594203,
-      "numerator": 41,
-      "denominator": 69,
-      "low": 0.333333,
-      "high": 0.894737
+      "value": 0.608696,
+      "numerator": 56,
+      "denominator": 92,
+      "low": 0.433333,
+      "high": 0.840909
     },
     "citation_coverage": {
-      "value": 0.307692,
-      "numerator": 4,
+      "value": 0.846154,
+      "numerator": 11,
       "denominator": 13,
-      "low": 0.071429,
-      "high": 0.6
+      "low": 0.615385,
+      "high": 1.0
     },
     "verification_rate": {
       "value": 1.0,
-      "numerator": 69,
-      "denominator": 69,
+      "numerator": 92,
+      "denominator": 92,
       "low": 1.0,
       "high": 1.0
     }
@@ -110,16 +110,16 @@
   "items": {
     "mrv-01": true,
     "mrv-02": true,
-    "mrv-03": false,
-    "mrv-04": false,
-    "mrv-05": false,
+    "mrv-03": true,
+    "mrv-04": true,
+    "mrv-05": true,
     "mrv-06": true,
-    "mrv-07": false,
-    "mrv-08": false,
+    "mrv-07": true,
+    "mrv-08": true,
     "mrv-09": false,
     "mrv-10": true,
     "mrv-11": false,
-    "mrv-12": false,
+    "mrv-12": true,
     "out-01": true,
     "out-02": true
   }

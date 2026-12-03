@@ -2,12 +2,14 @@
 
 import hashlib
 import importlib.util
+import math
 import re
 from pathlib import Path
 
 import pytest
 import yaml
 
+import regcite.answer as answering
 from regcite.answer import _ORDINARY, Answer, Answerer, RefusalReason, Status, _stem, load_acts
 from regcite.corpus import CorpusError, load_manifest
 from regcite.parse import gaps, parse_act, rejoin
@@ -374,8 +376,8 @@ def test_ordinary_verb_does_not_make_a_question_out_of_scope(
 ) -> None:
     answer = answerer.ask("What happens if a ship exceeds its GHG intensity limit?")
     check_claims(answer, acts, FUELEU)
-    # The limit, then what follows from missing it.
-    assert [c.path for c in answer.claims] == ["article 4(1)", "article 23(1)", "article 23(2)"]
+    # What follows from missing the limit, then the limit.
+    assert [c.path for c in answer.claims] == ["article 23(1)", "article 23(2)", "article 4(1)"]
 
 
 @pytest.mark.parametrize(
@@ -446,3 +448,128 @@ def test_ordinary_words_are_never_words_of_a_title_or_a_definition(answerer: Ans
 def test_question_about_costs_in_an_act_is_not_a_price_question(answerer: Answerer) -> None:
     answer = answerer.ask("What does Article 3gc of the ETS Directive say about costs?")
     assert answer.status == Status.ANSWERED
+
+
+# Rules, each from a class of failure the harness found. The questions here are not golden items.
+
+
+def test_support_threshold_from_both_sides(
+    answerer: Answerer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    question = "Which voyages are covered by the ETS scope for maritime transport?"
+    (claim,) = answerer.ask(question).claims
+    chunk = next(
+        c for c in answerer._chunks.values() if (c.celex, c.path) == (claim.celex, claim.path)
+    )
+    terms = ["voyages", "covered", "scope", "maritime", "transport"]
+    coverage = answerer._coverage(chunk.chunk_id, terms)
+    assert answering.SUPPORT == 2 / 3
+    assert 0.8 < coverage < 0.85
+    monkeypatch.setattr(answering, "SUPPORT", coverage)  # exactly enough
+    assert answerer.ask(question).status == Status.ANSWERED
+    monkeypatch.setattr(answering, "SUPPORT", math.nextafter(coverage, 1))  # a hair too little
+    refusal_of(answerer.ask(question), RefusalReason.INSUFFICIENT_EVIDENCE)
+
+
+def test_word_forms_are_the_same_word() -> None:
+    assert len({_stem(w) for w in ("conform", "conforms", "conformity", "conformities")}) == 1
+    assert len({_stem(w) for w in ("calculated", "calculating", "calculation")}) == 1
+    assert _stem("shipping") != _stem("ship")
+
+
+@pytest.mark.parametrize(
+    ("question", "celex", "paths"),
+    [
+        # FuelEU says only "voyage as defined in" MRV.
+        ("What is a voyage?", MRV, ["article 3(c)"]),
+        ("What is meant by a voyage?", MRV, ["article 3(c)"]),
+        ("What is the definition of gross tonnage?", MRV, ["article 3(e)"]),
+        # Asked of FuelEU, its own words are the answer.
+        ("What does voyage mean under FuelEU?", FUELEU, ["article 3(11)"]),
+        ("What counts as a containership?", FUELEU, ["article 3(31)"]),
+    ],
+)
+def test_meaning_comes_from_the_act_that_defines_it(
+    answerer: Answerer, question: str, celex: str, paths: list[str]
+) -> None:
+    claims = answerer.ask(question).claims
+    assert [(c.celex, c.path) for c in claims] == [(celex, p) for p in paths]
+
+
+def test_definition_by_another_term_is_kept(answerer: Answerer) -> None:
+    """MRV: 'company' means the *shipping company* as defined in the ETS Directive."""
+    found = {(c.celex, c.path) for c in answerer.ask("What is a company?").claims}
+    assert found == {(MRV, "article 3(d)"), (FUELEU, "article 3(13)")}
+
+
+def test_question_about_a_defined_term_is_not_a_question_about_its_meaning(
+    answerer: Answerer,
+) -> None:
+    answer = answerer.ask("What is the penalty for a ship at berth?")
+    assert [(c.celex, c.article) for c in answer.claims] == [(FUELEU, "23")]
+
+
+def test_paragraph_is_preferred_to_an_undivided_article(answerer: Answerer) -> None:
+    """Article 8 of MRV and a point of 9(1) both support this; the point comes with its list."""
+    answer = answerer.ask("Which emissions must the report show for each voyage?")
+    paths = [c.path for c in answer.claims]
+    assert paths[:2] == ["article 9(1)", "article 9(1)(a)"]
+    assert "article 8" not in paths
+    # With no paragraph to prefer, the undivided article is the answer.
+    whole = answerer.ask("What does MRV say about the obligation to carry a valid document?")
+    assert "article 18" in [c.path for c in whole.claims]
+
+
+@pytest.mark.parametrize(
+    ("question", "celex", "first", "also"),
+    [
+        (
+            "What happens if an operator fails to surrender allowances?",
+            ETS,
+            "article 16(1)",
+            "article 16(3)",
+        ),
+        (
+            "What are the consequences if a company does not submit the emissions report?",
+            MRV,
+            "article 20(1)",
+            "article 20(3)",
+        ),
+    ],
+)
+def test_consequences_come_before_obligations(
+    answerer: Answerer, question: str, celex: str, first: str, also: str
+) -> None:
+    claims = answerer.ask(question).claims
+    assert (claims[0].celex, claims[0].path) == (celex, first)
+    assert also in [c.path for c in claims]
+    articles = [c.article for c in claims]
+    assert articles == sorted(articles, key=lambda a: a != articles[0])  # enforcement, then rest
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the penalty for speeding cars?",
+        "What happens if a hospital fails to report emissions?",
+        "What happens if a ship steals a cargo of bananas?",
+        "Which ships are exempt in Norway?",
+    ],
+)
+def test_cue_words_alone_do_not_make_an_answer(answerer: Answerer, question: str) -> None:
+    refusal_of(answerer.ask(question), RefusalReason.INSUFFICIENT_EVIDENCE)
+
+
+def test_what_falls_outside_comes_from_the_scope_article(answerer: Answerer) -> None:
+    answer = answerer.ask("Which ships fall outside the MRV Regulation's obligations?")
+    assert [(c.celex, c.path) for c in answer.claims] == [(MRV, "article 2(2)")]
+    assert "warships" in answer.claims[0].quote
+
+
+def test_answerer_does_not_know_the_golden_set() -> None:
+    source = (ROOT / "src" / "regcite" / "answer.py").read_text(encoding="utf-8")
+    golden = yaml.safe_load((ROOT / "corpus" / "golden-set.yaml").read_text(encoding="utf-8"))
+    assert "golden-set" not in source
+    for item in golden["items"]:
+        assert item["id"] not in source
+        assert item["question"] not in source

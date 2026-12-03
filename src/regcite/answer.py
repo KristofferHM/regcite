@@ -10,10 +10,19 @@ Two separate questions are asked (provisional until RC-09 calibrates them on the
     question's content words, each weighted by its rarity. Only the best-covered are quoted.
     A subject word is one that some article's title or some definition uses.
 
-Around (b): an article reference selects that unit first; a question that comes down to a defined
-term selects its definition; a question of one word needs a passage whose title has it, because
-anything else merely mentions it; and "what happens if" also looks, at more than half, in the
-articles whose title names penalties, sanctions or enforcement.
+Around (b):
+- an article reference selects that unit first;
+- a question that asks what a term means, or comes down to a defined term, selects its definition;
+  one that only says "as defined in" another act yields to one that has the words;
+- a question of one word needs a passage whose title has it: anything else merely mentions it;
+- an article without paragraphs yields to a paragraph that also supports an answer, and a point is
+  quoted under the words that open its list if they support one too;
+- a question about consequences quotes, first, the enforcement passages of the act in question (that
+  of the passage ranked first): the best-covered if they hold more than half of it, with what else
+  their article states of a breach and what follows; or else every such statement of the act, if
+  some passage supports an answer;
+- a question about what falls outside, if nothing else supports an answer and the acts use all of
+  its words, quotes what an article titled for scope leaves out.
 
 Passages are ranked by hybrid search (``hybrid``), or by lexical search alone if the model is not
 there; the answer says which. Dense search only decides what is considered: (b) is judged on words.
@@ -43,7 +52,10 @@ PROVIDER = "extractive"
 MAX_PASSAGES = 3  # lexical passages quoted before their lists are added
 MAX_CONSIDERED = 20
 NOT_RANKED = "Settled by lookup, definition or scope rules; no passages were ranked by topic."
-SUPPORT = 2 / 3  # chosen by hand, not measured
+# Chosen by hand between two questions the tests hold apart, not calibrated (RC-09): "the GHG
+# intensity limit for trucks" reaches 0.60 on ships and must be refused; "which voyages are covered
+# by the scope" reaches 0.82 and must be answered.
+SUPPORT = 2 / 3
 
 COVERAGE_NOTE = (
     "Articles only: annexes and tables are not indexed. Pinned snapshot, not necessarily"
@@ -55,7 +67,7 @@ _FRAMING = frozenset(
     """a about according act all an and any apply applies are article articles as at be by can
     cite contain contained contains content contents cover define defined definition describe
     did do does eu explain for from give has have how i if in include included includes is it
-    kind list many may me mean means mentioned mrv much must need needed needs of on or our
+    kind list many may me mean means mentioned mrv much must need needed needs not of on or our
     paragraph paragraphs point points
     please regulation require required requirement requirements requires say says shall should
     show state stated tell that the their them there these they this to under us was we were
@@ -64,13 +76,14 @@ _FRAMING = frozenset(
 # Ordinary English that carries no topic. Extend freely: a test keeps out every word that a title
 # or a definition uses, so a word added here can never hide a subject of the law.
 _ORDINARY = frozenset(
-    """actually am anyone became become becomes been being below but came come comes could currently
-    done else ever exactly fall falls gets getting give given gives goes going gone got had
-    happen happened happening happens happen having his i'm its itself just keep keeps knew
-    know known knows let look looks make makes making might my occur occurred occurs ok okay
-    out own please quite really seem seems she he someone something somebody still take takes
-    taking tells then though too turn turns up very want wants whether work works yes yet
-    your""".split()
+    """actually am anyone became become becomes been being below but came come comes consequence
+    consequences could count counted counts currently done else ever exactly fail failed
+    failing fails fall falls find finds found gets getting give given gives goes going
+    gone got had happen happened happening happens having he his i'm its itself just keep
+    keeps knew know known knows let look looks make makes making might my occur occurred
+    occurs ok okay out own please quite really seem seems she somebody someone something
+    still take takes taking tells then though too treat treated treats turn turns up very
+    want wants whether work works yes yet your""".split()
 )
 _NO_TOPIC = _FRAMING | _ORDINARY
 # Asked this way, a term's definition is not the answer.
@@ -122,8 +135,36 @@ _PRICE = re.compile(
     r"|\bwhat(?:'s| is| are| was| will be) the (?:current |market )?(?:price|cost)s? (?:of|for)\b",
     re.IGNORECASE,
 )
-_CONSEQUENCE_TITLES = frozenset({"penalty", "sanction", "enforcement"})
-_CONSEQUENCE = re.compile(r"\bwhat (?:happens|if)\b|\bconsequences?\b", re.IGNORECASE)
+_CONSEQUENCE = re.compile(
+    r"\bwhat (?:happens|if)\b|\bconsequences?\b|\bpenalt|\bsanction|\bnon-?complian"
+    r"|\bfail(?:s|ed|ing)? to\b",
+    re.IGNORECASE,
+)
+_ENFORCEMENT_TITLE = re.compile(r"\b(?:penalt|sanction|enforcement)", re.IGNORECASE)
+_BREACH = re.compile(r"\b(?:fail|infring|breach)", re.IGNORECASE)
+_PENALTY = re.compile(r"\b(?:penalt|sanction|expulsion|fine[sd]?\b)", re.IGNORECASE)
+# What lies outside an act: asked, and stated.
+_OUTSIDE_SCOPE = re.compile(
+    r"\b(?:fall|falls|falling|lie|lies|are|is) outside\b|\bexempt|\bexclu[ds]"
+    r"|\bnot (?:covered|subject)\b|\b(?:not|n't) apply\b",
+    re.IGNORECASE,
+)
+_OUTSIDE_WORD = re.compile(r"outside|exempt\w*|exclu[ds]\w*|covered|subject")
+_LEAVES_OUT = re.compile(r"\bnot apply\b|\bexempt|\bexclu[ds]", re.IGNORECASE)
+_SCOPE_TITLE = re.compile(r"\bscope\b", re.IGNORECASE)
+# Asking what a term means; what follows is the term, and at most where or for what it is used.
+_ASKS_MEANING = re.compile(
+    r"^\W*(?:what (?:counts|qualifies) as|what is meant by|what does|how (?:is|are)"
+    r"|(?:what is )?the (?:definition|meaning) of|define|what (?:is|are))"
+    r"\s+(?:an?\s+|the\s+)?(.+)$",
+    re.IGNORECASE,
+)
+_AFTER_TERM = frozenset("according as for in under within".split())
+_ASKED_VERB = frozenset("defined mean".split())
+# "'voyage' means voyage as defined in Article 3 ... of Regulation": no meaning of its own.
+_REFERRAL = re.compile(
+    r"\u2018([^\u2019]+)\u2019[^;]{0,40}? means (?:an? |the )?\1 as defined in ([^;]+)"
+)
 
 
 class Status(StrEnum):
@@ -197,6 +238,11 @@ def _stem(token: str) -> str:
         if root != token and len(root) >= 4 - len(instead):
             token = root + instead
             break
+    # "conformity" and "conform", "calculation" and "calculating".
+    for ending in ("ity", "ion"):
+        root = token.removesuffix(ending)
+        if root != token and len(root) >= 4:
+            return root
     # A doubled consonant stays, so "shipping" is never mistaken for "ship".
     return token.removesuffix("e")
 
@@ -333,8 +379,10 @@ class Answerer:
             whole = self._by_article.setdefault((c.celex, c.article), set())
             whole |= self._stems[c.chunk_id]
         self._subjects = set().union(*self._titles.values())
+        self._defined: dict[tuple[str, ...], str] = {}  # a term's stems, and how it is written
         for c in chunks:
-            for term in defined_terms(c):
+            for term in sorted(defined_terms(c)):
+                self._defined.setdefault(tuple(_stem(t) for t in tokenise(term)), term)
                 self._subjects |= {_stem(t) for t in tokenise(term)}
         self._rarity = Counter(stem for stems in self._stems.values() for stem in stems)
         self._vocabulary = {
@@ -388,6 +436,13 @@ class Answerer:
             fused.append(known.pop(h.chunk_id, dense_only))
         return fused + list(known.values())
 
+    def _without_acts(self, question: str, scope: Iterable[str]) -> str:
+        text = _ACT_NUMBER.sub(" ", question)
+        for celex in scope:
+            if celex in _ACT_NAMES:
+                text = _ACT_NAMES[celex].sub(" ", text)
+        return text
+
     def _scope(self, question: str) -> tuple[list[str], str | None]:
         """The loaded acts the question names (all of them if none), or why it is out of scope."""
         named = set()
@@ -426,7 +481,9 @@ class Answerer:
         total = math.fsum(self._weight(s) for s in stems)
         return held / total if total else 1.0
 
-    def _supporting(self, hits: Iterable[Hit], terms: Sequence[str]) -> list[Hit]:
+    def _supporting(
+        self, hits: Iterable[Hit], terms: Sequence[str], smallest: bool = False
+    ) -> list[Hit]:
         """The best-covered of the hits that support an answer: rule (b) of the module."""
         subjects = {_stem(t) for t in terms} & self._subjects
         graded = [
@@ -434,18 +491,102 @@ class Answerer:
             for h in hits
             if _body(self._chunks[h.chunk_id]) and subjects <= self._by_article[h.celex, h.article]
         ]
-        best = max((grade for grade, _ in graded), default=0.0)
-        return [h for grade, h in graded if grade == best >= SUPPORT]
+        supporting = [(grade, h) for grade, h in graded if grade >= SUPPORT]
+        if smallest:
+            # An undivided article yields where a paragraph supports an answer as well.
+            supporting = [(g, h) for g, h in supporting if "(" in h.path] or supporting
+        best = max((grade for grade, _ in supporting), default=0.0)
+        return [h for grade, h in supporting if grade == best]
 
-    def _consequences(self, hits: Iterable[Hit], terms: Sequence[str]) -> list[Hit]:
-        """Passages on penalties, sanctions or enforcement that share most of the question."""
-        graded = [
-            (self._coverage(h.chunk_id, terms), h)
-            for h in hits
-            if self._titles[h.chunk_id] & _CONSEQUENCE_TITLES and _body(self._chunks[h.chunk_id])
+    def _enforcement(
+        self, terms: Sequence[str], act: str, supported: bool, scope: Sequence[str]
+    ) -> list[Chunk]:
+        """What the act's enforcement articles say on the question: the best-covered if they hold
+        more than half of it, with what else their article states of a breach and what follows
+        from it; or else every such statement."""
+        chunks = [
+            c for c in self._acts[act].chunks if _ENFORCEMENT_TITLE.search(c.heading) and _body(c)
         ]
-        best = max((grade for grade, _ in graded), default=0.0)
-        return [h for grade, h in graded if grade == best > 0.5]
+        grades = {c.chunk_id: self._coverage(c.chunk_id, terms) for c in chunks}
+        best = max(grades.values(), default=0.0)
+        stated = [c for c in chunks if _BREACH.search(_body(c)) and _PENALTY.search(_body(c))]
+        if best > 0.5 and (supported or self._all_known(terms, scope)):
+            found = [c for c in chunks if grades[c.chunk_id] == best]
+            articles = {c.article for c in found}
+            found += [c for c in stated if c.article in articles and c not in found]
+        else:
+            found = stated if supported else []
+        return found[:MAX_PASSAGES]
+
+    def _all_known(self, terms: Sequence[str], scope: Sequence[str]) -> bool:
+        vocabulary = set().union(*(self._vocabulary[celex] for celex in scope))
+        return all(_stem(t) in vocabulary for t in terms)
+
+    def _left_out(self, terms: Sequence[str], scope: Sequence[str]) -> list[Chunk]:
+        """What an article titled for scope leaves out, if it speaks of what was asked about first
+        ("which *ships* fall outside ...")."""
+        if not terms or not self._all_known(terms, scope):
+            return []
+        return [
+            c
+            for c in self._chunks.values()
+            if c.celex in scope
+            and _SCOPE_TITLE.search(c.heading)
+            and _LEAVES_OUT.search(_body(c))
+            and _stem(terms[0]) in self._bodies[c.chunk_id]
+        ]
+
+    def _opening(self, chunk: Chunk, terms: Sequence[str]) -> Chunk:
+        """The words that open the list a point stands in, if they too support an answer."""
+        before = [
+            c
+            for c in self._acts[chunk.celex].chunks
+            if c.start < chunk.start
+            and c.path != chunk.path
+            and in_unit(chunk.path, c.path)
+            and c.text.rstrip().endswith(":")
+            and "(" in c.path
+        ]
+        if before and self._coverage(before[-1].chunk_id, terms) >= SUPPORT:
+            return before[-1]
+        return chunk
+
+    def _asked_term(self, question: str) -> str | None:
+        """The defined term whose meaning is asked, as the act writes it."""
+        asked = _ASKS_MEANING.match(question)
+        if not asked:
+            return None
+        lead = question[: asked.start(1)].lower()
+        words = tokenise(asked[1])
+        verb = "what does" in lead or "how " in lead  # needs "mean" or "defined" after the term
+        plain = re.search(r"what (?:is|are)\s", lead) and "of" not in lead and "by" not in lead
+        for length in range(len(words), 0, -1):
+            term = self._defined.get(tuple(_stem(w) for w in words[:length]))
+            if term is None:
+                continue
+            after = words[length:]
+            if verb:
+                if not after or after[0] not in _ASKED_VERB:
+                    continue
+                after = after[1:]
+            if not after or (after[0] in _AFTER_TERM and not plain):
+                return term
+        return None
+
+    def _own_meaning(self, definitions: Sequence[Hit]) -> list[Hit]:
+        """Leave out a definition that only repeats the term and sends the reader to another act,
+        when that act's own definition is among them."""
+        acts = {h.celex for h in definitions}
+
+        def refers(hit: Hit) -> bool:
+            referral = _REFERRAL.search(self._chunks[hit.chunk_id].text)
+            return referral is not None and any(
+                (int(number[1]), int(number[2])) in _act_numbers(celex)
+                for number in _ACT_NUMBER.finditer(referral[2])
+                for celex in acts - {hit.celex}
+            )
+
+        return [h for h in definitions if not refers(h)] or list(definitions)
 
     def _mere_mention(self, chunk_id: str, terms: Sequence[str]) -> bool:
         stems = {_stem(t) for t in terms}
@@ -484,12 +625,15 @@ class Answerer:
                     wanted[other.chunk_id] = other
         return sorted(wanted.values(), key=lambda c: self._order[c.chunk_id])
 
-    def _citations(self, chunks: Iterable[Chunk]) -> list[Citation]:
-        return [
+    def _citations(self, *groups: Iterable[Chunk]) -> list[Citation]:
+        """Group after group, each in the acts' own order."""
+        cited = [
             Citation(c.celex, c.version, c.path, _body(c))
-            for c in self._with_lists(chunks)
+            for group in groups
+            for c in self._with_lists(group)
             if _body(c)
         ]
+        return list(dict.fromkeys(cited))
 
     def _scope_problem(
         self, question: str, terms: Sequence[str], scope: Sequence[str], referenced: bool
@@ -531,6 +675,11 @@ class Answerer:
                 if celex in _ACT_NAMES:
                     rest = _ACT_NAMES[celex].sub(" ", rest)
         terms = _content_terms(rest)
+        if not references:
+            # "FuelEU document of compliance" is a term, act name and all.
+            spoken = self._without_acts(question, scope)
+            if term := self._asked_term(question) or self._asked_term(spoken):
+                rest, terms = term, _content_terms(term)
         queries = list(dict.fromkeys(references)) or [_topic(rest)]
         hits = [hit for query in queries for hit in self._search(query, scope)]
         shown = len(hits) if references else MAX_CONSIDERED
@@ -575,7 +724,7 @@ class Answerer:
                     ),
                     record,
                 )
-            evidence = definitions
+            evidence = self._own_meaning(definitions)
         else:
             return self._by_topic(question, queries[0], terms, scope, hits)
         citations = self._citations(self._chunks[h.chunk_id] for h in evidence)
@@ -600,12 +749,16 @@ class Answerer:
         hits = self._ranked(query, scope, lexical)
         record = self._record([query], hits, MAX_CONSIDERED, scope)
         considered = hits[:MAX_CONSIDERED]
-        evidence = self._supporting(considered, terms)
+        evidence = self._supporting(considered, terms, smallest=True)
         evidence = [h for h in evidence if not self._mere_mention(h.chunk_id, terms)]
         evidence = evidence[:MAX_PASSAGES]
-        if _CONSEQUENCE.search(question) and len(terms) > 1:
-            evidence += self._consequences(hits, terms)[:MAX_PASSAGES]
-        citations = self._citations(self._chunks[h.chunk_id] for h in evidence)
+        groups = [[self._opening(self._chunks[h.chunk_id], terms) for h in evidence]]
+        if considered and _CONSEQUENCE.search(question) and len(terms) > 1:
+            groups.insert(0, self._enforcement(terms, considered[0].celex, bool(evidence), scope))
+        if not any(groups) and _OUTSIDE_SCOPE.search(question):
+            about = [t for t in terms if not _OUTSIDE_WORD.fullmatch(t)]
+            groups = [self._left_out(about, scope)]
+        citations = self._citations(*groups)
         if citations:
             answer = assemble(question, citations, self._acts, record)
         else:
