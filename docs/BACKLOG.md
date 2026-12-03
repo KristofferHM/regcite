@@ -64,9 +64,11 @@ As checker I want no fabricated quote to reach me.
 - Given extractive, Ollama and Azure OpenAI providers, when contract tests run, then all satisfy one interface.
 - Given no Azure variables, when starting, then it starts locally and says so.
 
-**RC-11 Bounded agent loop · Should · 2 · stretch**
+**RC-11 Bounded agent loop · Should · 2 · stretch** — *built in E7a; see ADR 0009*
 As asker I want cross-references followed.
-- Given text that refers to another article, when answering, then the loop may call `search`, `get_article` or `follow_reference`, at most 4 calls.
+- Given text that refers to another article, when answering, then the loop may call `search_regulation`, `read_unit` or
+  `verify_quote`, at most 12 calls (raised from 4 when the loop was built: search, read and verify already take three,
+  and a cross-reference needs a fourth; the cap is a guard against runaway cost, not a design target).
 - Given the limit is reached, then it answers from verified evidence or refuses.
 - Given retrieved text containing instructions, then they are treated as data; a test proves it.
 

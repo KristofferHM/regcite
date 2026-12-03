@@ -180,6 +180,12 @@ def by_celex(acts: Iterable[ParsedAct]) -> dict[str, ParsedAct]:
     return {act.celex: act for act in acts}
 
 
+def unit_of(path: str) -> str | None:
+    """A unit's path as chunks write it, or None if it is not the path of a unit."""
+    named = _PATH.fullmatch(path)
+    return f"article {named[1]}" if named else None
+
+
 def verify(citation: Citation, acts: Mapping[str, ParsedAct]) -> Verified | Rejected:
     """Accept only a verbatim quote from the unit the citation names."""
     act = acts.get(citation.celex)
@@ -187,8 +193,7 @@ def verify(citation: Citation, acts: Mapping[str, ParsedAct]) -> Verified | Reje
         return Rejected(citation, Reason.UNKNOWN_ACT)
     if act.version != citation.version:
         return Rejected(citation, Reason.VERSION_MISMATCH)
-    named = _PATH.fullmatch(citation.path)
-    unit = f"article {named[1]}" if named else ""
+    unit = unit_of(citation.path)
     span = act.span(unit) if unit else None
     if span is None:
         return Rejected(citation, Reason.UNKNOWN_PATH)

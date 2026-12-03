@@ -1,6 +1,7 @@
 # ADR 0008: Agent loop
 
-Status: proposed
+Status: superseded in part by ADR 0009 — the hand-written loop was replaced by `langchain-core`; the caps, the read-only
+tools and the verifier outside the loop still stand.
 
 ## Context
 Acts refer to each other, so one search may not suffice. The role asks for agentic tool use; the budget is two points.

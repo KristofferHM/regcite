@@ -1,4 +1,4 @@
-"""Command line. Exit codes: 0 answered, refused or searched, 1 corpus or model unusable,
+"""Command line. Exit codes: 0 answered, refused or searched, 1 corpus, model or provider unusable,
 2 bad usage, 3 the evaluation gate failed."""
 
 import argparse
@@ -80,6 +80,23 @@ def run_evaluation(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_agent_command(args: argparse.Namespace) -> int:
+    # Imported here so that no other command loads LangChain.
+    from regcite.agent import run_agent
+    from regcite.library import Library
+    from regcite.providers import ProviderError, provider
+
+    try:
+        chosen = provider(args.provider, args.script)
+        acts = load_acts(args.root)
+        response = run_agent(args.question, Library(acts, load_hybrid), chosen, Answerer(acts))
+    except ProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    sys.stdout.write(response.to_json() if args.json else response.render())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="regcite", description="Cited answers, or a refusal.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -87,6 +104,12 @@ def main(argv: list[str] | None = None) -> int:
     asking.add_argument("question")
     asking.add_argument("--json", action="store_true", help="print the full response as JSON")
     asking.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
+    agent.add_argument("question")
+    agent.add_argument("--provider", help="scripted (offline, with --script) or openai")
+    agent.add_argument("--script", type=Path, help="replies of the scripted provider, as JSON")
+    agent.add_argument("--json", action="store_true", help="print the full response as JSON")
+    agent.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     searching = commands.add_parser("search", help="list passages by hybrid search, offline")
     searching.add_argument("query")
     searching.add_argument("--limit", type=int, choices=range(1, 101), default=10, metavar="1-100")
@@ -110,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "eval":
             return run_evaluation(args)
+        if args.command == "agent":
+            return run_agent_command(args)
         answer = ask(args.question, args.root)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)

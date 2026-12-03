@@ -690,6 +690,17 @@ class Answerer:
             return "The indexed text never uses: " + ", ".join(unknown) + "."
         return None
 
+    def declines(self, question: str) -> Answer | None:
+        """The refusal, if the question asks for what RegCite never gives or names an act that is
+        not loaded, whoever were to answer it."""
+        scope, not_ours = self._scope(question)
+        problem = not_ours or self._scope_problem(question, (), scope, referenced=True)
+        if problem is None:
+            return None
+        record = self._record((), (), 0, scope)
+        explanation = self._explain(problem, scope)
+        return _refuse(question, RefusalReason.OUT_OF_SCOPE, explanation, record)
+
     def ask(self, question: str) -> Answer:
         spelled = question
         while (folded := _SPELLED_PART.sub(r"(\1)", spelled)) != spelled:

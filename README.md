@@ -2,7 +2,7 @@
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. **There is no reranking, language model, page or deployment.**
+**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and it has not been evaluated. **There is no reranking, page or deployment, and no command but `agent` uses a language model.**
 
 Works today:
 
@@ -13,6 +13,7 @@ uv run python scripts/fetch_corpus.py --check  # verify them, no network
 uv run python scripts/fetch_model.py           # pinned embedding model, 67 MB, into the user cache folder
 uv run regcite search "fine for a vessel that missed its target"   # hybrid, both ranks shown
 uv run regcite ask "What must the monitoring plan contain?"   # --json for the full response
+uv run regcite agent "..." --provider scripted --script replies.json   # or openai, with REGCITE_OPENAI_* set
 uv run regcite eval                             # golden set, report in out/eval, gate
 uv run python scripts/check_leaks.py
 uv run pytest
@@ -34,6 +35,12 @@ The default mode returns quoted passages without a language model and says so. O
 ## Read the plan
 
 [Vision](docs/VISION.md) · [Roadmap](docs/ROADMAP.md) · [Backlog](docs/BACKLOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Delivery](docs/DELIVERY.md) · [Risks](docs/RISKS.md) · [Done](docs/DEFINITION-OF-DONE.md) · [Demo](docs/DEMO.md) · [Decisions](docs/adr/)
+
+## Licence
+
+[Copyright © 2026 Kristoffer Harr. All rights reserved.](LICENSE) The repository is public so the work can be read
+and checked; running it and quoting short passages in a review are welcome, reuse in another product needs written
+permission. The regulation text is the European Union's, not mine.
 
 ## Plainly
 
