@@ -33,7 +33,7 @@ _DEFINITION = re.compile(
     r"|\bThe ([a-z][a-z -]{1,60}?) shall consist of "
 )
 
-Match = Literal["reference", "definition", "lexical"]
+Match = Literal["reference", "definition", "lexical", "dense"]  # dense: found by that alone
 
 
 @dataclass(frozen=True)

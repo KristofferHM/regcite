@@ -9,7 +9,7 @@ An article reference is an address, not a topic: it is looked up, never guessed 
 ranking is not asked, so a missing article still gives nothing.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -61,13 +61,23 @@ class HybridIndex:
         self._lexical = LexicalIndex(self._chunks.values())
         self._dense = DenseIndex(self._chunks.values(), embedder, vectors)
 
-    def search(self, query: str, limit: int = 10) -> list[HybridHit]:
+    def search(
+        self, query: str, limit: int = 10, acts: Collection[str] | None = None
+    ) -> list[HybridHit]:
+        """Ranked hits, from ``acts`` (CELEX numbers) only if given: each ranking is then of those
+        acts alone, so that an act not asked about never uses up the depth."""
         if limit < 1:
             raise ValueError("limit must be at least 1")
         address = self._lexical.is_reference(query)
         depth = max(limit, DEPTH) if address else DEPTH
-        lexical = [hit.chunk_id for hit in self._lexical.search(query, depth)]
-        dense = [] if address else [hit.chunk_id for hit in self._dense.search(query, DEPTH)]
+        everything = max(1, len(self._chunks))
+        found = [hit.chunk_id for hit in self._lexical.search(query, everything)]
+        near = [] if address else [h.chunk_id for h in self._dense.search(query, everything)]
+
+        def cut(ranking: list[str]) -> list[str]:
+            return [n for n in ranking if acts is None or self._chunks[n].celex in acts][:depth]
+
+        lexical, dense = cut(found), cut(near)
         lexical_ranks, dense_ranks = _ranks(lexical), _ranks(dense)
 
         def order(item: tuple[str, float]) -> tuple[float, str, int]:

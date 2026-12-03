@@ -1,0 +1,126 @@
+{
+  "measured_on": "2026-12-03",
+  "commit": "0649db891fc0-dirty",
+  "reason": "First measured run of the golden set (E6). Measured locally, not in CI; every item was visible during development.",
+  "inputs": {
+    "corpus": {
+      "32003L0087": "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
+      "32015R0757": "4f0c5382c92852b4170b1fdf8ea075b716927c8cf500fc19ea0ab771cfde18b0",
+      "32023R1805": "e8a0a63297f4e014d094e010c3ccf97207b4684c31866f478d5d3993d80f7b2e"
+    },
+    "golden_set": "4de1d6b2127c0488a90c963fea72a220fabbad4fffb6fe82550444812cd210b3",
+    "items": 14,
+    "retrieval": "hybrid",
+    "model": "BAAI/bge-small-en-v1.5@aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "fastembed": "0.9.1"
+  },
+  "metrics": {
+    "refusal_accuracy": {
+      "value": 0.642857,
+      "numerator": 9,
+      "denominator": 14,
+      "low": 0.357143,
+      "high": 0.857143
+    },
+    "refusal_precision": {
+      "value": 0.285714,
+      "numerator": 2,
+      "denominator": 7,
+      "low": 0.0,
+      "high": 0.666667
+    },
+    "refusal_recall": {
+      "value": 1.0,
+      "numerator": 2,
+      "denominator": 2,
+      "low": 1.0,
+      "high": 1.0
+    },
+    "items_citing_all_required": {
+      "value": 0.333333,
+      "numerator": 4.0,
+      "denominator": 12,
+      "low": 0.083333,
+      "high": 0.615385
+    },
+    "items_with_required_hit@5": {
+      "value": 0.666667,
+      "numerator": 8.0,
+      "denominator": 12,
+      "low": 0.4,
+      "high": 0.916667
+    },
+    "items_with_required_hit@10": {
+      "value": 0.75,
+      "numerator": 9.0,
+      "denominator": 12,
+      "low": 0.5,
+      "high": 1.0
+    },
+    "recall@5": {
+      "value": 0.597222,
+      "numerator": 7.166667,
+      "denominator": 12,
+      "low": 0.361111,
+      "high": 0.805556
+    },
+    "recall@10": {
+      "value": 0.680556,
+      "numerator": 8.166667,
+      "denominator": 12,
+      "low": 0.458333,
+      "high": 0.875
+    },
+    "mrr": {
+      "value": 0.568452,
+      "numerator": 6.821429,
+      "denominator": 12,
+      "low": 0.344322,
+      "high": 0.791667
+    },
+    "ndcg@10": {
+      "value": 0.54756,
+      "numerator": 6.570726,
+      "denominator": 12,
+      "low": 0.353669,
+      "high": 0.746589
+    },
+    "citation_accuracy": {
+      "value": 0.594203,
+      "numerator": 41,
+      "denominator": 69,
+      "low": 0.333333,
+      "high": 0.894737
+    },
+    "citation_coverage": {
+      "value": 0.307692,
+      "numerator": 4,
+      "denominator": 13,
+      "low": 0.071429,
+      "high": 0.6
+    },
+    "verification_rate": {
+      "value": 1.0,
+      "numerator": 69,
+      "denominator": 69,
+      "low": 1.0,
+      "high": 1.0
+    }
+  },
+  "items": {
+    "mrv-01": true,
+    "mrv-02": true,
+    "mrv-03": false,
+    "mrv-04": false,
+    "mrv-05": false,
+    "mrv-06": true,
+    "mrv-07": false,
+    "mrv-08": false,
+    "mrv-09": false,
+    "mrv-10": true,
+    "mrv-11": false,
+    "mrv-12": false,
+    "out-01": true,
+    "out-02": true
+  }
+}

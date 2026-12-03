@@ -2,7 +2,7 @@
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E5:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` still uses lexical search only. **There is no reranking, language model, evaluation, page or deployment, and no metric has been measured.**
+**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; most answerable items fail it today, and the set was visible during development. **There is no reranking, language model, page or deployment.**
 
 Works today:
 
@@ -13,6 +13,7 @@ uv run python scripts/fetch_corpus.py --check  # verify them, no network
 uv run python scripts/fetch_model.py           # pinned embedding model, 67 MB, into the user cache folder
 uv run regcite search "fine for a vessel that missed its target"   # hybrid, both ranks shown
 uv run regcite ask "What must the monitoring plan contain?"   # --json for the full response
+uv run regcite eval                             # golden set, report in out/eval, gate
 uv run python scripts/check_leaks.py
 uv run pytest
 ```

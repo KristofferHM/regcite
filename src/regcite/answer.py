@@ -15,6 +15,9 @@ term selects its definition; a question of one word needs a passage whose title 
 anything else merely mentions it; and "what happens if" also looks, at more than half, in the
 articles whose title names penalties, sanctions or enforcement.
 
+Passages are ranked by hybrid search (``hybrid``), or by lexical search alone if the model is not
+there; the answer says which. Dense search only decides what is considered: (b) is judged on words.
+
 Ordinary English (``_FRAMING``, ``_ORDINARY``) counts in neither. Word endings are folded crudely
 (``_stem``). Every act of the manifest is searched, unless the question names some of them.
 """
@@ -24,12 +27,14 @@ import json
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
 from regcite.corpus import CorpusError, load_manifest, raw_path
+from regcite.hybrid import HybridIndex, load_hybrid
+from regcite.model import MODEL_ID, ModelError
 from regcite.parse import Chunk, in_unit, is_deleted_marker
 from regcite.search import Hit, LexicalIndex, defined_terms, tokenise
 from regcite.verify import Citation, ParsedAct, Rejected, by_celex, verify
@@ -37,6 +42,7 @@ from regcite.verify import Citation, ParsedAct, Rejected, by_celex, verify
 PROVIDER = "extractive"
 MAX_PASSAGES = 3  # lexical passages quoted before their lists are added
 MAX_CONSIDERED = 20
+NOT_RANKED = "Settled by lookup, definition or scope rules; no passages were ranked by topic."
 SUPPORT = 2 / 3  # chosen by hand, not measured
 
 COVERAGE_NOTE = (
@@ -176,6 +182,8 @@ class Answer:
     dropped: tuple[Dropped, ...]
     search: SearchRecord
     coverage_note: str
+    retrieval: str = "lexical"  # or "hybrid"
+    retrieval_reason: str = NOT_RANKED
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
@@ -300,7 +308,16 @@ def load_acts(root: Path) -> list[ParsedAct]:
 
 
 class Answerer:
-    def __init__(self, acts: Iterable[ParsedAct]) -> None:
+    """``load`` opens hybrid search, when first needed; without it, search is lexical."""
+
+    def __init__(
+        self,
+        acts: Iterable[ParsedAct],
+        load: Callable[[list[Chunk]], HybridIndex] | None = None,
+    ) -> None:
+        self._load = load
+        self._hybrid: HybridIndex | None = None
+        self._retrieval_reason = "Lexical search only: hybrid search was not asked for."
         self._acts = by_celex(acts)
         chunks = [c for act in self._acts.values() for c in act.chunks]
         self._chunks = {c.chunk_id: c for c in chunks}
@@ -341,6 +358,35 @@ class Answerer:
     def _search(self, query: str, scope: Sequence[str]) -> list[Hit]:
         found = self._index.search(query, limit=max(1, len(self._chunks)))
         return [hit for hit in found if hit.celex in scope]
+
+    def _open_hybrid(self) -> HybridIndex | None:
+        if self._load:
+            load, self._load = self._load, None
+            try:
+                self._hybrid = load(list(self._chunks.values()))
+                self._retrieval_reason = f"Lexical and dense ({MODEL_ID}) rankings were fused."
+            except ModelError:
+                self._retrieval_reason = (
+                    "Lexical search only: the embedding model is missing or not the pinned one"
+                    " (run scripts/fetch_model.py)."
+                )
+            except (ImportError, OSError, ValueError) as error:
+                self._retrieval_reason = f"Lexical search only: dense search failed: {error}"
+        return self._hybrid
+
+    def _ranked(self, query: str, scope: Sequence[str], lexical: list[Hit]) -> list[Hit]:
+        """By fused rank, then what only lexical search found, further down."""
+        hybrid = self._open_hybrid()
+        if hybrid is None:
+            return lexical
+        known = {h.chunk_id: h for h in lexical}
+        fused = []
+        for h in hybrid.search(query, max(1, len(self._chunks)), scope):
+            dense_only = Hit(
+                h.chunk_id, h.celex, h.version, h.article, h.path, h.score, "dense", ""
+            )
+            fused.append(known.pop(h.chunk_id, dense_only))
+        return fused + list(known.values())
 
     def _scope(self, question: str) -> tuple[list[str], str | None]:
         """The loaded acts the question names (all of them if none), or why it is out of scope."""
@@ -531,12 +577,7 @@ class Answerer:
                 )
             evidence = definitions
         else:
-            considered = hits[:MAX_CONSIDERED]
-            evidence = self._supporting(considered, terms)
-            evidence = [h for h in evidence if not self._mere_mention(h.chunk_id, terms)]
-            evidence = evidence[:MAX_PASSAGES]
-            if _CONSEQUENCE.search(question) and len(terms) > 1:
-                evidence += self._consequences(hits, terms)[:MAX_PASSAGES]
+            return self._by_topic(question, queries[0], terms, scope, hits)
         citations = self._citations(self._chunks[h.chunk_id] for h in evidence)
         if not citations:
             problem = self._missing(hits[:shown], terms)
@@ -548,13 +589,38 @@ class Answerer:
             )
         return assemble(question, citations, self._acts, record)
 
+    def _by_topic(
+        self,
+        question: str,
+        query: str,
+        terms: Sequence[str],
+        scope: Sequence[str],
+        lexical: list[Hit],
+    ) -> Answer:
+        hits = self._ranked(query, scope, lexical)
+        record = self._record([query], hits, MAX_CONSIDERED, scope)
+        considered = hits[:MAX_CONSIDERED]
+        evidence = self._supporting(considered, terms)
+        evidence = [h for h in evidence if not self._mere_mention(h.chunk_id, terms)]
+        evidence = evidence[:MAX_PASSAGES]
+        if _CONSEQUENCE.search(question) and len(terms) > 1:
+            evidence += self._consequences(hits, terms)[:MAX_PASSAGES]
+        citations = self._citations(self._chunks[h.chunk_id] for h in evidence)
+        if citations:
+            answer = assemble(question, citations, self._acts, record)
+        else:
+            problem = self._explain(self._missing(considered, terms), scope)
+            answer = _refuse(question, RefusalReason.INSUFFICIENT_EVIDENCE, problem, record)
+        mode = "hybrid" if self._hybrid else "lexical"
+        return replace(answer, retrieval=mode, retrieval_reason=self._retrieval_reason)
+
     def _explain(self, problem: str, scope: Iterable[str]) -> str:
         return f"{problem} Searched: {', '.join(self._names(scope))}, articles only."
 
 
 def ask(question: str, root: Path) -> Answer:
     """Load the corpus under ``root`` and answer one question."""
-    return Answerer(load_acts(root)).ask(question)
+    return Answerer(load_acts(root), load_hybrid).ask(question)
 
 
 def render(answer: Answer) -> str:
@@ -583,5 +649,6 @@ def render(answer: Answer) -> str:
         f"Search: {queries!r}, {answer.search.hits} hits,"
         f" {len(answer.search.considered)} considered"
     )
+    lines.append(f"Retrieval: {answer.retrieval}. {answer.retrieval_reason}")
     lines.append(answer.coverage_note)
     return "\n".join("".join(c if c.isprintable() else " " for c in s) for s in lines) + "\n"

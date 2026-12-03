@@ -1,0 +1,450 @@
+"""Run the owner's golden set through the answerer and measure what came out (docs/EVALUATION.md).
+
+Nothing here may write the golden set. Relevance: a chunk is relevant if its unit equals or lies
+within an expected unit. The ranking measured is the one the answer itself was chosen from
+(``search.considered``, at most 20 passages). Every displayed quote is verified here again.
+
+An answerable item passes if every grade-2 unit it expects was cited; an unanswerable one if it was
+refused. Passing does not mean the answer is complete, nor that everything else cited is relevant.
+"""
+
+import hashlib
+import json
+import math
+import random
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from regcite.answer import Answer, Answerer, Status
+from regcite.corpus import CorpusError
+from regcite.model import FASTEMBED_VERSION, MODEL_ID, MODEL_REVISION
+from regcite.parse import in_unit
+from regcite.verify import Citation, ParsedAct, Verified, by_celex, verify
+
+RESAMPLES = 2000
+SEED = 20261203
+DIGITS = 6
+
+
+@dataclass(frozen=True)
+class Unit:
+    act: str
+    path: str
+    grade: int = 0
+
+    def __str__(self) -> str:
+        return f"{self.act} {self.path}"
+
+
+@dataclass(frozen=True)
+class Item:
+    id: str
+    question: str
+    answerable: bool
+    cites: tuple[Unit, ...]
+
+
+@dataclass(frozen=True)
+class ItemResult:
+    id: str
+    answerable: bool
+    status: str
+    refusal_reason: str | None
+    refusal_explanation: str | None
+    retrieval: str
+    passed: bool
+    detail: str
+    required: tuple[Unit, ...]  # expected, grade 2
+    supporting: tuple[Unit, ...]  # expected, grade 1
+    required_cited: tuple[Unit, ...]
+    supporting_cited: tuple[Unit, ...]
+    ranks: tuple[int | None, ...]  # of each expected unit, required first; None: not considered
+    cited: tuple[Unit, ...]
+    cited_expected: int  # citations inside an expected unit, whose quote verifies
+    verified: int  # displayed quotes that verified here
+    displayed: int
+    dropped: int  # quotes the answerer proposed and withheld
+    recall_5: float
+    recall_10: float
+    reciprocal_rank: float
+    ndcg_10: float
+
+    @property
+    def refused(self) -> bool:
+        return self.status == Status.REFUSED
+
+
+@dataclass(frozen=True)
+class Metric:
+    value: float | None  # None: the denominator is zero
+    numerator: float
+    denominator: int
+    low: float | None  # 95 percent bootstrap interval over items
+    high: float | None
+
+
+def load_golden(path: Path, acts: Mapping[str, ParsedAct]) -> list[Item]:
+    """Read only. An item that cannot be measured is an error, never skipped."""
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    entries = document.get("items") if isinstance(document, dict) else None
+    if not isinstance(entries, list) or not entries:
+        raise CorpusError(f"{path}: expected a list 'items'")
+    items = []
+    for entry in entries:
+        try:
+            cites = tuple(Unit(c["act"], c["path"], c["grade"]) for c in entry["cites"])
+            item = Item(entry["id"], entry["question"], entry["answerable"], cites)
+        except (KeyError, TypeError) as error:
+            raise CorpusError(f"{path}: bad item {entry!r}") from error
+        if item.answerable not in (True, False) or any(c.grade not in (1, 2) for c in cites):
+            raise CorpusError(f"{path}: {item.id}: bad 'answerable' or grade")
+        if item.answerable != any(c.grade == 2 for c in cites):
+            raise CorpusError(f"{path}: {item.id}: answerable needs a grade-2 unit, others none")
+        for cite in cites:
+            act = acts.get(cite.act)
+            if act is None or not any(in_unit(c.path, cite.path) for c in act.chunks):
+                raise CorpusError(f"{path}: {item.id}: {cite} is not in the corpus")
+        items.append(item)
+    if len({i.id for i in items}) != len(items):
+        raise CorpusError(f"{path}: an id is used twice")
+    return items
+
+
+def relevant(found: Unit, expected: Unit) -> bool:
+    return found.act == expected.act and in_unit(found.path, expected.path)
+
+
+def rank_of(ranking: Sequence[Unit], expected: Unit) -> int | None:
+    return next((r for r, unit in enumerate(ranking, 1) if relevant(unit, expected)), None)
+
+
+def recall_at(ranking: Sequence[Unit], expected: Sequence[Unit], k: int) -> float:
+    return sum(rank_of(ranking[:k], e) is not None for e in expected) / len(expected)
+
+
+def reciprocal_rank(ranking: Sequence[Unit], expected: Sequence[Unit]) -> float:
+    ranks = [r for e in expected if (r := rank_of(ranking, e)) is not None]
+    return 1 / min(ranks) if ranks else 0.0
+
+
+def ndcg_at(ranking: Sequence[Unit], expected: Sequence[Unit], k: int) -> float:
+    """Gain 2^grade - 1, discount log2(rank + 1). Each expected unit earns once, at the first chunk
+    that is relevant to it; one chunk earns for one unit, the highest graded still unearned."""
+    left = list(expected)
+    gained = 0.0
+    for rank, unit in enumerate(ranking[:k], 1):
+        matches = [e for e in left if relevant(unit, e)]
+        if matches:
+            best = max(matches, key=lambda e: e.grade)
+            left.remove(best)
+            gained += float(2**best.grade - 1) / math.log2(rank + 1)
+    grades = sorted((e.grade for e in expected), reverse=True)[:k]
+    ideal = math.fsum(float(2**g - 1) / math.log2(r + 1) for r, g in enumerate(grades, 1))
+    return gained / ideal
+
+
+def judge(
+    item: Item, answer: Answer, ranking: Sequence[Unit], acts: Mapping[str, ParsedAct]
+) -> ItemResult:
+    cited = [Unit(c.celex, c.path) for c in answer.claims]
+    checked = [
+        isinstance(verify(Citation(c.celex, c.version, c.path, c.quote), acts), Verified)
+        and acts[c.celex].text[c.start : c.end] == c.quote
+        for c in answer.claims
+    ]
+    required = tuple(c for c in item.cites if c.grade == 2)
+    supporting = tuple(c for c in item.cites if c.grade == 1)
+    good = [u for u, ok in zip(cited, checked, strict=True) if ok]
+    required_cited = tuple(e for e in required if any(relevant(u, e) for u in good))
+    supporting_cited = tuple(e for e in supporting if any(relevant(u, e) for u in good))
+    cited_expected = sum(any(relevant(u, e) for e in item.cites) for u in good)
+    refused = answer.status == Status.REFUSED
+    reason = answer.refusal.reason.value if answer.refusal else None
+    if not item.answerable:
+        passed = refused
+        detail = f"refused: {reason}" if refused else f"answered with {len(cited)} citations"
+    elif refused:
+        passed, detail = False, f"refused: {reason}"
+    else:
+        lacking = [e for e in required if e not in required_cited]
+        passed = not lacking
+        detail = f"{cited_expected} of {len(cited)} citations are in expected units"
+        if lacking:
+            names = ", ".join(str(e) for e in lacking)
+            first = ", ".join(str(u) for u in cited[:3])
+            more = ", ..." if len(cited) > 3 else ""
+            detail = f"not cited: {names}; cited: {first}{more}; {detail}"
+    if not all(checked):
+        passed, detail = False, f"DISPLAYED QUOTE DOES NOT VERIFY; {detail}"
+    expected = required + supporting
+    return ItemResult(
+        item.id,
+        item.answerable,
+        answer.status.value,
+        reason,
+        answer.refusal.explanation if answer.refusal else None,
+        answer.retrieval,
+        passed,
+        detail,
+        required,
+        supporting,
+        required_cited,
+        supporting_cited,
+        tuple(rank_of(ranking, e) for e in expected),
+        tuple(cited),
+        cited_expected,
+        sum(checked),
+        len(checked),
+        len(answer.dropped),
+        recall_at(ranking, expected, 5) if expected else 0.0,
+        recall_at(ranking, expected, 10) if expected else 0.0,
+        reciprocal_rank(ranking, expected),
+        ndcg_at(ranking, expected, 10) if expected else 0.0,
+    )
+
+
+Count = tuple[float, int]  # numerator, denominator
+_Results = Sequence[ItemResult]
+
+
+def _answerable(results: _Results) -> list[ItemResult]:
+    return [r for r in results if r.answerable]
+
+
+def _mean(get: Callable[[ItemResult], float]) -> Callable[[_Results], Count]:
+    def count(results: _Results) -> Count:
+        chosen = _answerable(results)
+        return math.fsum(get(r) for r in chosen), len(chosen)
+
+    return count
+
+
+def _hit(k: int) -> Callable[[_Results], Count]:
+    def found(r: ItemResult) -> bool:
+        return any(rank is not None and rank <= k for rank in r.ranks[: len(r.required)])
+
+    return _mean(lambda r: float(found(r)))
+
+
+def _refusals(results: _Results) -> list[ItemResult]:
+    return [r for r in results if r.refused]
+
+
+def _answered(results: _Results) -> list[ItemResult]:
+    return [r for r in _answerable(results) if not r.refused]
+
+
+# Every metric of docs/EVALUATION.md, and those the gate brief adds. Higher is better in all.
+METRICS: dict[str, Callable[[_Results], Count]] = {
+    "refusal_accuracy": lambda rs: (sum(r.refused != r.answerable for r in rs), len(rs)),
+    "refusal_precision": lambda rs: (
+        sum(not r.answerable for r in _refusals(rs)),
+        len(_refusals(rs)),
+    ),
+    "refusal_recall": lambda rs: (
+        sum(not r.answerable for r in _refusals(rs)),
+        sum(not r.answerable for r in rs),
+    ),
+    "items_citing_all_required": _mean(lambda r: float(r.required_cited == r.required)),
+    "items_with_required_hit@5": _hit(5),
+    "items_with_required_hit@10": _hit(10),
+    "recall@5": _mean(lambda r: r.recall_5),
+    "recall@10": _mean(lambda r: r.recall_10),
+    "mrr": _mean(lambda r: r.reciprocal_rank),
+    "ndcg@10": _mean(lambda r: r.ndcg_10),
+    "citation_accuracy": lambda rs: (
+        sum(r.cited_expected for r in _answered(rs)),
+        sum(r.displayed for r in _answered(rs)),
+    ),
+    "citation_coverage": lambda rs: (
+        sum(len(r.required_cited) for r in _answerable(rs)),
+        sum(len(r.required) for r in _answerable(rs)),
+    ),
+    "verification_rate": lambda rs: (
+        sum(r.verified for r in rs),
+        sum(r.displayed + r.dropped for r in rs),
+    ),
+}
+
+
+def _value(count: Count) -> float | None:
+    return round(count[0] / count[1], DIGITS) if count[1] else None
+
+
+def _interval(
+    metric: Callable[[_Results], Count], results: _Results
+) -> tuple[float | None, float | None]:
+    dice = random.Random(SEED)  # noqa: S311 - resampling, not secrecy
+    values = []
+    for _ in range(RESAMPLES):
+        value = _value(metric(dice.choices(results, k=len(results))))
+        if value is not None:
+            values.append(value)
+    if not values:
+        return None, None
+    values.sort()
+    return values[int(0.025 * (len(values) - 1))], values[int(0.975 * (len(values) - 1))]
+
+
+def aggregate(results: _Results) -> dict[str, Metric]:
+    metrics = {}
+    for name, metric in METRICS.items():
+        numerator, denominator = metric(results)
+        low, high = _interval(metric, results)
+        metrics[name] = Metric(
+            _value((numerator, denominator)), round(numerator, DIGITS), denominator, low, high
+        )
+    return metrics
+
+
+@dataclass(frozen=True)
+class Run:
+    inputs: dict[str, Any]
+    metrics: dict[str, Metric]
+    items: tuple[ItemResult, ...]
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
+
+
+def _inputs(golden: Path, acts: Mapping[str, ParsedAct], results: _Results) -> dict[str, Any]:
+    # The parsed content, so that line endings and comments do not count as another set.
+    content = json.dumps(yaml.safe_load(golden.read_text(encoding="utf-8")), sort_keys=True)
+    return {
+        "corpus": {
+            celex: hashlib.sha256(act.text.encode("utf-8")).hexdigest()
+            for celex, act in acts.items()
+        },
+        "golden_set": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        "items": len(results),
+        # Lexical only if no item was ranked by hybrid search, though some should have been.
+        "retrieval": "hybrid" if any(r.retrieval == "hybrid" for r in results) else "lexical",
+        "model": f"{MODEL_ID}@{MODEL_REVISION}",
+        "fastembed": FASTEMBED_VERSION,
+    }
+
+
+def evaluate(golden: Path, acts: Mapping[str, ParsedAct], answerer: Answerer) -> Run:
+    chunks = {c.chunk_id: Unit(c.celex, c.path) for act in acts.values() for c in act.chunks}
+    results = []
+    for item in load_golden(golden, acts):
+        answer = answerer.ask(item.question)
+        ranking = [chunks[name] for name in answer.search.considered]
+        results.append(judge(item, answer, ranking, by_celex(acts.values())))
+    return Run(_inputs(golden, acts, results), aggregate(results), tuple(results))
+
+
+def _cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def _number(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.4f}"
+
+
+def report(run: Run) -> str:
+    results = run.items
+    passed = sum(r.passed for r in results)
+    lines = ["# Evaluation of the golden set", ""]
+    lines.append(
+        f"{passed}/{len(results)} items passed. Retrieval: {run.inputs['retrieval']}."
+        " No language model. Passing means every grade-2 unit was cited (or, for an unanswerable"
+        " item, that it was refused); it does not judge the wording or the completeness."
+    )
+    lines += [
+        "",
+        "| Item | Result | Status | Ranked by | Rank of required | of supporting | Detail |",
+    ]
+    lines.append("|---|---|---|---|---|---|---|")
+    for r in results:
+        ranks = [str(rank) if rank else "-" for rank in r.ranks]
+        split = len(r.required)
+        cells = [
+            r.id,
+            "PASS" if r.passed else "FAIL",
+            r.status,
+            r.retrieval,
+            ", ".join(ranks[:split]),
+            ", ".join(ranks[split:]),
+            _cell(r.detail),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines += ["", "Ranks are among the passages considered, at most 20; '-' is not among them.", ""]
+    answerable = _answerable(results)
+    unanswerable = [r for r in results if not r.answerable]
+    cited = sum(r.required_cited == r.required for r in answerable)
+    partly = sum(bool(r.required_cited) for r in answerable)
+    verified, displayed = sum(r.verified for r in results), sum(r.displayed for r in results)
+    lines += [
+        f"- Refusals: {sum(r.refused for r in unanswerable)}/{len(unanswerable)} unanswerable items"
+        f" refused; {sum(not r.refused for r in answerable)}/{len(answerable)} answerable items"
+        " returned something.",
+        f"- Citations: {cited}/{len(answerable)} answerable items cited every required unit;"
+        f" {partly}/{len(answerable)} cited at least one.",
+        f"- Quotes: {verified}/{displayed} displayed"
+        f" quotes verified again here; {sum(r.dropped for r in results)} withheld by the answerer.",
+        "",
+        "| Metric | Value | Count | 95% bootstrap interval |",
+        "|---|---|---|---|",
+    ]
+    for name, m in run.metrics.items():
+        count = f"{m.numerator:g}/{m.denominator}"
+        low, high = _number(m.low), _number(m.high)
+        lines.append(f"| {name} | {_number(m.value)} | {count} | {low} to {high} |")
+    lines.append("")
+    for r in unanswerable:
+        lines.append(f"- {r.id}: {_cell(r.refusal_explanation or 'not refused')}")
+    return "\n".join(lines) + "\n"
+
+
+# The gate.
+
+
+def baseline_of(run: Run, measured_on: str, commit: str, reason: str) -> dict[str, Any]:
+    return {
+        "measured_on": measured_on,
+        "commit": commit,
+        "reason": reason,
+        "inputs": run.inputs,
+        "metrics": {name: asdict(m) for name, m in run.metrics.items()},
+        "items": {r.id: r.passed for r in run.items},
+    }
+
+
+def gate(run: Run, baseline: Mapping[str, Any]) -> list[str]:
+    """Why the run fails against the baseline; empty when it does not. The tolerance is zero."""
+    problems = [
+        f"{r.id}: {r.displayed - r.verified} displayed quote(s) do not verify"
+        for r in run.items
+        if r.verified != r.displayed
+    ]
+    try:
+        was_inputs, was_metrics = dict(baseline["inputs"]), dict(baseline["metrics"])
+        was_values = {name: m["value"] for name, m in was_metrics.items()}
+        was_items = dict(baseline["items"])
+    except (KeyError, TypeError, ValueError) as error:
+        return [*problems, f"the baseline is not usable: {error!r}"]
+    stale = [
+        f"stale baseline, {name}: baseline {was_inputs.get(name)}, actual {run.inputs.get(name)}"
+        for name in sorted(was_inputs.keys() | run.inputs.keys())
+        if was_inputs.get(name) != run.inputs.get(name)
+    ]
+    if stale:  # numbers from other inputs are not compared
+        return problems + stale
+    flipped = [r.id for r in run.items if was_items.get(r.id) is True and not r.passed]
+    dropped = []
+    for name in sorted(was_values.keys() | run.metrics.keys()):
+        if name not in run.metrics or name not in was_values:
+            where = "run" if name not in run.metrics else "baseline"
+            dropped.append(f"{name}: not in the {where}")
+            continue
+        was, now = was_values[name], run.metrics[name].value
+        if was is not None and (now is None or now < was):
+            dropped.append(f"{name}: baseline {_number(was)}, actual {_number(now)}")
+    if dropped:
+        dropped.append("items that went from PASS to FAIL: " + (", ".join(flipped) or "none"))
+    return problems + dropped
