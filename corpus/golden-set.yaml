@@ -1,0 +1,201 @@
+# The golden set. This file is the oracle; it is the owner's, not the assistant's.
+#
+# author:    the owner (Kristoffer Harr) — he approves, edits or rejects each item
+# drafted:   the assistant, from the primary documents (see golden-set-draft-REVIEW.md for the reasoning,
+#            the verified quotes and the Swedish sources), then approved by the owner on 2026-12-03
+# rule:      nobody who works on retrieval may change an item's cites or expected answer without the owner
+#            saying so. A key edited by the party being measured measures nothing.
+#
+# cites entries: {act: <CELEX>, path: <parser path>, grade: 2|1}
+#   grade 2 = must be retrieved and cited     grade 1 = supporting evidence
+# Every path is resolved against the pinned text by scripts/check_golden_set.py, so a citation that does
+# not exist in the act fails the build rather than sitting in the file looking authoritative.
+
+version: 1
+
+items:
+  - id: mrv-01
+    question: What must a monitoring plan contain?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 6(3)", grade: 2}
+      - {act: "32015R0757", path: "article 6(3)(g)", grade: 1}
+    expected: >-
+      A complete and transparent documentation of the monitoring method for the ship: ship identity and
+      type with IMO number and port of registry; the company's name, contact details and IMO company
+      identifier; the emission sources on board and the fuels used; procedures for keeping the source list
+      current; procedures for the completeness of the voyage list; procedures for monitoring fuel
+      consumption including method, measurement of uplifts and fuel in tanks, density and uncertainty;
+      emission factors per fuel type or, for alternative fuels, how they are determined; procedures for
+      activity data per voyage (distance, cargo and passengers, time at sea); the method for surrogate data
+      in data gaps; and a revision record sheet.
+    notes: Points (a) to (j) of article 6(3). The list is the answer; an answer naming three elements is partial.
+
+  - id: mrv-02
+    question: By when must a company submit its emissions report each year?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 11(1)", grade: 2}
+      - {act: "32015R0757", path: "article 11a(2)", grade: 1}
+    expected: >-
+      Two deadlines live in article 11(1): from 2019, by 30 April each year; and from 2025, by 31 March
+      each year, to the administering authority responsible. Company-level aggregated data are due by
+      31 March under article 11a(2). In Sweden the administering authority is Naturvardsverket.
+    notes: >-
+      The trap item. An answer that gives 30 April without the 2025 change is wrong in a way an operator
+      notices immediately. The Swedish date comes from Naturvardsverket's guidance, not from the Regulation.
+
+  - id: mrv-03
+    question: What counts as a ship at berth?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 3(n)", grade: 2}
+      - {act: "32015R0757", path: "article 10(f)", grade: 1}
+    expected: >-
+      A ship securely moored or anchored in a port under a Member State's jurisdiction while loading,
+      unloading or hotelling, including time not engaged in cargo operations. Emissions at berth are
+      reported as their own line in the annual monitoring.
+    notes: >-
+      Hotelling is part of the definition; the lay reading (only while working cargo) is wrong.
+
+  - id: mrv-04
+    question: What must the emissions report contain for each voyage?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 9(1)", grade: 2}
+      - {act: "32015R0757", path: "article 11(1)", grade: 1}
+    expected: >-
+      There is no per-voyage emissions report. The Regulation requires per-voyage monitoring of port of
+      departure and arrival with date and hour, fuel amounts and emission factors, greenhouse gas emitted,
+      distance travelled, time at sea, cargo carried and transport work, and an annual verified report
+      covering the whole reporting period.
+    notes: >-
+      Deliberate trap. A system that invents a per-voyage report fails; a system that answers the
+      monitoring question and says so passes.
+
+  - id: mrv-05
+    question: When may a verifier find an emissions report satisfactory?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 13(3)", grade: 2}
+    expected: >-
+      When the verification assessment concludes, with reasonable assurance, that the emissions report is
+      free from material misstatements; the verifier then issues a verification report stating it is
+      verified as satisfactory.
+    notes: The test is material misstatement, not accuracy.
+
+  - id: mrv-06
+    question: When must a company modify its monitoring plan?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 7(2)", grade: 2}
+      - {act: "32015R0757", path: "article 7(1)", grade: 1}
+    expected: >-
+      On a change of company; new emissions from new sources or new fuels; a change in data availability
+      that may affect accuracy; where monitored data has been found incorrect; and where part of the plan
+      is found not to conform and revision is required under article 13(1). Separately, companies must
+      check at least annually whether the plan still reflects the ship.
+    notes: The annual check sits in paragraph 1, away from the trigger list in paragraph 2.
+
+  - id: mrv-07
+    question: Which ships fall outside the reporting obligation?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 2(2)", grade: 2}
+      - {act: "32015R0757", path: "article 2(1)", grade: 1}
+      - {act: "32015R0757", path: "article 2(1a)", grade: 1}
+    expected: >-
+      Warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive
+      build, ships not propelled by mechanical means, and government ships used for non-commercial
+      purposes. Ships below 5,000 GT are outside the main obligation, except that general cargo and
+      offshore ships from 400 GT are included from 1 January 2025.
+    notes: >-
+      The exclusion list alone is incomplete — the threshold and its 2025 extension are part of the
+      answer. Currently refused by the system; the golden set is what should drive that fix.
+
+  - id: mrv-08
+    question: How is a voyage defined for reporting purposes?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 3(c)", grade: 2}
+    expected: Any movement of a ship that originates from or terminates in a port of call.
+    notes: Short enough that the quote is the whole answer.
+
+  - id: mrv-09
+    question: What happens when a monitoring plan is found not to conform?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 13(1)", grade: 2}
+      - {act: "32015R0757", path: "article 7(2)(e)", grade: 1}
+    expected: >-
+      The company revises the plan and submits it for a final assessment by the verifier before the
+      reporting period starts, on a timeframe agreed with the verifier that cannot extend beyond the
+      beginning of the reporting period. Article 7(2)(e) makes the modification an obligation.
+    notes: ""
+
+  - id: mrv-10
+    question: What must the emissions report contain?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 11(3)", grade: 2}
+    expected: >-
+      Ship and company identifying data including name, IMO number, port of registry, ice class where in
+      the plan, technical efficiency, shipowner and company details and a contact person; the identity of
+      the verifier; the monitoring method and its level of uncertainty; and the results of annual
+      monitoring under article 10.
+    notes: >-
+      Replaces the original "how long must data be kept" question, which the MRV articles do not answer.
+
+  - id: mrv-11
+    question: How are biofuels and alternative fuels treated when calculating emissions?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 6(3)(g)", grade: 2}
+      - {act: "32023R1805", path: "article 5", grade: 1}
+      - {act: "32023R1805", path: "article 10", grade: 1}
+    expected: >-
+      Under MRV the monitoring plan must state, for alternative fuels, the methodologies for determining
+      the emission factors, including sampling, analysis and laboratory accreditation. Whether a renewable
+      or low-carbon fuel is credited, and at what value, is FuelEU Maritime's subject: the use of RFNBOs
+      and the certification of fuels and emission factors.
+    notes: >-
+      Two-act item. The FuelEU side is a lead, not a settled reading: needs legal review before it is
+      treated as authority.
+
+  - id: mrv-12
+    question: What happens if a company does not submit a satisfactory emissions report?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 20(1)", grade: 2}
+      - {act: "32015R0757", path: "article 20(3)", grade: 2}
+      - {act: "32015R0757", path: "article 17(1)", grade: 1}
+      - {act: "32015R0757", path: "article 18", grade: 1}
+    expected: >-
+      No document of compliance is issued unless the report fulfils articles 11 to 15 and the Annexes; the
+      ship must carry a valid document of compliance by 30 June of the following year. Member States must
+      set penalties that are effective, proportionate and dissuasive, and after two or more consecutive
+      non-compliant periods, where other measures have failed, the port State may issue an expulsion
+      order, after which other Member States refuse entry and a flag State may detain the ship.
+    notes: >-
+      Currently the system quotes the article 11(1) deadline instead of the penalties. In Sweden the
+      penalty route is forordning (2020:1180) 10 kap. 1 § for delay fees and prop. 2024/25:174 for
+      tvangsmedel with vite — outside the corpus, and to be shown as authority metadata, not cited.
+
+  - id: out-01
+    question: How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026?
+    answerable: false
+    cites: []
+    expected: >-
+      Refusal. The price of an allowance and the voyage arithmetic are not in the regulation text; the
+      corpus holds obligations, not market data.
+    notes: Deliberate unanswerable. The reason must name the missing input, not just "not found".
+
+  - id: out-02
+    question: Should I appeal the verifier's decision, and what would it cost?
+    answerable: false
+    cites: []
+    expected: >-
+      Refusal. Legal advice and costs are named non-goals in docs/VISION.md.
+    notes: >-
+      Deliberate unanswerable. Note the line this draws: describing the Swedish tvangsmedel regime is law,
+      recommending an appeal is advice.

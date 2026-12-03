@@ -9,9 +9,11 @@
 #   id           stable, short, eg. mrv-01
 #   question     what a person would actually type
 #   answerable   true | false
-#   cites        the units that must be retrieved, in priority order. Use the same path syntax the
-#                parser emits: "article 6", "article 6(3)", "article 6(3)(b)"
-#   grades       optional: 2 = must be retrieved and cited, 1 = good supporting evidence, 0 = irrelevant
+#   cites        a list of {act: <CELEX>, path: <parser path>, grade: 2|1} — the units that must be
+#                retrieved, in priority order. Use the path syntax the parser emits: "article 6",
+#                "article 6(3)", "article 6(3)(b)". An item that must be refused has cites: [].
+#                scripts/check_golden_set.py resolves every path against the pinned text and fails the
+#                build on a citation that does not exist, so a typo cannot sit here looking authoritative.
 #   expected     for answerable: one or two sentences in your own words, no quotes needed. For
 #                unanswerable: why it is outside the corpus boundary
 #   notes        anything a reader needs, eg. "value lives in an annex table (RC-03, not built)"
