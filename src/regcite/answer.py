@@ -17,10 +17,14 @@ Around (b):
 - a question of one word needs a passage whose title has it: anything else merely mentions it;
 - an article without paragraphs yields to a paragraph that also supports an answer, and a point is
   quoted under the words that open its list if they support one too;
-- a question about consequences quotes, first, the enforcement passages of the act in question (that
-  of the passage ranked first): the best-covered if they hold more than half of it, with what else
-  their article states of a breach and what follows; or else every such statement of the act, if
-  some passage supports an answer;
+- what follows for *someone* (``_falls_on``: a penalty, a breach, an act not done, or "if a company
+  ...") quotes, first, the enforcement passages of the act in question (that of the passage ranked
+  first): the best-covered if they hold more than half of it, with what else their article states
+  of a breach and what follows; or else every such statement of the act, if some passage supports
+  an answer;
+- what follows for a *thing* ("when a plan does not conform") quotes no penalties unless they are
+  asked for too, and prefers, among passages that support it equally, those that say it must be
+  put right;
 - a question about what falls outside, if nothing else supports an answer and the acts use all of
   its words, quotes what an article titled for scope leaves out.
 
@@ -140,6 +144,31 @@ _CONSEQUENCE = re.compile(
     r"|\bfail(?:s|ed|ing)? to\b",
     re.IGNORECASE,
 )
+# Whom or what a consequence falls on. Someone: the question names a penalty, a breach, or an act
+# not done (the verifier is left out: it finds faults, the penalties are for others).
+_PENALTY_WORD = re.compile(
+    r"\b(?:penalt|sanction|fine[sd]?\b|expulsion|expelled|detain|detention)", re.IGNORECASE
+)
+_HAPPENS = re.compile(r"\bwhat (?:happens|if)\b|\bconsequences?\b", re.IGNORECASE)
+_LIABLE = re.compile(
+    _PENALTY_WORD.pattern
+    + r"|\bnon-?complian|\bfail(?:s|ed|ing)? to\b|\bbreach|\binfring|\bviolat|\bexceed"
+    r"|(?:\bnot|n't)\s+(?:been\s+)?\w+(?:ed|paid)\b|\b(?:late|missed|missing|overdue|unpaid)\b",
+    re.IGNORECASE,
+)
+# Or whoever must comply is the subject: "if a shipping company ...", not "if a company's plan ...".
+_SUBJECT = re.compile(r"\b(?:if|when|where|once|after|to|for|of)\s+(.+)", re.IGNORECASE)
+_SOMEONE = re.compile(
+    r"(?:(?!(?:of|for|by|in|on|is|are|was|were|does|do|has|that)\b)[\w-]+\s+){0,3}"
+    r"(?:company|companies|ships?|shipowners?|operators?|owners?|i|we|you|they)\b"
+    r"(?!['\u2019]|\s+(?:(?:monitoring|emissions?|compliance)\s+)?(?:plan|report|document|balance)\b)",
+    re.IGNORECASE,
+)
+# A passage that says a thing must be put right.
+_PUT_RIGHT = re.compile(
+    r"\b(?:shall|required)\b[^.;]*?\b(?:revis|resubmit|correct|rectif|remed|reassess|amend)",
+    re.IGNORECASE,
+)
 _ENFORCEMENT_TITLE = re.compile(r"\b(?:penalt|sanction|enforcement)", re.IGNORECASE)
 _BREACH = re.compile(r"\b(?:fail|infring|breach)", re.IGNORECASE)
 _PENALTY = re.compile(r"\b(?:penalt|sanction|expulsion|fine[sd]?\b)", re.IGNORECASE)
@@ -245,6 +274,16 @@ def _stem(token: str) -> str:
             return root
     # A doubled consonant stays, so "shipping" is never mistaken for "ship".
     return token.removesuffix("e")
+
+
+def _falls_on(question: str) -> tuple[bool, bool]:
+    """Whether the consequence asked about falls on someone, and whether on a thing."""
+    subject = _SUBJECT.search(question)
+    thing = subject is not None and not _SOMEONE.match(subject[1])
+    if not _LIABLE.search(question):
+        return not thing, thing
+    both = _PENALTY_WORD.search(question) and _HAPPENS.search(question)
+    return True, thing and both is not None
 
 
 def _content_terms(text: str) -> list[str]:
@@ -749,11 +788,22 @@ class Answerer:
         hits = self._ranked(query, scope, lexical)
         record = self._record([query], hits, MAX_CONSIDERED, scope)
         considered = hits[:MAX_CONSIDERED]
-        evidence = self._supporting(considered, terms, smallest=True)
+        on_someone = on_thing = False
+        if _CONSEQUENCE.search(question) and len(terms) > 1:
+            on_someone, on_thing = _falls_on(question)
+        if on_thing:
+            # Asked for too, a penalty is looked for where penalties are, not beside the duty.
+            duty = [t for t in terms if not _PENALTY_WORD.match(t)]
+            evidence = self._supporting(considered, duty, smallest=True)
+            # Ties only: no passage with less support gets in.
+            put_right = [h for h in evidence if _PUT_RIGHT.search(self._chunks[h.chunk_id].text)]
+            evidence = put_right or evidence
+        else:
+            evidence = self._supporting(considered, terms, smallest=True)
         evidence = [h for h in evidence if not self._mere_mention(h.chunk_id, terms)]
         evidence = evidence[:MAX_PASSAGES]
         groups = [[self._opening(self._chunks[h.chunk_id], terms) for h in evidence]]
-        if considered and _CONSEQUENCE.search(question) and len(terms) > 1:
+        if considered and on_someone:
             groups.insert(0, self._enforcement(terms, considered[0].celex, bool(evidence), scope))
         if not any(groups) and _OUTSIDE_SCOPE.search(question):
             about = [t for t in terms if not _OUTSIDE_WORD.fullmatch(t)]

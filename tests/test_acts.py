@@ -550,6 +550,61 @@ def test_consequences_come_before_obligations(
 @pytest.mark.parametrize(
     "question",
     [
+        "What happens if the verifier finds that the monitoring plan is not in conformity?",
+        "What happens if a company's monitoring plan does not conform?",
+        "What are the consequences when the monitoring plan is non-conforming under MRV?",
+        "Under MRV, what happens to a monitoring plan with non-conformities?",
+    ],
+)
+def test_what_happens_to_a_plan_is_the_duty_to_revise_it(answerer: Answerer, question: str) -> None:
+    claims = answerer.ask(question).claims
+    assert (MRV, "article 13(1)") in [(c.celex, c.path) for c in claims]
+    assert not any("penalt" in c.quote or "expulsion" in c.quote for c in claims)
+
+
+def test_penalty_does_not_displace_the_duty_when_both_are_asked(answerer: Answerer) -> None:
+    claims = answerer.ask(
+        "Under MRV, what happens and which penalties apply when a monitoring plan does not conform?"
+    ).claims
+    paths = [c.path for c in claims]
+    assert paths[0] == "article 20(1)"
+    assert "article 13(1)" in paths
+
+
+@pytest.mark.parametrize(
+    ("question", "on_someone", "on_thing"),
+    [
+        ("What happens if a company submits nothing?", True, False),
+        ("What happens if a shipping company is idle?", True, False),
+        ("What happens if a company reports wrongly?", True, False),
+        ("What happens to ships that ignore this?", True, False),
+        ("What happens if the report is not submitted?", True, False),
+        ("What happens if allowances aren't surrendered?", True, False),
+        ("What happens if the limit is exceeded?", True, False),
+        ("What is the penalty for a defective plan?", True, False),
+        ("What happens if a company's plan is defective?", False, True),
+        ("What happens if a company monitoring plan is defective?", False, True),
+        ("What happens if the plan of a ship is defective?", False, True),
+        ("What happens when a verifier finds an error?", False, True),
+        ("What happens, and what is the fine, if a plan is defective?", True, True),
+    ],
+)
+def test_whom_or_what_a_consequence_falls_on(
+    question: str, on_someone: bool, on_thing: bool
+) -> None:
+    assert answering._falls_on(question) == (on_someone, on_thing)
+
+
+def test_passage_with_less_support_is_not_preferred_for_its_duty(answerer: Answerer) -> None:
+    """Nothing that supports an answer says "revise" here, so what supports it is quoted."""
+    answer = answerer.ask("What happens when a verified emissions report is satisfactory?")
+    assert answer.status == Status.ANSWERED
+    assert {c.celex for c in answer.claims} == {MRV}
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
         "What is the penalty for speeding cars?",
         "What happens if a hospital fails to report emissions?",
         "What happens if a ship steals a cargo of bananas?",

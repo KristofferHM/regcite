@@ -1,7 +1,7 @@
 {
   "measured_on": "2026-12-03",
-  "commit": "aa7a877dcdc8-dirty",
-  "reason": "E6b: the four failure classes fixed as rules. 12/14 pass, up from 6/14. Measured locally on Windows; the Linux CI run of the previous baseline matched metric for metric. Golden set unchanged.",
+  "commit": "378716d8e14e-dirty",
+  "reason": "E6c: consequences separated by subject (thing vs company); mrv-09 passes, mrv-11 left failing with its cause recorded. 13/14.",
   "inputs": {
     "corpus": {
       "32003L0087": "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
@@ -37,10 +37,10 @@
       "high": 1.0
     },
     "items_citing_all_required": {
-      "value": 0.833333,
-      "numerator": 10.0,
+      "value": 0.916667,
+      "numerator": 11.0,
       "denominator": 12,
-      "low": 0.615385,
+      "low": 0.727273,
       "high": 1.0
     },
     "items_with_required_hit@5": {
@@ -86,23 +86,23 @@
       "high": 0.764475
     },
     "citation_accuracy": {
-      "value": 0.608696,
-      "numerator": 56,
-      "denominator": 92,
-      "low": 0.433333,
-      "high": 0.840909
+      "value": 0.633333,
+      "numerator": 57,
+      "denominator": 90,
+      "low": 0.477273,
+      "high": 0.876923
     },
     "citation_coverage": {
-      "value": 0.846154,
-      "numerator": 11,
+      "value": 0.923077,
+      "numerator": 12,
       "denominator": 13,
-      "low": 0.615385,
+      "low": 0.75,
       "high": 1.0
     },
     "verification_rate": {
       "value": 1.0,
-      "numerator": 92,
-      "denominator": 92,
+      "numerator": 90,
+      "denominator": 90,
       "low": 1.0,
       "high": 1.0
     }
@@ -116,7 +116,7 @@
     "mrv-06": true,
     "mrv-07": true,
     "mrv-08": true,
-    "mrv-09": false,
+    "mrv-09": true,
     "mrv-10": true,
     "mrv-11": false,
     "mrv-12": true,
