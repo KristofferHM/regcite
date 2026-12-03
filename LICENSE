@@ -1,0 +1,13 @@
+Copyright © 2026 Kristoffer Harr. All rights reserved.
+
+This repository is public so that the work can be read and checked — by a recruiter, a reviewer, or anyone
+curious about how the citation checking is done.
+
+Reading it, quoting short passages from it in a review or a conversation, and running it locally to see how it
+behaves are all welcome. Reusing the code, the corpus pipeline, the evaluation harness or the golden set in
+another product, service or publication requires written permission from the copyright holder.
+
+The regulation text that this project fetches and quotes is published by the European Union and is not claimed
+by this notice; only the Official Journal is authentic. Third-party dependencies keep their own licences.
+
+No warranty of any kind is given. Nothing in this repository is legal advice.
