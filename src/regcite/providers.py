@@ -83,10 +83,78 @@ class ScriptedChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=message)])
 
 
+class RoutedScriptModel(BaseChatModel):
+    """The supervisor's scripted model: the plan reply to a planning request, and to a research
+    loop the next of the replies scripted for its sub-question (the first message of the user's).
+    A loop whose replies have run out, or a sub-question no script was written for, gets
+    ``{"claims": []}``: the scripted model has nothing more to propose."""
+
+    plan: SkipValidation[AIMessage]
+    research: SkipValidation[dict[str, list[Step]]]
+    planning_marker: str
+    used: dict[str, int] = Field(default_factory=dict)
+    seen: list[list[BaseMessage]] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted"
+
+    def bind_tools(
+        self,
+        tools: Sequence[dict[str, Any] | type | Callable[..., Any] | BaseTool],
+        *,
+        tool_choice: str | None = None,
+        **kwargs: Any,
+    ) -> Runnable[LanguageModelInput, AIMessage]:
+        return cast("Runnable[LanguageModelInput, AIMessage]", self)
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        self.seen.append(list(messages))
+        if messages and self.planning_marker in messages[0].text:
+            return ChatResult(generations=[ChatGeneration(message=self.plan)])
+        asked = next((m.text for m in messages if m.type == "human"), "")
+        turn = self.used.get(asked, 0)
+        self.used[asked] = turn + 1
+        steps = self.research.get(asked, [])
+        step = steps[turn] if turn < len(steps) else AIMessage(json.dumps({"claims": []}))
+        message = step if isinstance(step, AIMessage) else step(list(messages))
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
 def read_script(path: Path) -> list[Step]:
     """Steps from JSON: a list of {"tool_calls": [{"name", "args"}, ...]} or {"final": ...}."""
     try:
         return steps_of(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ProviderError(f"the script {path} cannot be read: {error}") from error
+
+
+def routed(plan: Sequence[str], research: Sequence[object], marker: str) -> Provider:
+    """The supervisor's scripted provider: ``plan`` is the plan it replies, ``research`` one list
+    of steps (in the form of ``read_script``) per sub-question. ``marker`` tells a planning
+    request from a research loop."""
+    if not plan or len(research) != len(plan):
+        raise ValueError("one list of replies per planned sub-question is needed")
+    replies = {q: steps_of(r) for q, r in zip(plan, research, strict=True)}
+    reply = AIMessage(json.dumps({"sub_questions": list(plan)}))
+    model = RoutedScriptModel(plan=reply, research=replies, planning_marker=marker)
+    return Provider("scripted", model, False)
+
+
+def read_routed(path: Path, question: str, marker: str) -> Provider:
+    """The supervisor's scripted provider from JSON: a list of steps (the question kept whole),
+    or {"plan": [...], "research": [[steps], ...]}."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return routed([question], [data], marker)
+        return routed(data["plan"], data["research"], marker)
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise ProviderError(f"the script {path} cannot be read: {error}") from error
 

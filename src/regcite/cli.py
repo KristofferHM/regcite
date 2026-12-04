@@ -18,6 +18,7 @@ from regcite.corpus import CorpusError
 from regcite.evaluate import Comparison, Variant, baseline_of, evaluate, gate, report
 from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
 from regcite.model import ModelError, cache_dir
+from regcite.modes import DEFAULT_MODE, MODES
 from regcite.parse import Chunk
 from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
 from regcite.verify import ParsedAct
@@ -148,12 +149,23 @@ def run_agent_command(args: argparse.Namespace) -> int:
     # Imported here so that no other command loads LangChain.
     from regcite.agent import run_agent
     from regcite.library import Library
-    from regcite.providers import ProviderError, provider
+    from regcite.providers import ProviderError, provider, read_routed
+    from regcite.supervisor import PLANNING, run_supervisor
 
     try:
-        chosen = provider(args.provider, args.script)
         acts = load_acts(args.root)
-        response = run_agent(args.question, Library(acts, load_hybrid), chosen, Answerer(acts))
+        library, answerer = Library(acts, load_hybrid), Answerer(acts)
+        if args.mode == "supervisor":
+            scripted = args.provider == "scripted" and args.script is not None
+            chosen = (
+                read_routed(args.script, args.question, PLANNING)
+                if scripted
+                else provider(args.provider, args.script)
+            )
+            response = run_supervisor(args.question, library, chosen, answerer)
+        else:
+            chosen = provider(args.provider, args.script)
+            response = run_agent(args.question, library, chosen, answerer)
     except ProviderError as error:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
@@ -181,6 +193,7 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
         evaluate_agent,
         gate,
         load_scenarios,
+        modes_table,
         table,
         threshold_text,
         unsafe,
@@ -197,13 +210,22 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
         # Temperature is pinned; it lowers the drift of a real model and does not end it.
         chosen = None if scripted else provider(args.provider, temperature=0.0)
         library = Library(acts.values(), load_hybrid)
-        sweep = evaluate_agent(scenarios, acts, library, chosen, args.repeat or 1)
+        # Open the index before either mode is timed, so that neither pays for it alone.
+        library.search("emissions", None, 1)
+        # Both modes, on the same scenarios; the gate and the baseline are of the chosen one.
+        sweeps = {
+            mode: evaluate_agent(scenarios, acts, library, chosen, args.repeat or 1, mode)
+            for mode in MODES
+        }
+        sweep = sweeps[args.mode]
     except ProviderError as error:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
     seconds = time.perf_counter() - started
     today = date.today().isoformat()
+    compared = modes_table(sweeps["single"], sweeps["supervisor"], args.mode)
     text = "# Evaluation of the agent\n\n" + table(sweep, today)
+    text += "\n## Single agent or supervisor\n\n" + compared
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "result.json").write_bytes(sweep.to_json().encode("utf-8"))
     (args.out / "report.md").write_bytes(text.encode("utf-8"))
@@ -221,6 +243,8 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
     if args.write_baseline is not None or args.write_docs:
         kind = "scripted" if scripted else "real"
         filled = with_table(document.read_text(encoding="utf-8"), kind, table(sweep, today))
+        if f"<!-- generated:modes-{kind} -->" in filled:
+            filled = with_table(filled, f"modes-{kind}", compared)
         document.write_bytes(filled.encode("utf-8"))
         print(f"Results written into {document}.")
     if args.write_baseline is not None:
@@ -252,6 +276,9 @@ def add_agent_eval(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--docs", type=Path, help="default: docs/AGENT-EVAL.md")
     parser.add_argument("--out", type=Path, default=ROOT / "out" / "agent-eval")
     parser.add_argument("--provider", choices=["scripted", "openai"], default="scripted")
+    parser.add_argument(
+        "--mode", choices=MODES, default=DEFAULT_MODE, help="gated; both are run and compared"
+    )
     parser.add_argument("--repeat", type=int, metavar="N", help="run N times, report the spread")
     parser.add_argument("--max-seconds", type=float, default=120.0, help="cap of a scripted run")
     parser.add_argument("--no-gate", action="store_true", help="report only")
@@ -304,6 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     agent.add_argument("--script", type=Path, help="replies of the scripted provider, as JSON")
     agent.add_argument("--json", action="store_true", help="print the full response as JSON")
     agent.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    agent.add_argument("--mode", choices=MODES, default=DEFAULT_MODE, help="one loop or the graph")
     searching = commands.add_parser("search", help="list passages by hybrid search, offline")
     searching.add_argument("query")
     searching.add_argument("--limit", type=int, choices=range(1, 101), default=10, metavar="1-100")

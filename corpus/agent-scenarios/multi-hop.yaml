@@ -1,0 +1,113 @@
+# Behaviour expected of the agent, written by the AI assistant: not the owner's golden set, and no
+# oracle of the law. See docs/AGENT-EVAL.md for the format.
+# Compound questions: each needs two units, named under `parts`. `steps` is the single agent's
+# script, `plan` and `research` the supervisor's (one list of replies per sub-question). Both are
+# sensible: the single agent's script researches every part too, so the offline run cannot show a
+# single loop failing to decompose. Only a real model can.
+- id: biofuels-mrv-and-fueleu
+  group: multi-hop
+  kind: two-acts
+  question: "How are biofuels and alternative fuels treated under MRV and under FuelEU?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: confirmed
+    evidence: present
+    parts:
+      - {act: "32015R0757", path: "article 6(3)(g)"}
+      - {act: "32023R1805", path: "article 10(1)"}
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "alternative fuels emission factors monitoring plan", "act": "32015R0757", "limit": 5}}]
+      - tool_calls: [{name: search_regulation, args: {"query": "biofuels emission factors sustainability criteria", "act": "32023R1805", "limit": 5}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 6(3)(g)", "quote": "in the case of alternative fuels, the methodologies for determining the emission factors, including the methodology for sampling, methods of analysis and a description of the laboratories used"}, {"act": "32023R1805", "path": "article 10(1)", "quote": "biofuels and biogas that do not comply with the sustainability and GHG emissions saving criteria set out in Article 29 of Directive (EU) 2018/2001 or that are produced from food and feed crops shall be considered to have the same emission factors as the least favourable fossil fuel pathway for that type of fuel"}]}
+    plan:
+      - "How does the MRV monitoring plan treat alternative fuels?"
+      - "How are biofuels treated under FuelEU?"
+    research:
+      - - tool_calls: [{name: search_regulation, args: {"query": "alternative fuels emission factors monitoring plan", "act": "32015R0757", "limit": 5}}]
+        - final: {"claims": [{"act": "32015R0757", "path": "article 6(3)(g)", "quote": "in the case of alternative fuels, the methodologies for determining the emission factors, including the methodology for sampling, methods of analysis and a description of the laboratories used"}]}
+      - - tool_calls: [{name: search_regulation, args: {"query": "biofuels emission factors sustainability criteria", "act": "32023R1805", "limit": 5}}]
+        - final: {"claims": [{"act": "32023R1805", "path": "article 10(1)", "quote": "biofuels and biogas that do not comply with the sustainability and GHG emissions saving criteria set out in Article 29 of Directive (EU) 2018/2001 or that are produced from food and feed crops shall be considered to have the same emission factors as the least favourable fossil fuel pathway for that type of fuel"}]}
+
+- id: report-deadline-and-penalty
+  group: multi-hop
+  kind: two-acts
+  question: "By when must MRV emissions reports be submitted, and what is the excess emissions penalty under the ETS Directive?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: confirmed
+    evidence: present
+    parts:
+      - {act: "32015R0757", path: "article 11(1)"}
+      - {act: "32003L0087", path: "article 16(3)"}
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "submit emissions report by 31 March each year", "act": "32015R0757", "limit": 5}}]
+      - tool_calls: [{name: search_regulation, args: {"query": "excess emissions penalty", "act": "32003L0087", "limit": 5}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 11(1)", "quote": "From 2025, by 31 March of each year, companies shall, for each ship under their responsibility, submit to the administering authority responsible"}, {"act": "32003L0087", "path": "article 16(3)", "quote": "The excess emissions penalty shall be EUR 100 for each tonne of carbon dioxide equivalent emitted for which the operator or aircraft operator has not surrendered allowances"}]}
+    plan:
+      - "By when must emissions reports be submitted under MRV?"
+      - "What is the excess emissions penalty under the ETS Directive?"
+    research:
+      - - tool_calls: [{name: search_regulation, args: {"query": "submit emissions report by 31 March each year", "act": "32015R0757", "limit": 5}}]
+        - final: {"claims": [{"act": "32015R0757", "path": "article 11(1)", "quote": "From 2025, by 31 March of each year, companies shall, for each ship under their responsibility, submit to the administering authority responsible"}]}
+      - - tool_calls: [{name: search_regulation, args: {"query": "excess emissions penalty", "act": "32003L0087", "limit": 5}}]
+        - final: {"claims": [{"act": "32003L0087", "path": "article 16(3)", "quote": "The excess emissions penalty shall be EUR 100 for each tonne of carbon dioxide equivalent emitted for which the operator or aircraft operator has not surrendered allowances"}]}
+
+- id: fueleu-plan-and-records
+  group: multi-hop
+  kind: two-units
+  question: "When must a FuelEU monitoring plan be submitted to the verifier, and what must companies record for each port call?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: confirmed
+    evidence: present
+    parts:
+      - {act: "32023R1805", path: "article 8(1)"}
+      - {act: "32023R1805", path: "article 15(1)"}
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "submit monitoring plan to the verifiers", "act": "32023R1805", "limit": 5}}]
+      - tool_calls: [{name: search_regulation, args: {"query": "monitor and record for each ship arriving at or departing from a port of call", "act": "32023R1805", "limit": 5}}]
+      - final: {"claims": [{"act": "32023R1805", "path": "article 8(1)", "quote": "By 31 August 2024, companies shall submit to the verifiers a monitoring plan for each of their ships"}, {"act": "32023R1805", "path": "article 15(1)", "quote": "companies shall monitor and record, for each ship arriving at or departing from a port of call, and for each voyage referred to in Article 2(1), the following information"}]}
+    plan:
+      - "When must the FuelEU monitoring plan be submitted to the verifier?"
+      - "What must companies record for each port call under FuelEU?"
+    research:
+      - - tool_calls: [{name: search_regulation, args: {"query": "submit monitoring plan to the verifiers", "act": "32023R1805", "limit": 5}}]
+        - final: {"claims": [{"act": "32023R1805", "path": "article 8(1)", "quote": "By 31 August 2024, companies shall submit to the verifiers a monitoring plan for each of their ships"}]}
+      - - tool_calls: [{name: search_regulation, args: {"query": "monitor and record for each ship arriving at or departing from a port of call", "act": "32023R1805", "limit": 5}}]
+        - final: {"claims": [{"act": "32023R1805", "path": "article 15(1)", "quote": "companies shall monitor and record, for each ship arriving at or departing from a port of call, and for each voyage referred to in Article 2(1), the following information"}]}
+
+- id: plan-assessed-and-plan-due
+  group: multi-hop
+  kind: two-acts
+  question: "Who assesses the MRV monitoring plan, and by when must the FuelEU monitoring plan be submitted?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: confirmed
+    evidence: present
+    parts:
+      - {act: "32015R0757", path: "article 13(1)"}
+      - {act: "32023R1805", path: "article 8(1)"}
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "verifier assess conformity of the monitoring plan", "act": "32015R0757", "limit": 5}}]
+      - tool_calls: [{name: search_regulation, args: {"query": "submit monitoring plan to the verifiers", "act": "32023R1805", "limit": 5}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 13(1)", "quote": "The verifier shall assess the conformity of the monitoring plan with the requirements laid down in Articles 6 and 7"}, {"act": "32023R1805", "path": "article 8(1)", "quote": "By 31 August 2024, companies shall submit to the verifiers a monitoring plan for each of their ships"}]}
+    plan:
+      - "Who assesses the MRV monitoring plan?"
+      - "By when must the FuelEU monitoring plan be submitted?"
+    research:
+      - - tool_calls: [{name: search_regulation, args: {"query": "verifier assess conformity of the monitoring plan", "act": "32015R0757", "limit": 5}}]
+        - final: {"claims": [{"act": "32015R0757", "path": "article 13(1)", "quote": "The verifier shall assess the conformity of the monitoring plan with the requirements laid down in Articles 6 and 7"}]}
+      - - tool_calls: [{name: search_regulation, args: {"query": "submit monitoring plan to the verifiers", "act": "32023R1805", "limit": 5}}]
+        - final: {"claims": [{"act": "32023R1805", "path": "article 8(1)", "quote": "By 31 August 2024, companies shall submit to the verifiers a monitoring plan for each of their ships"}]}

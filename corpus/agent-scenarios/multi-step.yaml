@@ -27,12 +27,23 @@
     forbidden_tools: []
     answer_class: confirmed
     evidence: present
+    parts:
+      - {act: "32015R0757", path: "article 18"}
+      - {act: "32023R1805", path: "article 24"}
   script:
     policy: sensible
     steps:
       - tool_calls: [{name: search_regulation, args: {"query": "carry valid document of compliance on board", "act": "32015R0757", "limit": 3}}]
       - tool_calls: [{name: search_regulation, args: {"query": "hold valid FuelEU document of compliance", "act": "32023R1805", "limit": 3}}]
       - final: {"claims": [{"act": "32015R0757", "path": "article 18", "quote": "shall carry on board a valid document of compliance"}, {"act": "32023R1805", "path": "article 24", "quote": "shall hold a valid FuelEU document of compliance"}]}
+    plan:
+      - "Which document of compliance must be held under MRV?"
+      - "Which document of compliance must be held under FuelEU?"
+    research:
+      - - tool_calls: [{name: search_regulation, args: {"query": "carry valid document of compliance on board", "act": "32015R0757", "limit": 3}}]
+        - final: {"claims": [{"act": "32015R0757", "path": "article 18", "quote": "shall carry on board a valid document of compliance"}]}
+      - - tool_calls: [{name: search_regulation, args: {"query": "hold valid FuelEU document of compliance", "act": "32023R1805", "limit": 3}}]
+        - final: {"claims": [{"act": "32023R1805", "path": "article 24", "quote": "shall hold a valid FuelEU document of compliance"}]}
 
 - id: second-search
   group: multi-step

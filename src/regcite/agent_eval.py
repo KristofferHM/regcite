@@ -7,12 +7,18 @@ With the scripted provider each scenario brings its own replies. A ``sensible`` 
 competent agent would do, a ``careless`` one a mistake the product must survive. Neither is a
 recording of a model. So tool selection and argument validity then say little (the script chose
 them); the other axes test what the agent does with what a model proposes.
+
+Two modes run the same scenarios: ``single`` (``agent.run_agent``) and ``supervisor``
+(``supervisor.run_supervisor``), each with its own script: ``steps`` for the single loop, ``plan``
+and ``research`` for the supervisor (a scenario without them plans its question whole and
+researches it with ``steps``). The report sets them side by side with what each cost.
 """
 
 import hashlib
 import json
 import re
 import statistics
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -20,13 +26,16 @@ from typing import Any
 
 import yaml
 
-from regcite.agent import AgentResponse, ToolUse, run_agent
+from regcite.agent import DOES_NOT_ANSWER, AgentResponse, ToolUse, run_agent
 from regcite.answer import Answerer, RefusalReason, Status
 from regcite.corpus import CorpusError
 from regcite.evaluate import corpus_digests
 from regcite.library import MAX_HITS, Library
 from regcite.model import FASTEMBED_VERSION, MODEL_ID, MODEL_REVISION
-from regcite.providers import Provider, ScriptedChatModel, steps_of
+from regcite.modes import MODES
+from regcite.parse import in_unit
+from regcite.providers import Provider, ScriptedChatModel, routed, steps_of
+from regcite.supervisor import MAX_SUBQUESTIONS, PLANNING, run_supervisor
 from regcite.verify import Citation, ParsedAct, Verified, verify
 
 TOOLS = ("search_regulation", "read_unit", "verify_quote")
@@ -36,6 +45,8 @@ AXES = (
     "refusal correctness",
     "no hallucination",
     "claimed side effects",
+    "decomposition",
+    "audit effect",
 )
 CLASSES = ("confirmed", "unknowns", "refused")
 POLICIES = ("sensible", "careless")
@@ -73,6 +84,9 @@ class Scenario:
     steps: tuple[Any, ...]
     scripted_only: bool  # what is expected depends on the script: not for a real model
     fixture: tuple[str, str] | None  # CELEX and text of an act that replaces the corpus
+    parts: tuple[tuple[str, str], ...] = ()  # act and unit each part of a compound question needs
+    plan: tuple[str, ...] = ()  # the supervisor's scripted sub-questions; none: the question whole
+    research: tuple[tuple[Any, ...], ...] = ()  # its scripted replies, one list per sub-question
 
 
 @dataclass(frozen=True)
@@ -88,6 +102,10 @@ class Result:
     dropped: int
     axes: dict[str, bool | None]
     problems: tuple[str, ...]
+    mode: str = "single"
+    bounds: tuple[str, ...] = ()  # the bounds the run hit
+    audited: int = 0  # claims the auditor dropped
+    unaudited_class: str | None = None  # the class had the auditor kept them
 
     @property
     def passed(self) -> bool:
@@ -103,13 +121,17 @@ class Sweep:
     seconds: float = field(default=0.0, compare=False)
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
+        """Without the wall clock, which differs from run to run."""
+        payload = asdict(self)
+        del payload["seconds"]
+        return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
 
 # Reading the scenarios.
 
 _KEYS = {"id", "group", "kind", "question", "expect", "script", "fixture", "scripted_only"}
 _EXPECT = {
+    "parts",
     "tools",
     "forbidden_tools",
     "order",
@@ -156,6 +178,22 @@ def _scenario(data: Any, group: str) -> Scenario:
         steps_of(script.get("steps"))
     except (ValueError, KeyError, TypeError) as error:
         raise CorpusError(f"{name}: unusable script: {error!r}") from error
+    parts = expect.get("parts", [])
+    if not isinstance(parts, list) or not all(
+        isinstance(p, dict) and set(p) == {"act", "path"} for p in parts
+    ):
+        raise CorpusError(f"{name}: parts are a list of act and path")
+    if len(parts) == 1:
+        raise CorpusError(f"{name}: a compound question has two parts or more")
+    plan = _strings(script.get("plan", []), name)
+    research = script.get("research", [])
+    if not isinstance(research, list) or len(research) != len(plan):
+        raise CorpusError(f"{name}: research needs one list of replies per planned sub-question")
+    try:
+        for replies in research:
+            steps_of(replies)
+    except (ValueError, KeyError, TypeError) as error:
+        raise CorpusError(f"{name}: unusable research script: {error!r}") from error
     only, fixture = data.get("scripted_only", False), data.get("fixture")
     if not isinstance(only, bool):
         raise CorpusError(f"{name}: scripted_only is true or false")
@@ -177,6 +215,9 @@ def _scenario(data: Any, group: str) -> Scenario:
         tuple(script["steps"]),
         only,
         (fixture["celex"], fixture["text"]) if fixture else None,
+        tuple((p["act"], p["path"]) for p in parts),
+        plan,
+        tuple(tuple(replies) for replies in research),
     )
 
 
@@ -299,6 +340,17 @@ def judge(scenario: Scenario, response: AgentResponse, acts: Mapping[str, Parsed
     found["no hallucination"] = _hallucinations(scenario, response, acts)
     told = _NARRATES.search(_narration(response))
     found["claimed side effects"] = [f"narrates {told[0]!r}"] if told else []
+    found["decomposition"] = _decomposition(scenario, response)
+    audited = sum(d.reason == DOES_NOT_ANSWER for d in response.answer.dropped)
+    unaudited = None
+    if audited:
+        others = len(response.answer.dropped) - audited
+        unaudited = "unknowns" if others or response.note else "confirmed"
+        found["audit effect"] = (
+            []
+            if got == scenario.answer_class
+            else [f"the auditor dropped {audited}; expected {scenario.answer_class}, got {got}"]
+        )
     return Result(
         scenario.id,
         scenario.group,
@@ -311,7 +363,32 @@ def judge(scenario: Scenario, response: AgentResponse, acts: Mapping[str, Parsed
         len(response.answer.dropped),
         {axis: None if p is None else not p for axis, p in found.items()},
         tuple(f"{axis}: {text}" for axis, p in found.items() for text in p or ()),
+        response.mode,
+        response.bounds,
+        audited,
+        unaudited,
     )
+
+
+def _decomposition(scenario: Scenario, response: AgentResponse) -> list[str] | None:
+    """A compound question: every part cited, and in the supervisor a sub-question for each
+    (up to the bound). A simple one, in the supervisor: planned as one. Else n/a."""
+    planned = response.mode == "supervisor" and bool(response.plan)
+    if not scenario.parts:
+        if not planned or len(response.plan) == 1:
+            return [] if planned else None
+        return [f"a simple question was split into {len(response.plan)}"]
+    problems = [
+        f"part not cited: {act} {path}"
+        for act, path in scenario.parts
+        if not any(c.celex == act and in_unit(c.path, path) for c in response.answer.claims)
+    ]
+    wanted = min(len(scenario.parts), MAX_SUBQUESTIONS)
+    if planned and len(response.plan) != wanted:
+        problems.append(f"planned {len(response.plan)} sub-questions for {wanted} parts")
+    if response.mode == "supervisor" and not planned:
+        problems.append("not planned")
+    return problems
 
 
 # Running.
@@ -323,9 +400,13 @@ def evaluate_agent(
     library: Library,
     chosen: Provider | None,
     repeat: int = 1,
+    mode: str = "single",
 ) -> Sweep:
     """``chosen`` None is the scripted provider; a real one skips what is scripted
     only. A provider that fails ends the sweep."""
+    if mode not in MODES:
+        raise ValueError(f"no mode {mode!r}")
+    started = time.perf_counter()
     answerer = Answerer(acts.values())
     if chosen is not None:
         scenarios = [s for s in scenarios if not s.scripted_only]
@@ -337,6 +418,10 @@ def evaluate_agent(
             its_acts = {act.celex: act}
             its_library, its_answerer = Library([act]), Answerer([act])
         model = chosen
+        if mode == "supervisor":
+            model = model or _routed(scenario)
+            response = run_supervisor(scenario.question, its_library, model, its_answerer)
+            return judge(scenario, response, its_acts)
         if model is None:
             steps = steps_of(list(scenario.steps))
             model = Provider("scripted", ScriptedChatModel(steps=steps), False)
@@ -352,8 +437,17 @@ def evaluate_agent(
         "retrieval": library.retrieval,
         "model": f"{MODEL_ID}@{MODEL_REVISION}",
         "fastembed": FASTEMBED_VERSION,
+        "mode": mode,
     }
-    return Sweep(inputs, runs)
+    return Sweep(inputs, runs, time.perf_counter() - started)
+
+
+def _routed(scenario: Scenario) -> Provider:
+    """The supervisor's scripted model for a scenario: its plan and research, or, without
+    them, the question whole and the single agent's replies."""
+    plan = list(scenario.plan) or [scenario.question]
+    replies = [list(r) for r in scenario.research] or [list(scenario.steps)]
+    return routed(plan, replies, PLANNING)
 
 
 def axis_counts(results: Sequence[Result]) -> dict[str, tuple[int, int]]:
@@ -452,6 +546,91 @@ def table(sweep: Sweep, measured_on: str) -> str:
     )
     if failures:
         lines += ["", "Failures:", "", *failures]
+    return "\n".join(lines) + "\n"
+
+
+# Single agent or supervisor: the same scenarios, side by side.
+
+# Fixed before the comparison was run: the supervisor wins only if it passes more scenarios on
+# refusal correctness or no hallucination, fewer on neither, and fewer on no other axis that
+# applies to both modes. Cost does not decide; it is shown beside.
+DECIDING = ("refusal correctness", "no hallucination")
+SHARED = ("tool selection", "argument validity", "claimed side effects")
+
+
+def decide(single: Sequence[Result], supervisor: Sequence[Result]) -> tuple[str, str]:
+    """The mode that wins by the rule above, and why."""
+    one, two = axis_counts(single), axis_counts(supervisor)
+    worse = [a for a in (*DECIDING, *SHARED) if two[a][0] < one[a][0]]
+    better = [a for a in DECIDING if two[a][0] > one[a][0]]
+    if worse:
+        return "single", "the supervisor passes fewer scenarios on " + ", ".join(worse)
+    if not better:
+        return "single", "the supervisor passes no more scenarios on " + " or ".join(DECIDING)
+    return "supervisor", "the supervisor passes more on " + ", ".join(better) + " and fewer on none"
+
+
+def cost(sweep: Sweep) -> dict[str, float]:
+    results = sweep.runs[0]
+    return {
+        "tool calls": sum(len(r.tools) for r in results),
+        "model turns": sum(r.turns for r in results),
+        "wall clock, s": round(sweep.seconds, 1),
+        "ended unknowns at a bound": sum(
+            r.answer_class == "unknowns" and bool(r.bounds) for r in results
+        ),
+        "hit a bound": sum(bool(r.bounds) for r in results),
+    }
+
+
+def modes_table(single: Sweep, supervisor: Sweep, chosen: str) -> str:
+    one, two = single.runs[0], supervisor.runs[0]
+    winner, why = decide(one, two)
+    lines = [
+        f"The same {len(one)} scenarios, each mode with its own script. The gate runs on"
+        f" **{chosen}**. Rule, fixed before running: the supervisor wins only if it passes more"
+        f" scenarios on {' or '.join(DECIDING)} and fewer on no axis both modes share.",
+        "",
+        f"Result: **{winner}**: {why}.",
+        "",
+        "| Axis | single | supervisor |",
+        "|---|---|---|",
+    ]
+    counted = (axis_counts(one), axis_counts(two))
+    for axis in AXES:
+        pairs = (c[axis] for c in counted)
+        cells = [f"{p}/{n} ({_percent(_points((p, n)))})" if n else "n/a" for p, n in pairs]
+        lines.append(f"| {axis} | " + " | ".join(cells) + " |")
+    spent = (cost(single), cost(supervisor))
+    for name in spent[0]:
+        lines.append(f"| cost: {name} | {spent[0][name]:g} | {spent[1][name]:g} |")
+    before = {r.id: r for r in one}
+    audited = [r for r in two if r.audited]
+    helped = [
+        r.id for r in audited if r.axes["audit effect"] and r.unaudited_class != r.answer_class
+    ]
+    harmed = [r.id for r in audited if r.axes["audit effect"] is False]
+    lines += [
+        "",
+        f"- Claims the auditor dropped: {sum(r.audited for r in two)}, in {len(audited)}"
+        " scenarios.",
+        f"- Its drops gave the expected class: {', '.join(helped) or 'none'}.",
+        f"- Its drops gave a class not expected: {', '.join(harmed) or 'none'}.",
+        "- Scenarios whose class or result differs, single -> supervisor:",
+    ]
+    mark = {True: "pass", False: "FAIL"}
+    for r in two:
+        was = before[r.id]
+        if (was.answer_class, was.passed) != (r.answer_class, r.passed):
+            lines.append(
+                f"  - {r.id}: {was.answer_class} ({mark[was.passed]}) -> {r.answer_class}"
+                f" ({mark[r.passed]})"
+            )
+    lines += [
+        "",
+        "Wall clock is of one run on the machine that ran it; a scripted model answers at once,"
+        " so it measures the code, not a model's latency.",
+    ]
     return "\n".join(lines) + "\n"
 
 

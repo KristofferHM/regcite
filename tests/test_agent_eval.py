@@ -201,7 +201,10 @@ def marks(scenario: Scenario, response: AgentResponse, mrv: ParsedAct) -> dict[s
 
 
 def test_good_response_passes_every_axis(mrv: ParsedAct) -> None:
-    assert set(marks(BASE, respond(mrv), mrv).values()) == {True}
+    axes = marks(BASE, respond(mrv), mrv)
+    assert {axes[a] for a in AXES[:5]} == {True}
+    # A simple question in one loop: nothing to decompose, no auditor.
+    assert (axes["decomposition"], axes["audit effect"]) == (None, None)
 
 
 @pytest.mark.parametrize(
@@ -364,14 +367,15 @@ def agent_message() -> Any:
 
 
 def made(name: str, *values: bool | None) -> Result:
-    axes = dict(zip(AXES, values or (True,) * len(AXES), strict=True))
+    # By default every axis passes but decomposition and audit effect, n/a in one loop.
+    axes = dict(zip(AXES, values or (True,) * 5 + (None, None), strict=True))
     return Result(name, "g", "sensible", "confirmed", None, 1, (), 1, 0, axes, ())
 
 
 INPUTS = {"provider": "scripted", "scenarios": "h", "corpus": {}, "retrieval": "hybrid"}
 GOOD = made("a")
-BAD = made("a", True, True, False, True, True)
-NOT_APPLICABLE = made("a", None, True, True, True, True)
+BAD = made("a", True, True, False, True, True, None, None)
+NOT_APPLICABLE = made("a", None, True, True, True, True, None, None)
 
 
 def a_sweep(*runs: tuple[Result, ...], **inputs: Any) -> Sweep:

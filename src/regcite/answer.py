@@ -678,6 +678,25 @@ class Answerer:
 
         return [h for h in definitions if not refers(h)] or list(definitions)
 
+    def supports(self, question: str, celex: str, start: int, end: int) -> bool:
+        """Whether the quote at ``start:end`` of the act lies in a passage that supports an
+        answer to ``question`` by rule (b) of the module, and is not a mere mention. Used by the
+        supervisor's auditor (``supervisor.py``); the extractive path does not call it."""
+        if celex not in self._acts:
+            return False
+        terms = _content_terms(self._without_acts(question, self._acts))
+        if not terms:
+            return False
+        subjects = {_stem(t) for t in terms} & self._subjects
+        return any(
+            _body(c)
+            and subjects <= self._by_article[c.celex, c.article]
+            and self._coverage(c.chunk_id, terms) >= SUPPORT
+            and not self._mere_mention(c.chunk_id, terms)
+            for c in self._acts[celex].chunks
+            if c.start < end and start < c.end
+        )
+
     def _mere_mention(self, chunk_id: str, terms: Sequence[str]) -> bool:
         stems = {_stem(t) for t in terms}
         if len(stems) != 1:
