@@ -15,7 +15,7 @@ LOC="swedencentral"
 ENV_NAME="regcite-env"
 APP="regcite"
 # Pinned by digest, not by tag: a rollback names exactly what it returns to.
-IMAGE="ghcr.io/kristofferhm/regcite@sha256:eb9473d2def5b4b3845764b672d71264a072a60e4065644efd4c8675c3049484"
+IMAGE="ghcr.io/kristofferhm/regcite@sha256:f19587a35c2d0bf845e9de30c87f5bde5f91a59b82deba4b2810f7ba49f2119d"
 BUDGET="regcite-monthly"
 EMAIL="${1:-kristoffer_harr_martinsen@hotmail.com}"
 
