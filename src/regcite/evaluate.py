@@ -15,14 +15,16 @@ import random
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from statistics import median
+from typing import Any, Protocol
 
 import yaml
 
-from regcite.answer import Answer, Answerer, Status
+from regcite.answer import Answer, Status
 from regcite.corpus import CorpusError
 from regcite.model import FASTEMBED_VERSION, MODEL_ID, MODEL_REVISION
 from regcite.parse import in_unit
+from regcite.rerank import CANDIDATES, RERANKER_ID, RERANKER_REVISION
 from regcite.verify import Citation, ParsedAct, Verified, by_celex, verify
 
 RESAMPLES = 2000
@@ -72,6 +74,7 @@ class ItemResult:
     recall_10: float
     reciprocal_rank: float
     ndcg_10: float
+    reranked: bool = False  # the considered passages were ordered by the reranker
 
     @property
     def refused(self) -> bool:
@@ -204,6 +207,7 @@ def judge(
         recall_at(ranking, expected, 10) if expected else 0.0,
         reciprocal_rank(ranking, expected),
         ndcg_at(ranking, expected, 10) if expected else 0.0,
+        answer.reranked.startswith("on"),
     )
 
 
@@ -328,10 +332,20 @@ def _inputs(golden: Path, acts: Mapping[str, ParsedAct], results: _Results) -> d
         "retrieval": "hybrid" if any(r.retrieval == "hybrid" for r in results) else "lexical",
         "model": f"{MODEL_ID}@{MODEL_REVISION}",
         "fastembed": FASTEMBED_VERSION,
+        # Present only when some item was reranked: a baseline without it measured no reranker.
+        **(
+            {"reranker": f"{RERANKER_ID}@{RERANKER_REVISION}"}
+            if any(r.reranked for r in results)
+            else {}
+        ),
     }
 
 
-def evaluate(golden: Path, acts: Mapping[str, ParsedAct], answerer: Answerer) -> Run:
+class Asks(Protocol):
+    def ask(self, question: str) -> Answer: ...
+
+
+def evaluate(golden: Path, acts: Mapping[str, ParsedAct], answerer: Asks) -> Run:
     chunks = {c.chunk_id: Unit(c.celex, c.path) for act in acts.values() for c in act.chunks}
     results = []
     for item in load_golden(golden, acts):
@@ -349,8 +363,11 @@ def _number(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.4f}"
 
 
-def report(run: Run) -> str:
+def report(run: Run, compared: "Comparison | None" = None) -> str:
+    """``compared``, if given, holds ``run`` as its chosen variant: the per-item table then also
+    shows where reranking moved an expected unit, and a section compares the two variants."""
     results = run.items
+    moved = _moved(compared) if compared and not compared.other.problem else {}
     passed = sum(r.passed for r in results)
     lines = ["# Evaluation of the golden set", ""]
     lines.append(
@@ -366,9 +383,10 @@ def report(run: Run) -> str:
     ]
     lines += [
         "",
-        "| Item | Result | Status | Ranked by | Rank of required | of supporting | Detail |",
+        "| Item | Result | Status | Ranked by | Rank of required | of supporting | Detail |"
+        + (" Rank moved, off -> on |" if moved else ""),
     ]
-    lines.append("|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|" + ("---|" if moved else ""))
     for r in results:
         ranks = [str(rank) if rank else "-" for rank in r.ranks]
         split = len(r.required)
@@ -381,6 +399,8 @@ def report(run: Run) -> str:
             ", ".join(ranks[split:]),
             _cell(r.detail),
         ]
+        if moved:
+            cells.append(moved[r.id])
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "Ranks are among the passages considered, at most 20; '-' is not among them.", ""]
     answerable = _answerable(results)
@@ -407,7 +427,152 @@ def report(run: Run) -> str:
     lines.append("")
     for r in unanswerable:
         lines.append(f"- {r.id}: {_cell(r.refusal_explanation or 'not refused')}")
+    if compared:
+        lines += ["", *comparison_lines(compared)]
     return "\n".join(lines) + "\n"
+
+
+# Reranking (RC-05): both variants on the same items. Evidence, not a second gate.
+
+# Fixed before the first measurement, in the brief's terms. Reranking helps only if a primary
+# metric rises, none falls, and neither guard falls; flat is not a help, since it always costs time.
+PRIMARY = ("items_citing_all_required", "citation_coverage")
+SECONDARY = ("mrr", "ndcg@10")
+GUARDS = ("verification_rate", "refusal_precision")
+
+
+@dataclass(frozen=True)
+class Variant:
+    """The golden set answered one way, with its timings. The timings vary from run to run, so
+    they are kept out of ``Run`` and its JSON."""
+
+    reranked: bool  # asked for; ``problem`` says why it did not happen
+    run: Run
+    answer_ms: tuple[float, ...]  # per item, the whole answer
+    rerank_ms: tuple[float, ...]  # per reranked item, the reranking stage alone
+    load_ms: float | None  # opening the reranker, once, before the first reranked item
+    problem: str = ""
+
+    @property
+    def name(self) -> str:
+        return "on" if self.reranked else "off"
+
+
+@dataclass(frozen=True)
+class Comparison:
+    chosen: Variant
+    other: Variant
+
+    @property
+    def off(self) -> Variant:
+        return self.other if self.chosen.reranked else self.chosen
+
+    @property
+    def on(self) -> Variant:
+        return self.chosen if self.chosen.reranked else self.other
+
+
+def _below(now: float | None, was: float | None) -> bool:
+    return was is not None and (now is None or now < was)
+
+
+def helps(off: Run, on: Run) -> tuple[bool, str]:
+    """Whether reranking met the criterion fixed in advance, and why."""
+
+    def value(run: Run, name: str) -> float | None:
+        return run.metrics[name].value
+
+    if value(on, "verification_rate") != 1.0:
+        return False, f"verification_rate is {_number(value(on, 'verification_rate'))}, not 1.0000"
+    if _below(value(on, "refusal_precision"), value(off, "refusal_precision")):
+        return False, "refusal_precision fell"
+    down = [n for n in PRIMARY if _below(value(on, n), value(off, n))]
+    up = [n for n in PRIMARY if _below(value(off, n), value(on, n))]
+    if down:
+        return False, "a primary metric fell: " + ", ".join(down)
+    if not up:
+        return False, "the primary metrics did not move: " + ", ".join(PRIMARY)
+    return True, "a primary metric rose (" + ", ".join(up) + ") and none fell; guards held"
+
+
+def _moved(compared: Comparison) -> dict[str, str]:
+    """Per item: each expected unit whose rank among the considered differs, off -> on."""
+    on = {r.id: r for r in compared.on.run.items}
+    moved = {}
+    for r in compared.off.run.items:
+        units = r.required + r.supporting
+        changes = [
+            f"{unit.path}: {a or '-'} -> {b or '-'}"
+            for unit, a, b in zip(units, r.ranks, on[r.id].ranks, strict=True)
+            if a != b
+        ]
+        moved[r.id] = _cell("; ".join(changes))
+    return moved
+
+
+def _ms(values: Sequence[float], pick: Callable[[Sequence[float]], float]) -> str:
+    return f"{pick(values):.0f}" if values else "-"
+
+
+def comparison_lines(compared: Comparison) -> list[str]:
+    off, on = compared.off, compared.on
+    lines = [
+        "## Reranking: both variants on the same items",
+        "",
+        f"The variant gated is **{compared.chosen.name}**; the other is evidence, not a second"
+        f" gate. Reranker: {RERANKER_ID}@{RERANKER_REVISION[:12]}, ONNX on CPU, the first"
+        f" {CANDIDATES} fused candidates scored one at a time.",
+        "",
+    ]
+    for variant in (off, on):
+        if variant.problem:
+            problem = _cell(variant.problem)
+            return [*lines, f"Not compared: the {variant.name} variant could not run: {problem}"]
+    better, why = helps(off.run, on.run)
+    lines += [
+        "Criterion, fixed before measuring: reranking helps only if "
+        + " or ".join(PRIMARY)
+        + " rises, neither falls, verification_rate stays exactly 1.0000 and refusal_precision"
+        " does not fall; " + " and ".join(SECONDARY) + " are secondary.",
+        "",
+        f"Result: reranking {'helps' if better else 'does not help'} on this set: {why}.",
+        "",
+        "| Metric | off | on | on - off |",
+        "|---|---|---|---|",
+    ]
+    for name, metric in off.run.metrics.items():
+        was, now = metric.value, on.run.metrics[name].value
+        change = "n/a" if was is None or now is None else f"{now - was:+.4f}"
+        lines.append(f"| {name} | {_number(was)} | {_number(now)} | {change} |")
+    after = {r.id: r for r in on.run.items}
+    gained = [r.id for r in off.run.items if not r.passed and after[r.id].passed]
+    lost = [r.id for r in off.run.items if r.passed and not after[r.id].passed]
+    changed = [
+        r.id
+        for r in off.run.items
+        if (r.status, r.cited) != (after[r.id].status, after[r.id].cited)
+    ]
+    reranked = sum(r.reranked for r in on.run.items)
+    load = "-" if on.load_ms is None else f"{on.load_ms:.0f}"
+    lines += [
+        "",
+        f"- Items reranked: {reranked}/{len(on.run.items)}; the others were settled by lookup,"
+        " definition or scope rules, which rank nothing.",
+        f"- FAIL -> PASS with reranking: {', '.join(gained) or 'none'}.",
+        f"- PASS -> FAIL with reranking: {', '.join(lost) or 'none'}.",
+        f"- Answers that changed (status or citations): {', '.join(changed) or 'none'}.",
+        "",
+        "| Time, ms, this machine | off | on |",
+        "|---|---|---|",
+        f"| answer, median | {_ms(off.answer_ms, median)} | {_ms(on.answer_ms, median)} |",
+        f"| answer, worst | {_ms(off.answer_ms, max)} | {_ms(on.answer_ms, max)} |",
+        f"| reranking stage, median | - | {_ms(on.rerank_ms, median)} |",
+        f"| reranking stage, worst | - | {_ms(on.rerank_ms, max)} |",
+        f"| opening the reranker, once | - | {load} |",
+        "",
+        "Times are of one run on the machine that ran it, and vary; they are not in result.json.",
+    ]
+    return lines
 
 
 # The gate.

@@ -39,6 +39,7 @@ import hashlib
 import json
 import math
 import re
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
@@ -46,9 +47,11 @@ from enum import StrEnum
 from pathlib import Path
 
 from regcite.corpus import CorpusError, load_manifest, raw_path
+from regcite.dense import passage_text
 from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.model import MODEL_ID, ModelError
 from regcite.parse import Chunk, in_unit, is_deleted_marker
+from regcite.rerank import FETCH, RERANKER_ID, Reranker, Reranking, rerank
 from regcite.search import Hit, LexicalIndex, defined_terms, tokenise
 from regcite.verify import Citation, ParsedAct, Rejected, by_celex, verify
 
@@ -254,6 +257,7 @@ class Answer:
     coverage_note: str
     retrieval: str = "lexical"  # or "hybrid"
     retrieval_reason: str = NOT_RANKED
+    reranked: str = "off"  # "on (model, ms)", or "off" with why, when it was asked for
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
@@ -393,16 +397,25 @@ def load_acts(root: Path) -> list[ParsedAct]:
 
 
 class Answerer:
-    """``load`` opens hybrid search, when first needed; without it, search is lexical."""
+    """``load`` opens hybrid search, when first needed; without it, search is lexical.
+    ``reranker`` opens the reranker, when first needed; without it, nothing is reranked. If it
+    cannot be opened, nothing is reranked and the answer says why."""
 
     def __init__(
         self,
         acts: Iterable[ParsedAct],
         load: Callable[[list[Chunk]], HybridIndex] | None = None,
+        reranker: Callable[[], Reranker] | None = None,
     ) -> None:
         self._load = load
         self._hybrid: HybridIndex | None = None
         self._retrieval_reason = "Lexical search only: hybrid search was not asked for."
+        self._open = reranker
+        self._rerank_asked = reranker is not None
+        self._reranker: Reranker | None = None
+        self._rerank_problem = ""
+        self.rerankings: list[Reranking] = []  # one per reranked question, in order asked
+        self.reranker_load_ms: float | None = None
         self._acts = by_celex(acts)
         chunks = [c for act in self._acts.values() for c in act.chunks]
         self._chunks = {c.chunk_id: c for c in chunks}
@@ -460,6 +473,44 @@ class Answerer:
             except (ImportError, OSError, ValueError) as error:
                 self._retrieval_reason = f"Lexical search only: dense search failed: {error}"
         return self._hybrid
+
+    @property
+    def rerank_problem(self) -> str:
+        """Why reranking was asked for and could not be done; empty if it could."""
+        return self._rerank_problem
+
+    def _open_reranker(self) -> Reranker | None:
+        if self._open:
+            open_it, self._open = self._open, None
+            started = time.perf_counter()
+            try:
+                self._reranker = open_it()
+                self.reranker_load_ms = round((time.perf_counter() - started) * 1000, 1)
+            except ModelError:
+                self._rerank_problem = (
+                    f"off: the reranker is missing or not the pinned one (run: {FETCH})"
+                )
+            except (ImportError, OSError, ValueError) as error:
+                self._rerank_problem = f"off: the reranker could not be opened: {error}"
+        return self._reranker
+
+    def _reranked(self, question: str, hits: list[Hit]) -> tuple[list[Hit], str]:
+        """The fused order, read again by the reranker if there is one; and what to say of it."""
+        reranker = self._open_reranker()
+        if reranker is None:
+            return hits, self._rerank_problem if self._rerank_asked else "off"
+        by_id = {h.chunk_id: h for h in hits}
+        try:
+            order, record = rerank(
+                question,
+                [h.chunk_id for h in hits],
+                lambda name: passage_text(self._chunks[name]),
+                reranker,
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            return hits, f"off: reranking failed: {error}"
+        self.rerankings.append(record)
+        return [by_id[name] for name in order], f"on ({RERANKER_ID}, {record.milliseconds:.0f} ms)"
 
     def _ranked(self, query: str, scope: Sequence[str], lexical: list[Hit]) -> list[Hit]:
         """By fused rank, then what only lexical search found, further down."""
@@ -796,7 +847,7 @@ class Answerer:
         scope: Sequence[str],
         lexical: list[Hit],
     ) -> Answer:
-        hits = self._ranked(query, scope, lexical)
+        hits, reranked = self._reranked(question, self._ranked(query, scope, lexical))
         record = self._record([query], hits, MAX_CONSIDERED, scope)
         considered = hits[:MAX_CONSIDERED]
         on_someone = on_thing = False
@@ -826,15 +877,17 @@ class Answerer:
             problem = self._explain(self._missing(considered, terms), scope)
             answer = _refuse(question, RefusalReason.INSUFFICIENT_EVIDENCE, problem, record)
         mode = "hybrid" if self._hybrid else "lexical"
-        return replace(answer, retrieval=mode, retrieval_reason=self._retrieval_reason)
+        return replace(
+            answer, retrieval=mode, retrieval_reason=self._retrieval_reason, reranked=reranked
+        )
 
     def _explain(self, problem: str, scope: Iterable[str]) -> str:
         return f"{problem} Searched: {', '.join(self._names(scope))}, articles only."
 
 
-def ask(question: str, root: Path) -> Answer:
+def ask(question: str, root: Path, reranker: Callable[[], Reranker] | None = None) -> Answer:
     """Load the corpus under ``root`` and answer one question."""
-    return Answerer(load_acts(root), load_hybrid).ask(question)
+    return Answerer(load_acts(root), load_hybrid, reranker).ask(question)
 
 
 def render(answer: Answer) -> str:
@@ -864,5 +917,6 @@ def render(answer: Answer) -> str:
         f" {len(answer.search.considered)} considered"
     )
     lines.append(f"Retrieval: {answer.retrieval}. {answer.retrieval_reason}")
+    lines.append(f"Reranked: {answer.reranked}")
     lines.append(answer.coverage_note)
     return "\n".join("".join(c if c.isprintable() else " " for c in s) for s in lines) + "\n"

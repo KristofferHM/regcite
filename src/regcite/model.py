@@ -7,7 +7,7 @@ Loading never downloads: fastembed is given a folder, which is its path without 
 import hashlib
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from importlib.metadata import version
 from pathlib import Path
 from typing import Protocol
@@ -68,10 +68,10 @@ def model_dir(cache: Path) -> Path:
     return cache / "models" / MODEL_REPO.replace("/", "--") / MODEL_REVISION
 
 
-def check_model(folder: Path) -> list[str]:
+def check_model(folder: Path, files: Mapping[str, str] = FILES) -> list[str]:
     """One problem per file that is missing or altered. Never touches the network."""
     problems = []
-    for name, sha256 in FILES.items():
+    for name, sha256 in files.items():
         path = folder / name
         if not path.is_file():
             problems.append(f"missing {path}")
@@ -80,14 +80,20 @@ def check_model(folder: Path) -> list[str]:
     return problems
 
 
-def fetch_model(folder: Path, get: Download = download) -> list[str]:
-    """Download what is missing or altered; write only what matches its digest."""
+def fetch_model(
+    folder: Path,
+    get: Download = download,
+    files: Mapping[str, str] = FILES,
+    source: str = f"{MODEL_REPO}/resolve/{MODEL_REVISION}",
+) -> list[str]:
+    """Download what is missing or altered; write only what matches its digest. ``files`` maps
+    a path inside ``source`` (a Hugging Face repository at a commit) to its SHA-256."""
     problems = []
-    for name, sha256 in FILES.items():
+    for name, sha256 in files.items():
         path = folder / name
         if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == sha256:
             continue
-        url = f"https://huggingface.co/{MODEL_REPO}/resolve/{MODEL_REVISION}/{name}"
+        url = f"https://huggingface.co/{source}/{name}"
         try:
             content = get(url)
         except (OSError, CorpusError) as error:
@@ -96,7 +102,7 @@ def fetch_model(folder: Path, get: Download = download) -> list[str]:
         if hashlib.sha256(content).hexdigest() != sha256:
             problems.append(f"{name}: digest mismatch, nothing written")
             continue
-        folder.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         partial = path.with_name(path.name + ".part")
         partial.write_bytes(content)
         partial.replace(path)

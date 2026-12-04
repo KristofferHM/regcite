@@ -19,5 +19,7 @@ ASSUMPTION: both licences allow this use, the 512-token limit suits our chunks, 
 ## Consequences
 A small general model may be weak on legal text; hybrid search and the ablation show how weak. The Azure embedding adapter is not built.
 
+Measured (RC-05, 2026-12-04, docs/EVALUATION.md): the reranker fits in memory (peak working set 250 to 361 MiB on Windows) but lowered both primary metrics on the golden set and multiplied the answer time by fifteen or more. It ships off; `--rerank on` keeps it measurable.
+
 ## Revisit when
 Dense adds nothing over lexical on `dev`, or the owner wants a measured Azure comparison.

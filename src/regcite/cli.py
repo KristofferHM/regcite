@@ -2,24 +2,31 @@
 2 bad usage, 3 the evaluation gate failed."""
 
 import argparse
+import contextlib
 import io
 import json
 import os
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
-from regcite.answer import Answerer, ask, load_acts, render
+from regcite.answer import Answer, Answerer, ask, load_acts, render
 from regcite.corpus import CorpusError
-from regcite.evaluate import baseline_of, evaluate, gate, report
-from regcite.hybrid import HybridHit, load_hybrid
-from regcite.model import ModelError
+from regcite.evaluate import Comparison, Variant, baseline_of, evaluate, gate, report
+from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
+from regcite.model import ModelError, cache_dir
+from regcite.parse import Chunk
+from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
+from regcite.verify import ParsedAct
 
 # The checkout this editable install points at.
 ROOT = Path(__file__).resolve().parents[2]
 RELOAD = "uv run python scripts/fetch_model.py"
+RERANK = f"reorder the fused candidates with the reranker; default {'on' if DEFAULT else 'off'}"
+Load = Callable[[list[Chunk]], HybridIndex]
 
 
 def search_lines(hits: list[HybridHit]) -> str:
@@ -39,12 +46,67 @@ def current_commit(root: Path) -> str:
     return done.stdout.strip() or "unknown"
 
 
+class Timed:
+    """An answerer whose answers are timed; the times stay out of the run."""
+
+    def __init__(self, answerer: Answerer) -> None:
+        self.answerer = answerer
+        self.milliseconds: list[float] = []
+
+    def ask(self, question: str) -> Answer:
+        started = time.perf_counter()
+        answer = self.answerer.ask(question)
+        self.milliseconds.append((time.perf_counter() - started) * 1000)
+        return answer
+
+
+def on_off(text: str) -> bool:
+    if text not in ("on", "off"):
+        raise argparse.ArgumentTypeError(f"{text!r} is not on or off")
+    return text == "on"
+
+
+def open_reranker() -> Reranker:
+    return load_reranker(cache_dir())
+
+
+def run_variant(golden: Path, acts: dict[str, ParsedAct], load: Load, reranked: bool) -> Variant:
+    answerer = Answerer(acts.values(), load, open_reranker if reranked else None)
+    timed = Timed(answerer)
+    run = evaluate(golden, acts, timed)
+    problem = answerer.rerank_problem if reranked else ""
+    return Variant(
+        reranked,
+        run,
+        tuple(timed.milliseconds),
+        tuple(r.milliseconds for r in answerer.rerankings),
+        answerer.reranker_load_ms,
+        problem,
+    )
+
+
 def run_evaluation(args: argparse.Namespace) -> int:
     started = time.perf_counter()
     acts = {act.celex: act for act in load_acts(args.root)}
     golden = args.golden or args.root / "corpus" / "golden-set.yaml"
-    run = evaluate(golden, acts, Answerer(acts.values(), load_hybrid))
-    text = report(run)
+    # One hybrid index for both variants, opened before either is timed.
+    opened: list[HybridIndex] = []
+
+    def load(chunks: list[Chunk]) -> HybridIndex:
+        if not opened:
+            opened.append(load_hybrid(chunks))
+        return opened[0]
+
+    with contextlib.suppress(ModelError, ImportError, OSError, ValueError):
+        load([c for act in acts.values() for c in act.chunks])
+    chosen = run_variant(golden, acts, load, args.rerank)
+    if chosen.problem:
+        print(f"ERROR reranker unusable: {chosen.problem}", file=sys.stderr)
+        print(f"Run: {FETCH}", file=sys.stderr)
+        return 1
+    other = run_variant(golden, acts, load, not args.rerank)
+    run = chosen.run
+    text = report(run, Comparison(chosen, other))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "result.json").write_bytes(run.to_json().encode("utf-8"))
     (args.out / "report.md").write_bytes(text.encode("utf-8"))
@@ -235,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     asking.add_argument("question")
     asking.add_argument("--json", action="store_true", help="print the full response as JSON")
     asking.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
     agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
     agent.add_argument("question")
     agent.add_argument("--provider", help="scripted (offline, with --script) or openai")
@@ -250,6 +313,9 @@ def main(argv: list[str] | None = None) -> int:
     evaluating.add_argument("--golden", type=Path, help="default: corpus/golden-set.yaml")
     evaluating.add_argument("--baseline", type=Path, help="default: corpus/eval-baseline.json")
     evaluating.add_argument("--out", type=Path, default=ROOT / "out" / "eval")
+    evaluating.add_argument(
+        "--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK + "; gated"
+    )
     gating = evaluating.add_mutually_exclusive_group()
     gating.add_argument("--no-gate", action="store_true", help="report only")
     gating.add_argument("--write-baseline", metavar="REASON", help="record this run instead")
@@ -280,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
             return run_agent_command(args)
         if args.command == "serve":
             return run_server(args)
-        answer = ask(args.question, args.root)
+        answer = ask(args.question, args.root, open_reranker if args.rerank else None)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)

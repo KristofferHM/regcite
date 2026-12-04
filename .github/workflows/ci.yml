@@ -110,6 +110,13 @@ jobs:
           key: model-bge-small-en-v1.5-aa8f8b060edb00e03bfdd08813a2949946c8ba55-fastembed-0.9.1
       - run: uv run python scripts/fetch_model.py # downloads nothing when the cache holds it
       - run: uv run python scripts/fetch_model.py --check
+      # The reranker (RC-05) is off by default; the tests and the comparison in the report use it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/regcite/models/Xenova--ms-marco-MiniLM-L-6-v2
+          key: reranker-ms-marco-MiniLM-L-6-v2-a09144355adeed5f58c8ed011d209bf8ee5a1fec
+      - run: uv run python scripts/fetch_model.py --reranker
+      - run: uv run python scripts/fetch_model.py --reranker --check
       - run: uv run pytest
       # Fails on any metric below corpus/eval-baseline.json. No secret, no network.
       - run: uv run regcite eval

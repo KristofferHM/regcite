@@ -77,3 +77,45 @@ Every ratio carries its counts and a bootstrap interval.
 - **Release gate:** Ollama on a schedule and before deploy; Azure too when configured. Blocks deploy.
 - Output: job-summary table (metric, n, baseline, current, delta, status), flipped items, hashes, and JSON artifact. Skipped or crashed evaluation is red.
 - Azure absent is shown as `not run`, never `passed`.
+
+## Reranking (RC-05)
+
+**Reranking ships off.** It is built (`src/regcite/rerank.py`), switchable with `--rerank on|off` on `regcite ask` and `regcite eval`, and every `regcite eval` answers the golden set both ways and writes the comparison into `out/eval/report.md`. The gate runs on the chosen variant only (`--rerank`, default off); the other is evidence. A run with reranking has `reranker` in its inputs, so it is reported as stale against a baseline measured without it, not compared.
+
+- **Model:** `Xenova/ms-marco-MiniLM-L-6-v2` at `a09144355ade` (the ONNX export of the cross-encoder ADR 0003 names), run by fastembed 0.9.1 on CPU; no torch. Fetched once with `uv run python scripts/fetch_model.py --reranker` into the cache folder, checked by SHA-256 at every load, never fetched on the answer path; 91 MB.
+- **Where:** after fusion, before the answerer: the first 50 fused candidates are scored one at a time against the question and reordered; the answerer then reads the first 20 as before. Lookups, definitions and scope refusals rank nothing and are never reranked (5 of 14 items).
+- **Criterion, fixed before the first run:** it helps only if `items_citing_all_required` or `citation_coverage` rises, neither falls, `verification_rate` stays exactly 1.0000 and `refusal_precision` does not fall; `mrr` and `ndcg@10` are secondary. Flat is not a help, because it always costs time. The same rule is code (`evaluate.helps`) and prints its verdict in the report.
+
+Measured on 2026-12-04, 14 items, Windows 10, CPU, the pinned corpus; the metrics were identical in two runs:
+
+| Metric | off | on | on - off |
+|---|---|---|---|
+| items_citing_all_required | 0.9167 | 0.8333 | -0.0833 |
+| citation_coverage | 0.9231 | 0.8462 | -0.0769 |
+| mrr | 0.6032 | 0.6319 | +0.0288 |
+| ndcg@10 | 0.5733 | 0.5972 | +0.0239 |
+| recall@5 | 0.6806 | 0.6389 | -0.0417 |
+| recall@10 | 0.6806 | 0.7500 | +0.0694 |
+| citation_accuracy | 0.6333 | 0.6154 | -0.0179 |
+| verification_rate | 1.0000 | 1.0000 | +0.0000 |
+| refusal_precision | 0.6667 | 0.6667 | +0.0000 |
+| refusal_accuracy, refusal_recall, hit@5 | unchanged | | |
+| items_with_required_hit@10 | 0.7500 | 0.8333 | +0.0833 |
+
+| Cost, this machine | off | on |
+|---|---|---|
+| answer, median over 14 items (run 1 / run 2) | 91 / 85 ms | 1352 / 2470 ms |
+| answer, worst | 141 / 151 ms | 2125 / 4123 ms |
+| reranking stage, median over 9 reranked items | - | 1414 / 2957 ms |
+| reranking stage, worst | - | 2025 / 3819 ms |
+| opening the reranker, once | - | 508 / 996 ms |
+| peak working set, golden set in one process (two runs each) | 250 MiB | 361 MiB |
+
+The latency varied twofold between runs because the machine was busy with other work; it is the order of magnitude that matters, about fifteen to thirty times slower. The peak is the Windows working set of a process that loads the corpus, both models and answers the 14 questions (peak private bytes 334 and 494 MiB); it fits 1 GiB. `unconfirmed:` the Linux RSS in the container, which does not load the reranker anyway.
+
+**Decision: off.** Both primary metrics fell, by one item: mrv-09 went from PASS to FAIL (no item went the other way). The ranking itself got slightly better (mrr, ndcg@10, recall@10 up), but the answerer quotes at most three equally supported passages in ranked order, and the new order put FuelEU Article 9(2)(e) where MRV Article 13(1) had been. mrv-10 changed its citations without changing its result.
+
+What not to conclude from it:
+- **Not that reranking is useless.** One item in 12 answerable is inside any interval this set can give; the decision follows the criterion fixed in advance, not a significance test. The set was also used to write the answerer's rules, which were tuned to the fused order.
+- **Not that a better ranking makes better answers here.** The secondary metrics rose while the answers got worse: rule (b) of `answer.py` decides what is quoted, and the order only breaks its ties. Reranking would need the answerer to use the reranker's scores, not only its order, to matter; that is a change to the answerer, not built.
+- **Not the latency of the deployed container.** Timed on a busy Windows laptop; a cold free-tier container is likely slower.

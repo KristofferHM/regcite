@@ -210,6 +210,7 @@ def test_answered_json_shape(capsys: pytest.CaptureFixture[str]) -> None:
         "coverage_note",
         "retrieval",
         "retrieval_reason",
+        "reranked",
     ]
     assert payload["status"] == "answered"
     assert payload["language_model_used"] is False
