@@ -1,5 +1,11 @@
 # RegCite
 
+**Live:** <https://regcite.thankfulgrass-0c0dbf29.swedencentral.azurecontainerapps.io> — Azure Container Apps, one replica
+maximum, scaled to zero when idle, so the first request after a quiet spell takes about 25 seconds. Verified on the
+deployed instance on 4 Dec 2026: `/healthz` reported 1,132 passages across the three acts; "What must the monitoring
+plan contain?" returned 35 quotes each with its CELEX, article path and character offsets; "How much does an EU
+allowance cost in 2026?" was refused as out of scope, naming what was searched.
+
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
 **Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and `regcite agent-eval` scores it on scripted scenarios ([results](docs/AGENT-EVAL.md)); no real model has been measured. `regcite serve` is a local page showing each quote with its act, article path and offsets, refusals with their reasons, and the committed numbers. **There is no reranking or deployment, and no command but `agent` uses a language model.**
