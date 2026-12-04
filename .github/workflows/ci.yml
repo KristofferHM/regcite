@@ -117,6 +117,7 @@ jobs:
           key: reranker-ms-marco-MiniLM-L-6-v2-a09144355adeed5f58c8ed011d209bf8ee5a1fec
       - run: uv run python scripts/fetch_model.py --reranker
       - run: uv run python scripts/fetch_model.py --reranker --check
+      # Not cached or fetched: bge-reranker-base (1.1 GB, E10c) is calibration-only; no test needs it.
       - run: uv run pytest
       # Fails on any metric below corpus/eval-baseline.json. No secret, no network.
       - run: uv run regcite eval

@@ -18,7 +18,7 @@ docs/EVALUATION.md, not a preference.
 
 import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -59,16 +59,24 @@ def reranker_dir(cache: Path) -> Path:
 
 
 class OnnxReranker:
-    """The pinned cross-encoder on CPU, from files that are already there."""
+    """A pinned cross-encoder on CPU, from files that are already there: the reranker unless
+    another model's pins are given (E10c scores the auditor's pairs with a second one)."""
 
-    def __init__(self, folder: Path) -> None:
-        if problems := check_model(folder, RERANKER_FILES):
+    def __init__(
+        self,
+        folder: Path,
+        model: str = RERANKER_ID,
+        revision: str = RERANKER_REVISION,
+        files: Mapping[str, str] = RERANKER_FILES,
+    ) -> None:
+        if problems := check_model(folder, files):
             raise ModelError("; ".join(problems))
         # Imported here so that nothing else pays for it.
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
+        self._name = f"{model}@{revision[:12]}"
         self._model = TextCrossEncoder(
-            RERANKER_ID,
+            model,
             specific_model_path=str(folder),
             local_files_only=True,
             providers=["CPUExecutionProvider"],
@@ -76,7 +84,7 @@ class OnnxReranker:
 
     @property
     def identity(self) -> str:
-        return f"{RERANKER_ID}@{RERANKER_REVISION[:12]}"
+        return self._name
 
     def scores(self, query: str, texts: Sequence[str]) -> list[float]:
         return [float(s) for s in self._model.rerank(query, list(texts), batch_size=1)]

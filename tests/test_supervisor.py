@@ -344,3 +344,13 @@ def test_eval_report_holds_both_modes_and_the_new_axes(tmp_path: Path) -> None:
     assert "Claims the auditor dropped:" in text
     result_json = json.loads((out / "result.json").read_text(encoding="utf-8"))
     assert result_json["inputs"]["mode"] == DEFAULT_MODE
+
+
+def test_the_auditor_is_the_coverage_rule_until_a_measurement_says_otherwise() -> None:
+    # E10c: neither cross-encoder separated the labelled pairs (docs/AGENT-EVAL.md, "Entailment").
+    from regcite import entailment, supervisor
+
+    assert entailment.AUDITOR == "coverage"
+    source = Path(supervisor.__file__).read_text(encoding="utf-8")
+    assert "answerer.supports(" in source
+    assert "entailment" not in source.split('"""', 2)[2]  # the code, past the docstring

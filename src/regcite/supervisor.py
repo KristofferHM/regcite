@@ -17,13 +17,13 @@
 - respond   ``agent.respond``, the single agent's assembly: only audited claims; what the
             verifier or the auditor dropped is listed; nothing left is a refusal naming the search.
 
-Why coverage and not entailment: the pinned cross-encoder's scores of (question, quote) were
-measured first (``scripts/calibrate_entailment.py``, 2026-12-04). The scores of quotes that answer
-and of quotes that do not overlap from end to end: below -9 lie 39 of 55 golden-set positives and
-101 of 143 golden-set negatives; the scenarios' sensible claims range from -10.87 to +7.00, their
-negatives from -11.03 to +2.54. No threshold separates them, so none is shipped. The coverage rule
-accepts 40/55 golden positives and 7/143 golden negatives, but only 4/12 of the scenarios' sensible
-claims (docs/AGENT-EVAL.md, "Entailment").
+Why coverage and not entailment: two pinned cross-encoders (the RC-05 MiniLM reranker and
+``BAAI/bge-reranker-base``) scored the labelled (question, quote) pairs first
+(``scripts/calibrate_entailment.py``, 2026-12-04), against a rule fixed before the scores were
+seen. Neither has a threshold that rejects at most 20 % of right quotes and accepts at most 10 % of
+wrong ones on both the golden and the scenario pairs, so none is shipped. The coverage rule rejects
+15/55 golden positives and accepts 7/143 golden negatives, but rejects 15/20 of the scenarios'
+sensible claims (docs/AGENT-EVAL.md, "Entailment").
 
 Bounds, each a normal end (``unknowns`` or a refusal, never an exception), and where they are kept:
 ``MAX_SUBQUESTIONS`` in ``plan``; ``agent.MAX_TOOL_CALLS`` over the whole run, in ``agent._Run``

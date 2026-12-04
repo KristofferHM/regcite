@@ -2,6 +2,7 @@
 
 (no flag)    the embedding model: download what is missing, write only what matches its digest
 --reranker   the reranker instead (RC-05), the same way
+--entailment the larger cross-encoder E10c measured as the auditor, the same way
 --check      verify the files, no network
 """
 
@@ -9,6 +10,12 @@ import argparse
 import sys
 from pathlib import Path
 
+from regcite.entailment import (
+    ENTAILMENT_FILES,
+    ENTAILMENT_ID,
+    ENTAILMENT_REVISION,
+    entailment_dir,
+)
 from regcite.model import (
     FILES,
     MODEL_ID,
@@ -25,10 +32,16 @@ from regcite.rerank import RERANKER_FILES, RERANKER_ID, RERANKER_REVISION, reran
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--check", action="store_true", help="verify the files, no network")
-    parser.add_argument("--reranker", action="store_true", help="the reranker, not the embedder")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--reranker", action="store_true", help="the reranker, not the embedder")
+    which.add_argument("--entailment", action="store_true", help="the E10c cross-encoder")
     parser.add_argument("--cache", type=Path, default=cache_dir(), help="cache folder")
     args = parser.parse_args(argv)
-    if args.reranker:
+    if args.entailment:
+        name, revision, files = ENTAILMENT_ID, ENTAILMENT_REVISION, ENTAILMENT_FILES
+        folder = entailment_dir(args.cache)
+        source = f"{ENTAILMENT_ID}/resolve/{ENTAILMENT_REVISION}"
+    elif args.reranker:
         name, revision, files = RERANKER_ID, RERANKER_REVISION, RERANKER_FILES
         folder, source = reranker_dir(args.cache), f"{RERANKER_ID}/resolve/{RERANKER_REVISION}"
     else:

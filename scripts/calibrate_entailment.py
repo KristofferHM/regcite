@@ -1,4 +1,4 @@
-"""Score (question, quote) pairs with the pinned cross-encoder and print the distributions the
+"""Score (question, quote) pairs with the pinned cross-encoders and print the distributions the
 auditor's threshold would be chosen from (docs/AGENT-EVAL.md, "Entailment"), beside what the
 coverage rule (``Answerer.supports``) decides for the same pairs. Offline; writes nothing.
 
@@ -15,11 +15,13 @@ Labelled pairs, each kind printed apart:
 import argparse
 import math
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
 from regcite.agent_eval import load_scenarios
 from regcite.answer import Answerer, load_acts
+from regcite.entailment import load_entailment
 from regcite.evaluate import Unit, load_golden, relevant
 from regcite.hybrid import load_hybrid
 from regcite.model import cache_dir
@@ -82,47 +84,150 @@ def pairs(root: Path) -> dict[str, list[Pair]]:
     return found
 
 
-def histogram(scores: Sequence[float], low: int, high: int) -> list[str]:
-    lines = []
-    for edge in range(low, high):
-        count = sum(edge <= s < edge + 1 for s in scores)
-        lines.append(f"  [{edge:+3d},{edge + 1:+3d})  {count:3d}  {'#' * count}")
+# Fixed before E10c's scores were seen. A cross-encoder "separates" these pairs if one threshold
+# (accept a score >= t) leaves, on the golden pairs and on the scenario pairs each, at most 20 %
+# of the positives rejected and at most 10 % of the negatives accepted. "golden ?" is left out:
+# its labels are noise. A threshold that separates ships only if it also does better than the
+# coverage rule on the scenario pairs, where that rule lost the E10a comparison.
+MAX_FALSE_REJECT = 0.20
+MAX_FALSE_ACCEPT = 0.10
+POOLS = {"golden": ("golden +", "golden -"), "scenario": ("scenario +", "scenario -")}
+MODELS = ("reranker", "entailment")
+
+Scored = dict[str, list[tuple[float, str, str, bool]]]
+Errors = tuple[int, int, int, int]
+
+
+def histogram(scores: Sequence[float], low: float, width: float, bins: int) -> list[int]:
+    counts = [0] * bins
+    for value in scores:
+        counts[min(bins - 1, int((value - low) // width))] += 1
+    return counts
+
+
+def side_by_side(scored: dict[str, Scored], bins: int) -> list[str]:
+    """Per kind, one histogram per model, each over its own score range in ``bins`` bins."""
+    lines = [" " * 2 + "  ".join(f"{model:<59}" for model in scored)]
+    ranges = {}
+    for model, by_kind in scored.items():
+        every = [s for values in by_kind.values() for s, *_ in values]
+        low, high = math.floor(min(every)), math.ceil(max(every))
+        ranges[model] = (float(low), (high - low) / bins)
+    for kind in KINDS:
+        n = len(next(iter(scored.values()))[kind])
+        lines.append(f"{kind} (n={n})")
+        columns = {m: histogram([s for s, *_ in scored[m][kind]], *ranges[m], bins) for m in scored}
+        for b in range(bins):
+            cells = []
+            for model, (start, width) in ranges.items():
+                count = columns[model][b]
+                edge = f"[{start + b * width:+6.1f},{start + (b + 1) * width:+6.1f})"
+                cells.append(f"{edge} {count:3d} {'#' * count:<40.40}")
+            lines.append("  " + "  ".join(cells))
     return lines
+
+
+def errors(by_kind: Scored, pool: str, t: float) -> Errors:
+    """(positives rejected, positives, negatives accepted, negatives) at threshold ``t``."""
+    plus, minus = (by_kind[k] for k in POOLS[pool])
+    rejected = sum(s < t for s, *_ in plus)
+    accepted = sum(s >= t for s, *_ in minus)
+    return rejected, len(plus), accepted, len(minus)
+
+
+def coverage_errors(by_kind: Scored, pool: str) -> Errors:
+    plus, minus = (by_kind[k] for k in POOLS[pool])
+    return sum(not ok for *_, ok in plus), len(plus), sum(ok for *_, ok in minus), len(minus)
+
+
+def rates(e: Errors) -> str:
+    fr, p, fa, n = e
+    return f"rejects {fr}/{p} positives ({fr / p:.0%}), accepts {fa}/{n} negatives ({fa / n:.0%})"
+
+
+def separation(model: str, by_kind: Scored) -> tuple[bool, list[str]]:
+    """Whether a threshold meets the rule on both pools, and the best one per pool."""
+    lines = [f"{model}:"]
+    candidates = sorted({s for values in by_kind.values() for s, *_ in values})
+    passing = []
+    for t in candidates:
+        ok = True
+        for pool in POOLS:
+            fr, p, fa, n = errors(by_kind, pool, t)
+            ok = ok and fr <= MAX_FALSE_REJECT * p and fa <= MAX_FALSE_ACCEPT * n
+        if ok:
+            passing.append(t)
+    for pool in POOLS:
+
+        def balanced(t: float, pool: str = pool) -> float:
+            fr, p, fa, n = errors(by_kind, pool, t)
+            return fr / p + fa / n
+
+        best = min(candidates, key=balanced)
+        lines.append(f"  {pool}: best threshold {best:+.2f} {rates(errors(by_kind, pool, best))}")
+        for other in POOLS:
+            if other != pool:
+                lines.append(
+                    f"    the same threshold on {other}: {rates(errors(by_kind, other, best))}"
+                )
+        lines.append(f"  {pool}: coverage rule {rates(coverage_errors(by_kind, pool))}")
+    if passing:
+        t = passing[0]
+        lines.append(f"  SEPARATES at {t:+.2f} ({len(passing)} thresholds pass):")
+        for pool in POOLS:
+            lines.append(f"    {pool}: {rates(errors(by_kind, pool, t))}")
+    else:
+        lines.append(
+            f"  NO threshold rejects <= {MAX_FALSE_REJECT:.0%} of positives and accepts"
+            f" <= {MAX_FALSE_ACCEPT:.0%} of negatives on both pools"
+        )
+    return bool(passing), lines
+
+
+def score(model: str, found: dict[str, list[Pair]]) -> tuple[Scored, float, float]:
+    """The pairs scored by ``model``, its load time and its mean seconds per pair."""
+    started = time.perf_counter()
+    scorer = load_reranker(cache_dir()) if model == "reranker" else load_entailment(cache_dir())
+    loaded = time.perf_counter() - started
+    scored: Scored = {}
+    count, started = 0, time.perf_counter()
+    for kind, entries in found.items():
+        scored[kind] = sorted(
+            (scorer.scores(question, [quote])[0], name, quote, ok)
+            for name, question, quote, ok in entries
+        )
+        count += len(entries)
+    return scored, loaded, (time.perf_counter() - started) / count
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--model", choices=(*MODELS, "both"), default="both")
+    parser.add_argument("--bins", type=int, default=10)
     parser.add_argument("--samples", type=int, default=0, help="print N pairs per kind")
     args = parser.parse_args(argv)
-    reranker = load_reranker(cache_dir())
-    scored: dict[str, list[tuple[float, str, str, bool]]] = {}
-    for kind, entries in pairs(args.root).items():
-        scored[kind] = sorted(
-            (reranker.scores(question, [quote])[0], name, quote, ok)
-            for name, question, quote, ok in entries
-        )
-    every = [s for values in scored.values() for s, *_ in values]
-    low, high = math.floor(min(every)), math.ceil(max(every))
-    for kind, values in scored.items():
-        scores = [s for s, *_ in values]
-        if not scores:
-            print(f"{kind}: none")
-            continue
-        accepted = sum(ok for *_, ok in values)
-        print(
-            f"{kind}: n={len(scores)} min {min(scores):.2f} max {max(scores):.2f};"
-            f" coverage rule accepts {accepted}/{len(values)}"
-        )
-        print("\n".join(histogram(scores, low, high)))
-        shown = values[: args.samples] + values[-args.samples :] if args.samples else []
-        for score, name, quote, ok in shown:
-            rule = "accepted" if ok else "rejected"
-            print(f"    {score:+.2f} {rule} {name}: {quote[:80]!r}")
-    for kind in ("scenario +", "scenario -"):
-        for score, name, _quote, ok in scored[kind]:
-            rule = "accepts" if ok else "rejects"
-            print(f"  {kind} {name}: score {score:+.2f}, coverage rule {rule}")
+    found = pairs(args.root)
+    models = MODELS if args.model == "both" else (args.model,)
+    scored: dict[str, Scored] = {}
+    for model in models:
+        scored[model], loaded, per_pair = score(model, found)
+        print(f"{model}: loaded in {loaded:.1f} s, {per_pair * 1000:.1f} ms per pair")
+    for kind in KINDS:
+        accepted = sum(ok for *_, ok in found[kind])
+        print(f"{kind}: n={len(found[kind])}; coverage rule accepts {accepted}/{len(found[kind])}")
+    print("\n".join(side_by_side(scored, args.bins)))
+    for model, by_kind in scored.items():
+        print("\n".join(separation(model, by_kind)[1]))
+        for kind, values in by_kind.items():
+            shown = values[: args.samples] + values[-args.samples :] if args.samples else []
+            for value, name, quote, ok in shown:
+                rule = "accepted" if ok else "rejected"
+                print(f"    {kind} {value:+.2f} {rule} {name}: {quote[:80]!r}")
+        for kind in ("scenario +", "scenario -"):
+            for value, name, _quote, ok in by_kind[kind]:
+                rule = "accepts" if ok else "rejects"
+                print(f"  {model} {kind} {name}: score {value:+.2f}, coverage rule {rule}")
     return 0
 
 
