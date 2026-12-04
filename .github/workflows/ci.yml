@@ -76,6 +76,13 @@ jobs:
           grep -q "^Status: answered" answer.txt
           docker exec regcite python -m regcite.cli ask "How much does an allowance cost?" > refusal.txt
           grep -q "^Refused: out_of_scope" refusal.txt
+      # The API itself, from inside: the container has no network, and no curl.
+      - run: >
+          docker exec regcite python -c "import json, urllib.request as u;
+          r = u.Request('http://127.0.0.1:9000/ask', json.dumps({'question':
+          'What must the monitoring plan contain?'}).encode(), {'content-type': 'application/json'});
+          b = json.load(u.urlopen(r, timeout=60)); print(b['trace']['timings_ms']);
+          assert b['answer']['status'] == 'answered' and b['trace']['question_logged'] is False"
       - name: without its corpus it must not start
         run: |
           code=0

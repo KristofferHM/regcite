@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+{#- Rendered on the server from the same result as POST /ask. No script: a form posts, the server
+answers. Every value is escaped by Jinja; nothing here is marked safe. -#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RegCite</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<main>
+<h1>RegCite</h1>
+<p>Quotes from the EU ETS Directive, the MRV Regulation and FuelEU Maritime, each checked verbatim
+against the pinned text, or a refusal. Not legal advice.</p>
+
+{% if service is none %}
+<p class="error" role="alert">The corpus and its index are not loaded, so nothing can be answered.
+Start the server with: uv run regcite serve</p>
+{% else %}
+<form method="post" action="/">
+<label for="question">Question</label>
+<input id="question" name="question" type="text" maxlength="{{ max_question }}" required
+  placeholder="What must the monitoring plan contain?" value="{{ question or '' }}">
+{% if modes[1:] %}
+<fieldset><legend>Mode</legend>
+{% for mode in modes %}
+<label><input type="radio" name="mode" value="{{ mode }}"{% if loop.first %} checked{% endif %}> {{ mode }}</label>
+{% endfor %}
+</fieldset>
+{% else %}
+<input type="hidden" name="mode" value="extractive">
+{% endif %}
+<button type="submit">Ask</button>
+</form>
+{% if log_questions %}
+<p class="notice">This server was started with --log-questions: the text of your question is
+written to its log.</p>
+{% endif %}
+{% if problem %}<p class="notice">{{ problem }}</p>{% endif %}
+
+{% if answer %}
+<section id="answer">
+<p class="question">Question: {{ answer.question }}</p>
+
+{% if claims %}
+<h2>Answered: {{ claims | length }} verified quote(s)</h2>
+{% for claim in claims %}
+<article class="claim">
+<p class="where">[{{ claim.number }}] {{ claim.where }}</p>
+<blockquote class="quote">{{ claim.quote }}</blockquote>
+<p class="offsets">{{ claim.offsets }}</p>
+<details>
+<summary>Read it in article {{ claim.article }}</summary>
+{% set before, quote, after = claim.context %}
+{% if before.strip() %}<p class="around">{{ before.strip() }}</p>{% endif %}
+<blockquote class="quote">{{ quote }}</blockquote>
+{% if after.strip() %}<p class="around">{{ after.strip() }}</p>{% endif %}
+</details>
+</article>
+{% endfor %}
+{% endif %}
+
+{% if answer.refusal %}
+<article class="refusal">
+<h2>Refused: {{ answer.refusal.reason.value | replace('_', ' ') }}</h2>
+<p>{{ answer.refusal.explanation }}</p>
+<p class="caption">A refusal is a result: RegCite shows nothing rather than a guess.</p>
+</article>
+{% endif %}
+
+<h2>How this was produced</h2>
+{% for line in produced %}<p class="line">{{ line }}</p>
+{% endfor %}
+{% if answer.dropped %}<p class="line">Withheld because the verifier rejected them: {{ answer.dropped | length }}</p>{% endif %}
+{% if considered %}
+<details>
+<summary>Passages considered ({{ considered | length }})</summary>
+<ol>{% for line in considered %}<li>{{ line }}</li>{% endfor %}</ol>
+</details>
+{% endif %}
+<p class="line">{{ answer.coverage_note }}</p>
+<p class="line">Request {{ payload.request_id }}: its trace is at
+<a href="/trace/{{ payload.request_id }}">/trace/{{ payload.request_id }}</a> while it is among the
+last {{ ring_size }} held in memory.</p>
+</section>
+{% endif %}
+
+<details>
+<summary>Measured numbers</summary>
+{% set titles = [
+  ("The answers on this page (golden set)",
+   "A small set whose failures were used to write the rules, so these are optimistic. They do not judge whether an answer is complete."),
+  ("The agent (scripted scenarios)",
+   "With the scripted provider the replies are written by hand: this measures the checks around a model, not a model."),
+] %}
+{% for figures in service.figures %}
+{% set title, note = titles[loop.index0] %}
+<section class="figures">
+<h3>{{ title }}</h3>
+{% if figures.problem %}
+<p>Not available. {{ figures.problem }}</p>
+{% else %}
+<p>{{ figures.headline }}</p>
+{% if figures.stale %}<p>These were measured on another corpus than the one being served.</p>{% endif %}
+<p class="caption">{{ note }}</p>
+{% if figures.rows %}
+<table>
+<thead><tr>{% for key in figures.rows[0].keys() %}<th scope="col">{{ key }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in figures.rows %}<tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+<p>Failing: {{ figures.failed | join(', ') or 'none' }}</p>
+<p>Read from {{ figures.source }}</p>
+{% endif %}
+</section>
+{% endfor %}
+</details>
+{% endif %}
+
+<footer>
+<p class="caption">Source: © European Union, EUR-Lex. Only the Official Journal is authentic.
+The API is POST /ask; see /openapi.json.</p>
+</footer>
+</main>
+</body>
+</html>

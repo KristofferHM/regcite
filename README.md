@@ -8,7 +8,7 @@ allowance cost in 2026?" was refused as out of scope, naming what was searched.
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and `regcite agent-eval` scores it on scripted scenarios ([results](docs/AGENT-EVAL.md)); no real model has been measured. `--mode supervisor` runs the same tools through a LangGraph graph that plans sub-questions, researches each and audits every verified quote for relevance; on the scripted scenarios it removed two irrelevant answers and refused ten correct ones, so the single agent stays the default ([comparison](docs/AGENT-EVAL.md#single-agent-or-supervisor), [ADR 0011](docs/adr/0011-supervisor-graph.md)). `regcite serve` is a local page showing each quote with its act, article path and offsets, refusals with their reasons, and the committed numbers. A cross-encoder reranker (`--rerank on`) is built and measured, and ships off: on the golden set it made the answers worse and slower ([evaluation](docs/EVALUATION.md#reranking-rc-05)). **No command but `agent` uses a language model.**
+**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and `regcite agent-eval` scores it on scripted scenarios ([results](docs/AGENT-EVAL.md)); no real model has been measured. `--mode supervisor` runs the same tools through a LangGraph graph that plans sub-questions, researches each and audits every verified quote for relevance; on the scripted scenarios it removed two irrelevant answers and refused ten correct ones, so the single agent stays the default ([comparison](docs/AGENT-EVAL.md#single-agent-or-supervisor), [ADR 0011](docs/adr/0011-supervisor-graph.md)). `regcite serve` is one FastAPI process: `POST /ask` returns the answer with a JSON trace of the request (stage timings, ranks and scores, verifier results; no question text unless `--log-questions`), `GET /healthz` the loaded index and its digests, and `GET /` a server-rendered page that works with JavaScript off and shows each quote with its act, article path and offsets, refusals with their reasons, and the committed numbers. Traces of the last 100 requests are held in memory only. A cross-encoder reranker (`--rerank on`) is built and measured, and ships off: on the golden set it made the answers worse and slower ([evaluation](docs/EVALUATION.md#reranking-rc-05)). **No command but `agent` uses a language model.**
 
 Works today:
 
@@ -21,7 +21,7 @@ uv run regcite search "fine for a vessel that missed its target"   # hybrid, bot
 uv run regcite ask "What must the monitoring plan contain?"   # --json for the full response
 uv run regcite agent "..." --provider scripted --script replies.json   # or openai, with REGCITE_OPENAI_* set
 uv run regcite agent-eval                       # agent scenarios, scripted replies, gate
-uv run regcite serve                            # page on http://127.0.0.1:8501, --port N
+uv run regcite serve                            # API and page on http://127.0.0.1:8501, --port N
 uv run regcite eval                             # golden set, report in out/eval, gate
 uv run python scripts/check_leaks.py
 uv run pytest
@@ -36,10 +36,18 @@ uv sync
 uv run python scripts/fetch_corpus.py
 uv run python scripts/fetch_model.py
 uv run regcite ask "What must be monitored and reported for a ro-ro cargo?"
-uv run regcite serve     # local page; the first start embeds every passage
+uv run regcite serve     # API and page; the first start embeds every passage
 ```
 
-`ask` and `serve` return quoted passages without a language model and say so. Without development tools: `uv sync --no-dev --extra serve`. There is no HTTP API yet.
+`ask` and `serve` return quoted passages without a language model and say so. Without development tools: `uv sync --no-dev --extra serve`.
+
+```
+curl -s http://127.0.0.1:8501/ask -H 'content-type: application/json'   -d '{"question": "What must the monitoring plan contain?", "mode": "extractive"}'
+curl -s http://127.0.0.1:8501/trace/<request_id>   # while it is among the last 100
+curl -s http://127.0.0.1:8501/healthz
+```
+
+`mode: "agent"` is off unless the server is started with `--agent-provider scripted|openai`. There is no separate `page` command: `serve` was the Streamlit page and is now the API and its page (Streamlit is gone). `--trace-file PATH` also appends each trace to a file; traces always go to standard output.
 
 ## Read the plan
 

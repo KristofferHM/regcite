@@ -26,13 +26,20 @@ def passage_text(chunk: Chunk) -> str:
     return chunk.text if chunk.heading in chunk.text else f"{chunk.heading}\n{chunk.text}"
 
 
-def _cached_vectors(texts: list[str], embedder: Embedder, folder: Path | None) -> Vectors:
-    if folder is None:
-        return embedder.passages(texts)
+def index_digest(texts: list[str], embedder: Embedder) -> str:
+    """The model and every text it embedded: what the vectors are of. Names the cache file."""
     digest = hashlib.sha256(embedder.identity.encode("utf-8"))
     for text in texts:
         digest.update(hashlib.sha256(text.encode("utf-8")).digest())
-    path = folder / f"{digest.hexdigest()}.npy"
+    return digest.hexdigest()
+
+
+def _cached_vectors(
+    texts: list[str], embedder: Embedder, folder: Path | None, digest: str
+) -> Vectors:
+    if folder is None:
+        return embedder.passages(texts)
+    path = folder / f"{digest}.npy"
     if path.is_file():
         try:
             stored: Vectors = np.load(path, allow_pickle=False)
@@ -57,7 +64,8 @@ class DenseIndex:
         self._chunks = sorted(chunks, key=lambda c: (c.celex, c.start))
         self._embedder = embedder
         texts = [passage_text(c) for c in self._chunks]
-        self._vectors = _cached_vectors(texts, embedder, vectors)
+        self.digest = index_digest(texts, embedder)
+        self._vectors = _cached_vectors(texts, embedder, vectors, self.digest)
         if self._vectors.ndim != 2 or len(self._vectors) != len(texts):
             raise ValueError("there must be one vector for each chunk")
         if not np.isfinite(self._vectors).all():

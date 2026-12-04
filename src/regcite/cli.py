@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from regcite.answer import Answer, Answerer, ask, load_acts, render
 from regcite.corpus import CorpusError
@@ -22,6 +23,9 @@ from regcite.modes import DEFAULT_MODE, MODES
 from regcite.parse import Chunk
 from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
 from regcite.verify import ParsedAct
+
+if TYPE_CHECKING:
+    from regcite.providers import Provider
 
 # The checkout this editable install points at.
 ROOT = Path(__file__).resolve().parents[2]
@@ -294,16 +298,41 @@ def port_number(text: str) -> int:
     return int(text)
 
 
+def agent_factory(args: argparse.Namespace) -> "Callable[[], Provider] | None":
+    """A fresh provider per agent request, checked once now; None when agent mode is off.
+    Raises ProviderError."""
+    if not args.agent_provider:
+        return None
+    from regcite.providers import provider
+
+    def make() -> "Provider":
+        return provider(args.agent_provider, args.agent_script)
+
+    make()
+    return make
+
+
 def run_server(args: argparse.Namespace) -> int:
     from regcite.page import IndexProblem, open_service
 
     try:
-        # Both first: a page without its libraries or its index must not open a port.
+        # All first: a server without its libraries, its provider or its index opens no port.
         from regcite import serve
+        from regcite.trace import Traces
     except ImportError as error:
-        print(f"ERROR page unusable: {error}", file=sys.stderr)
+        print(f"ERROR server unusable: {error}", file=sys.stderr)
         print("Run: uv sync --extra serve", file=sys.stderr)
         return 1
+    if args.agent_provider:
+        from regcite.providers import ProviderError
+
+        try:
+            agent = agent_factory(args)
+        except ProviderError as error:
+            print(f"ERROR provider unusable: {error}", file=sys.stderr)
+            return 1
+    else:
+        agent = None
     print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
     try:
         service = open_service(args.root)
@@ -311,9 +340,14 @@ def run_server(args: argparse.Namespace) -> int:
         print(f"ERROR index unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)
         return 1
+    traces = Traces(stream=sys.stdout, path=args.trace_file)
+    options = serve.Options(log_questions=args.log_questions, agent=agent, traces=traces)
     print(f"Index loaded: {len(service.chunks)} passages. Page: http://{args.host}:{args.port}")
+    print("API: POST /ask, GET /healthz, GET /trace/{id}. One JSON trace per request below.")
+    if args.log_questions:
+        print("WARNING --log-questions: the text of every question is written to the log.")
     sys.stdout.flush()
-    serve.run(service, args.host, args.port)
+    serve.run(service, args.host, args.port, options)
     return 0
 
 
@@ -349,12 +383,24 @@ def main(argv: list[str] | None = None) -> int:
     gating.add_argument("--write-baseline", metavar="REASON", help="record this run instead")
     agent_eval = commands.add_parser("agent-eval", help="run the agent's scenarios, report, gate")
     add_agent_eval(agent_eval)
-    serving = commands.add_parser("serve", help="the local page; loads the index first")
+    serving = commands.add_parser("serve", help="the HTTP API and its page; loads the index first")
     serving.add_argument("--host", default="127.0.0.1", help="0.0.0.0 in a container")
     serving.add_argument(
         "--port", type=port_number, default=os.environ.get("PORT") or "8501", help="or $PORT"
     )
     serving.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    serving.add_argument(
+        "--log-questions",
+        action="store_true",
+        help="write the text of each question into its trace; for local debugging only",
+    )
+    serving.add_argument("--trace-file", type=Path, help="also append each trace to this file")
+    serving.add_argument(
+        "--agent-provider",
+        choices=["scripted", "openai"],
+        help="turn on mode 'agent' of POST /ask with this provider; off by default",
+    )
+    serving.add_argument("--agent-script", type=Path, help="replies of the scripted provider")
     args = parser.parse_args(argv)
     if args.command == "agent-eval" and (refused := check_agent_eval(args)):
         agent_eval.error(refused)

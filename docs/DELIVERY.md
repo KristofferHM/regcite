@@ -25,7 +25,7 @@ az acr build --registry <registry> --image regcite:<tag> .
 
 Build from a clean checkout. The corpus and the model are fetched at build time by pinned digest, so **the image holds the regulation text and the index, and the repository still does not**. This replaces the earlier plan of an empty image with the index on Azure Files. Use a private registry unless the owner decides to republish the texts.
 
-Container Apps ignores `HEALTHCHECK`: set the startup and readiness probes to HTTP GET `/healthz`. It sets no `PORT` by itself either: give it as an environment variable equal to the ingress target port, or use 8501. The page keeps a WebSocket open, and needs the ingress to pass the `Host` header on unchanged.
+Container Apps ignores `HEALTHCHECK`: set the startup and readiness probes to HTTP GET `/healthz`. It sets no `PORT` by itself either: give it as an environment variable equal to the ingress target port, or use 8501. The server is plain HTTP (FastAPI behind uvicorn): no WebSocket, no session. It writes one JSON trace per request to standard output, so Container Apps sends them to Log Analytics; the question's text is not in them unless the server is started with `--log-questions`, which is for local debugging only. The ring behind `GET /trace/{id}` is in memory: lost on restart or scale to zero, and per replica.
 
 ## CI jobs
 

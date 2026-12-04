@@ -89,6 +89,8 @@ say "Smoke test"
 curl -fsS --max-time 20 "https://$FQDN/healthz" && echo
 CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$FQDN/")"
 echo "page: HTTP $CODE"
+CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H 'content-type: application/json'   -d '{"question": "What must the monitoring plan contain?"}' "https://$FQDN/ask")"
+echo "api: POST /ask HTTP $CODE"
 
 say "Done"
 printf 'URL: https://%s\n' "$FQDN"

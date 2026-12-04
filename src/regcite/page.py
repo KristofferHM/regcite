@@ -1,8 +1,9 @@
 """What the page shows, without the page: the loaded index, one question at a time, and the
-measured numbers read from the committed baselines. No Streamlit here."""
+measured numbers read from the committed baselines. No web framework here."""
 
 import json
 import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,6 +47,9 @@ class Service:
     names: Mapping[str, str]
     figures: tuple[Figures, ...]
     lock: threading.Lock = field(default_factory=threading.Lock)
+    index: HybridIndex | None = None  # the hybrid index the answerer searches
+    index_load_ms: float | None = None  # how long it took to open, at start
+    corpus: Mapping[str, str] = field(default_factory=dict)  # CELEX -> sha256 of its text
 
     def __post_init__(self) -> None:
         self.chunks = {c.chunk_id: c for act in self.acts.values() for c in act.chunks}
@@ -140,7 +144,9 @@ def open_service(root: Path, load: Callable[[list[Chunk]], HybridIndex] = load_h
     names = {str(e["celex"]): str(e.get("name") or e["celex"]) for e in entries}
     chunks = [c for act in acts.values() for c in act.chunks]
     try:
+        started = time.perf_counter()
         hybrid = load(chunks)
+        load_ms = round((time.perf_counter() - started) * 1000, 1)
         if not hybrid.search("monitoring plan", 1):
             raise IndexProblem("the index finds nothing")
     except (ImportError, OSError, ValueError) as error:
@@ -155,6 +161,9 @@ def open_service(root: Path, load: Callable[[list[Chunk]], HybridIndex] = load_h
             eval_figures(folder / EVAL_BASELINE, corpus),
             agent_figures(folder / AGENT_BASELINE, corpus),
         ),
+        index=hybrid,
+        index_load_ms=load_ms,
+        corpus=corpus,
     )
 
 
@@ -189,16 +198,3 @@ def model_line(answer: Answer) -> str:
 def considered_lines(service: Service, ids: Sequence[str]) -> list[str]:
     found = [service.chunks[i] for i in ids if i in service.chunks]
     return [f"{service.names.get(c.celex, c.celex)}, {c.path}" for c in found]
-
-
-_service: Service | None = None
-
-
-def current() -> Service | None:
-    """The loaded service; None until the server has loaded one."""
-    return _service
-
-
-def use(service: Service | None) -> None:
-    global _service
-    _service = service

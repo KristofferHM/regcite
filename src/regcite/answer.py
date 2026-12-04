@@ -46,6 +46,7 @@ from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
+from regcite import observe
 from regcite.corpus import CorpusError, load_manifest, raw_path
 from regcite.dense import passage_text
 from regcite.hybrid import HybridIndex, load_hybrid
@@ -329,10 +330,17 @@ def assemble(
     claims: list[Claim] = []
     dropped: list[Dropped] = []
     for candidate in candidates:
-        result = verify(candidate, acts)
+        with observe.timed("verification"):
+            result = verify(candidate, acts)
         if isinstance(result, Rejected):
             dropped.append(Dropped(candidate.celex, candidate.path, result.reason.value))
+            observe.checked(
+                observe.Checked(candidate.celex, candidate.path, False, reason=result.reason.value)
+            )
             continue
+        observe.checked(
+            observe.Checked(candidate.celex, result.path, True, result.start, result.end)
+        )
         article = result.path.removeprefix("article ").split("(", 1)[0]
         claim = Claim(
             candidate.celex,
@@ -453,17 +461,21 @@ class Answerer:
         self, queries: Sequence[str], hits: Sequence[Hit], considered: int, scope: Iterable[str]
     ) -> SearchRecord:
         ids = tuple(h.chunk_id for h in hits[:considered])
+        # The order considered, by its lexical score; a fused rank, if there is one, stays.
+        observe.lexical((h.chunk_id, h.score) for h in hits[:considered])
         return SearchRecord(tuple(queries), len(hits), ids, self._names(scope))
 
     def _search(self, query: str, scope: Sequence[str]) -> list[Hit]:
-        found = self._index.search(query, limit=max(1, len(self._chunks)))
-        return [hit for hit in found if hit.celex in scope]
+        with observe.timed("retrieval"):
+            found = self._index.search(query, limit=max(1, len(self._chunks)))
+            return [hit for hit in found if hit.celex in scope]
 
     def _open_hybrid(self) -> HybridIndex | None:
         if self._load:
             load, self._load = self._load, None
             try:
-                self._hybrid = load(list(self._chunks.values()))
+                with observe.timed("index_load"):
+                    self._hybrid = load(list(self._chunks.values()))
                 self._retrieval_reason = f"Lexical and dense ({MODEL_ID}) rankings were fused."
             except ModelError:
                 self._retrieval_reason = (
@@ -500,13 +512,15 @@ class Answerer:
         if reranker is None:
             return hits, self._rerank_problem if self._rerank_asked else "off"
         by_id = {h.chunk_id: h for h in hits}
+        observe.reranked([h.chunk_id for h in hits])
         try:
-            order, record = rerank(
-                question,
-                [h.chunk_id for h in hits],
-                lambda name: passage_text(self._chunks[name]),
-                reranker,
-            )
+            with observe.timed("rerank"):
+                order, record = rerank(
+                    question,
+                    [h.chunk_id for h in hits],
+                    lambda name: passage_text(self._chunks[name]),
+                    reranker,
+                )
         except (OSError, ValueError, RuntimeError) as error:
             return hits, f"off: reranking failed: {error}"
         self.rerankings.append(record)
@@ -519,7 +533,10 @@ class Answerer:
             return lexical
         known = {h.chunk_id: h for h in lexical}
         fused = []
-        for h in hybrid.search(query, max(1, len(self._chunks)), scope):
+        with observe.timed("retrieval"):
+            ranked = hybrid.search(query, max(1, len(self._chunks)), scope)
+        observe.fused([(h.chunk_id, h.lexical_rank, h.dense_rank, h.score) for h in ranked])
+        for h in ranked:
             dense_only = Hit(
                 h.chunk_id, h.celex, h.version, h.article, h.path, h.score, "dense", ""
             )

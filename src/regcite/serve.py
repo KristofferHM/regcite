@@ -1,84 +1,329 @@
-"""The web server: the Streamlit page and ``/healthz``, in one process.
+"""The web server: an HTTP API and a page that is only a client of it, in one process.
 
-The index is loaded before the port is opened, so a server that answers has one.
+    POST /ask              {"question": "...", "mode": "extractive" | "agent"} -> answer and trace
+    GET  /healthz          the loaded index, the acts, the passage count, the digests; 503 without
+    GET  /                 the page, rendered here: a form and the answer, no JavaScript
+    GET  /trace/{id}       the trace of a recent request, from a bounded ring in memory
+
+The index is loaded before the port is opened, so a server that answers has one. Every response
+carries a policy that lets the browser run no script and send nothing elsewhere.
 """
 
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 import uvicorn
-from starlette.datastructures import MutableHeaders
-from starlette.middleware import Middleware
-from starlette.requests import Request
-from starlette.responses import JSONResponse
-from starlette.routing import Route
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
-from streamlit.starlette import App
-from streamlit.web.bootstrap import load_config_options
 
-from regcite.page import Service, current, use
+from regcite import observe, trace
+from regcite.answer import Answer
+from regcite.page import (
+    MAX_QUESTION,
+    Service,
+    claim_lines,
+    considered_lines,
+    model_line,
+    retrieval_line,
+    search_lines,
+)
 
-# Nothing is sent home, no source file is watched, no developer tools are offered, and a visitor
-# sees no traceback. Streamlit reads its STREAMLIT_* variables only under its own command, so
-# these are given to it directly, over whatever a config.toml says.
-SETTINGS = {
-    "browser.gatherUsageStats": False,
-    "server.headless": True,
-    "server.fileWatcherType": "none",
-    "server.showEmailPrompt": False,
-    "server.enableStaticServing": False,
-    "client.toolbarMode": "minimal",
-    "client.showErrorDetails": "none",
+if TYPE_CHECKING:
+    from regcite.library import Library
+    from regcite.providers import Provider
+
+# No script runs, nothing loads from or posts to another origin, and the page cannot be framed.
+POLICY = (
+    "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none';"
+    " base-uri 'none'"
+)
+HEADERS = {
+    "Content-Security-Policy": POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
 }
-# The browser itself refuses to send anything elsewhere, whatever the page's scripts try.
-POLICY = "connect-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
-SCRIPT = Path(__file__).with_name("page_app.py")
+FOLDER = Path(__file__).with_name("templates")
+MODES = ("extractive", "agent")
 
 
-async def healthz(_request: Request) -> JSONResponse:
-    service = current()
-    if service is None or not service.chunks:
-        return JSONResponse({"status": "index not loaded"}, status_code=503)
-    return JSONResponse(
-        {"status": "ok", "acts": sorted(service.acts), "passages": len(service.chunks)}
-    )
+@dataclass
+class Options:
+    """How the server was started. ``agent`` makes a fresh provider for each agent request, or is
+    None when agent mode is off."""
+
+    log_questions: bool = False
+    agent: "Callable[[], Provider] | None" = None
+    traces: trace.Traces = field(default_factory=trace.Traces)
 
 
-class Local:
-    """Keep the page to itself: a policy on every response, and no WebSocket from another site.
+class Asked(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    Streamlit would refuse such a WebSocket too, but only after asking an outside service for this
-    machine's address; this server makes no network call.
-    """
+    question: str = Field(min_length=1, max_length=MAX_QUESTION)
+    mode: Literal["extractive", "agent"] = "extractive"
+
+
+class Unavailable(Exception):
+    """The request cannot be served here: no index, or a mode that is off. ``status`` says how."""
+
+    def __init__(self, status: int, detail: str) -> None:
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+@dataclass(frozen=True)
+class Result:
+    answer: Answer
+    payload: dict[str, Any]
+
+
+class Server:
+    """The loaded service, the agent's library, and the traces."""
+
+    def __init__(self, service: Service | None, options: Options) -> None:
+        self.service = service
+        self.options = options
+        self._agent_lock = threading.Lock()
+        self._library: Library | None = None
+
+    def _library_of(self, service: Service) -> "Library":
+        from regcite.library import Library
+
+        if self._library is None:
+            index = service.index
+            load = None if index is None else (lambda _: index)
+            self._library = Library(service.acts.values(), load)
+        return self._library
+
+    def ask(self, question: str, mode: str) -> Result:
+        """Answer one question and trace it: the one path of both the API and the page."""
+        service = self.service
+        if service is None:
+            raise Unavailable(503, "The corpus and its index are not loaded.")
+        if mode == "agent" and self.options.agent is None:
+            raise Unavailable(
+                503, "Agent mode is off on this server: start it with --agent-provider."
+            )
+        request_id = uuid.uuid4().hex
+        started = datetime.now(UTC)
+        agent: trace.AgentRun | None = None
+        extra: dict[str, Any] = {}
+        log_questions = self.options.log_questions
+        if mode == "agent":
+            from regcite.agent import run_agent
+            from regcite.providers import ProviderError
+
+            make = self.options.agent
+            assert make is not None  # noqa: S101 - checked above
+            with self._agent_lock, observe.observing() as probe:
+                began = time.perf_counter()
+                try:
+                    response = run_agent(
+                        question, self._library_of(service), make(), service.answerer
+                    )
+                except ProviderError as error:
+                    raise Unavailable(502, f"The model provider failed: {error}") from None
+                total = (time.perf_counter() - began) * 1000
+            answer = response.answer
+            calls = trace.tool_calls(response.tool_calls, log_questions)
+            agent = trace.AgentRun(response.turns, calls, response.bounds, response.note)
+            extra = {
+                "agent": {
+                    "turns": response.turns,
+                    "tool_calls": [asdict(u) for u in response.tool_calls],
+                    "note": response.note,
+                    "bounds": list(response.bounds),
+                }
+            }
+        else:
+            # Timed inside the lock, so that waiting for another request is not counted.
+            with service.lock, observe.observing() as probe:
+                began = time.perf_counter()
+                answer = service.answerer.ask(question)
+                total = (time.perf_counter() - began) * 1000
+        traced = trace.build(
+            request_id=request_id,
+            started=started,
+            question=question,
+            mode=mode,
+            answer=answer,
+            probe=probe,
+            total_ms=total,
+            service=service,
+            log_questions=log_questions,
+            agent=agent,
+        )
+        self.options.traces.add(traced)
+        payload = {
+            "request_id": request_id,
+            "mode": mode,
+            "question_logged": log_questions,
+            "answer": asdict(answer),
+            **extra,
+            "trace": traced,
+        }
+        return Result(answer, payload)
+
+    def health(self) -> tuple[int, dict[str, Any]]:
+        service = self.service
+        if service is None or not service.chunks:
+            return 503, {"status": "index not loaded"}
+        index = service.index
+        if index is None:
+            return 503, {"status": "index not loaded"}
+        counts: dict[str, int] = {}
+        for chunk in service.chunks.values():
+            counts[chunk.celex] = counts.get(chunk.celex, 0) + 1
+        return 200, {
+            "status": "ok",
+            "acts": sorted(service.acts),
+            "passages": len(service.chunks),
+            "corpus": {
+                celex: {
+                    "version": act.version,
+                    "sha256": service.corpus.get(celex),
+                    "passages": counts.get(celex, 0),
+                }
+                for celex, act in sorted(service.acts.items())
+            },
+            "index": {
+                "retrieval": "hybrid",
+                "embedder": index.embedder,
+                "digest": index.digest,
+                "load_ms": service.index_load_ms,
+            },
+            "modes": [m for m in MODES if m != "agent" or self.options.agent is not None],
+            "question_logging": self.options.log_questions,
+            "traces": {"held": len(self.options.traces), "bound": self.options.traces.size},
+        }
+
+
+class Policy:
+    """The same headers on every response, errors and 404s included."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "websocket":
-            headers = {name: value.decode("latin-1") for name, value in scope["headers"]}
-            origin = headers.get(b"origin")
-            if origin is not None and urlsplit(origin).netloc != headers.get(b"host"):
-                await send({"type": "websocket.close", "code": 1008})
-                return
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
         async def with_policy(message: Message) -> None:
             if message["type"] == "http.response.start":
-                MutableHeaders(scope=message)["Content-Security-Policy"] = POLICY
+                headers = [(k, v) for k, v in message.get("headers", [])]
+                present = {k.lower() for k, _ in headers}
+                for name, value in HEADERS.items():
+                    if name.lower().encode("latin-1") not in present:
+                        headers.append((name.lower().encode("latin-1"), value.encode("latin-1")))
+                message["headers"] = headers
             await send(message)
 
         await self.app(scope, receive, with_policy)
 
 
-def web_app() -> App:
-    load_config_options(dict(SETTINGS))
-    return App(
-        SCRIPT,
-        routes=[Route("/healthz", healthz)],
-        middleware=[Middleware(Local)],
-    )
+def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
+    server = Server(service, options or Options())
+    # No /docs or /redoc: both load scripts from a CDN. The schema stays at /openapi.json.
+    app = FastAPI(title="RegCite", docs_url=None, redoc_url=None)
+    app.state.server = server
+    templates = Jinja2Templates(directory=FOLDER)
+    css = (FOLDER / "page.css").read_text(encoding="utf-8")
+
+    @app.post("/ask")
+    def ask(asked: Asked) -> JSONResponse:
+        try:
+            result = server.ask(asked.question, asked.mode)
+        except Unavailable as error:
+            raise HTTPException(error.status, error.detail) from None
+        return JSONResponse(result.payload)
+
+    @app.get("/healthz")
+    def healthz() -> JSONResponse:
+        status, body = server.health()
+        return JSONResponse(body, status_code=status)
+
+    @app.get("/trace/{request_id}")
+    def traced(request_id: str) -> JSONResponse:
+        found = server.options.traces.get(request_id)
+        if found is None:
+            raise HTTPException(404, "No such request among the recent ones held in memory.")
+        return JSONResponse(found)
+
+    @app.get("/page.css")
+    def stylesheet() -> Response:
+        return Response(css, media_type="text/css")
+
+    def page(request: Request, status: int = 200, **context: Any) -> HTMLResponse:
+        service = server.service
+        context |= {
+            "service": service,
+            "max_question": MAX_QUESTION,
+            "modes": [m for m in MODES if m != "agent" or server.options.agent is not None],
+            "log_questions": server.options.log_questions,
+            "ring_size": server.options.traces.size,
+        }
+        return templates.TemplateResponse(request, "page.html", context, status_code=status)
+
+    @app.get("/", response_class=HTMLResponse)
+    def home(request: Request) -> HTMLResponse:
+        return page(request, 200 if server.service else 503)
+
+    @app.post("/", response_class=HTMLResponse)
+    def asked_on_page(
+        request: Request,
+        question: Annotated[str, Form()] = "",
+        mode: Annotated[str, Form()] = "extractive",
+    ) -> HTMLResponse:
+        if server.service is None:
+            return page(request, 503)
+        if not question.strip():
+            return page(request, 200, problem="Type a question first.")
+        if len(question) > MAX_QUESTION or mode not in MODES:
+            return page(
+                request, 422, question=question, problem=f"At most {MAX_QUESTION} characters."
+            )
+        try:
+            result = server.ask(question, mode)
+        except Unavailable as error:
+            return page(request, error.status, question=question, problem=error.detail)
+        service = server.service
+        answer = result.answer
+        claims = [
+            {
+                "number": number,
+                "where": claim_lines(claim, service.names)[0],
+                "offsets": claim_lines(claim, service.names)[1],
+                "quote": claim.quote,
+                "article": claim.article,
+                "context": service.context(claim),
+            }
+            for number, claim in enumerate(answer.claims, 1)
+        ]
+        return page(
+            request,
+            question=question,
+            answer=answer,
+            claims=claims,
+            payload=result.payload,
+            produced=[model_line(answer), retrieval_line(answer), *search_lines(answer)],
+            considered=considered_lines(service, answer.search.considered),
+        )
+
+    app.add_middleware(Policy)
+    return app
 
 
-def run(service: Service, host: str, port: int) -> None:
-    use(service)
-    uvicorn.run(web_app(), host=host, port=port, access_log=False)
+def run(service: Service, host: str, port: int, options: Options | None = None) -> None:
+    uvicorn.run(web_app(service, options), host=host, port=port, access_log=False)

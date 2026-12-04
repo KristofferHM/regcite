@@ -6,6 +6,7 @@ Read-only by construction: no method here writes, sends or runs anything.
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from regcite import observe
 from regcite.hybrid import HybridIndex
 from regcite.model import ModelError
 from regcite.parse import Chunk
@@ -64,7 +65,8 @@ class Library:
         if self._load:
             load, self._load = self._load, None
             try:
-                self._hybrid = load(list(self._chunks.values()))
+                with observe.timed("index_load"):
+                    self._hybrid = load(list(self._chunks.values()))
                 self.retrieval = "hybrid"
                 self.retrieval_reason = "Lexical and dense rankings were fused."
             except ModelError:
@@ -89,14 +91,16 @@ class Library:
             raise LibraryError("The query is empty.")
         hybrid = self._open()
         if hybrid is not None:
-            return [
-                self._passage(h.chunk_id, h.lexical_rank, h.dense_rank)
-                for h in hybrid.search(query, limit, scope)
-            ]
+            with observe.timed("retrieval"):
+                hits = hybrid.search(query, limit, scope)
+            observe.fused([(h.chunk_id, h.lexical_rank, h.dense_rank, h.score) for h in hits])
+            return [self._passage(h.chunk_id, h.lexical_rank, h.dense_rank) for h in hits]
         if self._lexical is None:  # _open made it
             raise LibraryError("Search is not available.")
-        found = self._lexical.search(query, max(1, len(self._chunks)))
-        ours = [h for h in found if h.celex in scope][:limit]
+        with observe.timed("retrieval"):
+            found = self._lexical.search(query, max(1, len(self._chunks)))
+            ours = [h for h in found if h.celex in scope][:limit]
+        observe.lexical((h.chunk_id, h.score) for h in ours)
         return [self._passage(h.chunk_id, rank, None) for rank, h in enumerate(ours, 1)]
 
     def _passage(self, chunk_id: str, lexical: int | None, dense: int | None) -> Passage:
@@ -119,4 +123,5 @@ class Library:
         return Citation(act, version, path, quote)
 
     def verify_quote(self, act: str, path: str, quote: str) -> Verified | Rejected:
-        return verify(self.citation(act, path, quote), self.acts)
+        with observe.timed("verification"):
+            return verify(self.citation(act, path, quote), self.acts)

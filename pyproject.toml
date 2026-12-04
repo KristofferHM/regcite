@@ -18,8 +18,12 @@ regcite = "regcite.cli:main"
 openai = [
     "langchain-openai==1.8.5",
 ]
+# The API and its page: one process, no JavaScript framework.
 serve = [
-    "streamlit==1.68.0",
+    "fastapi==0.165.1",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.34",
+    "uvicorn==0.55.0",
 ]
 
 [dependency-groups]
@@ -28,8 +32,11 @@ dev = [
     "mypy>=1.11",
     "pytest>=8",
     "ruff>=0.6",
-    "streamlit==1.68.0",
+    "fastapi==0.165.1",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.34",
     "types-pyyaml>=6.0",
+    "uvicorn==0.55.0",
 ]
 
 [build-system]

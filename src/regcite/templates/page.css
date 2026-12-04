@@ -1,0 +1,22 @@
+/* The page's only style. Served from this origin, as the policy requires. */
+body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0; color: #1a1a1a; background: #fff; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { margin-bottom: 0.25rem; }
+h2 { font-size: 1.2rem; margin-top: 2rem; }
+h3 { font-size: 1rem; }
+form { display: grid; gap: 0.5rem; margin: 1.5rem 0; }
+input[type="text"] { font: inherit; padding: 0.5rem; border: 1px solid #888; border-radius: 4px; }
+button { font: inherit; justify-self: start; padding: 0.4rem 1.2rem; }
+fieldset { border: 1px solid #ccc; }
+.claim, .refusal { border: 1px solid #ccc; border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
+.refusal { border-color: #b36b00; }
+.quote { white-space: pre-wrap; margin: 0.5rem 0; padding: 0.5rem 0.75rem; background: #f4f4f4; border-left: 3px solid #555; }
+.where, .offsets, .line, .question { white-space: pre-wrap; margin: 0.25rem 0; }
+.offsets, .caption { color: #555; font-size: 0.9rem; }
+.around { white-space: pre-wrap; color: #333; }
+.error { color: #8b0000; font-weight: bold; }
+.notice { background: #fff4d6; padding: 0.5rem 0.75rem; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 0.2rem 0.6rem; text-align: left; }
+details { margin: 0.75rem 0; }
+footer { margin-top: 2rem; }

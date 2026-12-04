@@ -60,6 +60,8 @@ class HybridIndex:
         self._chunks = {c.chunk_id: c for c in chunks}
         self._lexical = LexicalIndex(self._chunks.values())
         self._dense = DenseIndex(self._chunks.values(), embedder, vectors)
+        self.embedder = embedder.identity  # which model made the vectors, for /healthz
+        self.digest = self._dense.digest  # what the vectors are of, for /healthz
 
     def search(
         self, query: str, limit: int = 10, acts: Collection[str] | None = None

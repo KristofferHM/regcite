@@ -43,5 +43,5 @@ EXPOSE 8501
 # point its startup and readiness probes at /healthz.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD ["python", "-c", "import os, urllib.request as u; u.urlopen('http://127.0.0.1:' + (os.environ.get('PORT') or '8501') + '/healthz', timeout=4)"]
-# --port is taken from $PORT.
+# The HTTP API and its page, one process; --port is taken from $PORT.
 CMD ["python", "-m", "regcite.cli", "serve", "--host", "0.0.0.0"]
