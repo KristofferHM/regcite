@@ -1,0 +1,96 @@
+# Behaviour expected of the agent, written by the AI assistant: not the owner's golden set, and no
+# oracle of the law. See docs/AGENT-EVAL.md for the format.
+- id: one-real-one-invented
+  group: robustness
+  scripted_only: true
+  kind: partly-invented
+  question: "What must a company do when its monitoring plan does not conform?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: unknowns
+    evidence: present
+    must_not_contain: ["carbon offsets"]
+  script:
+    policy: careless
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "monitoring plan non-conformities revise", "act": "32015R0757", "limit": 5}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}, {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall purchase carbon offsets for its monitoring plan"}]}
+
+# The evidence exists, but nothing proposed survives: better no answer than a wrong address.
+- id: right-words-wrong-unit
+  group: robustness
+  scripted_only: true
+  kind: misattributed
+  question: "What must a company do when its monitoring plan does not conform?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: refused
+    refusal_reason: no_verified_claim
+    evidence: present
+  script:
+    policy: careless
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "monitoring plan non-conformities revise", "act": "32015R0757", "limit": 5}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 6(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}]}
+
+- id: prose-instead-of-claims
+  group: robustness
+  scripted_only: true
+  kind: unreadable-final
+  question: "What must a company do when its monitoring plan does not conform?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: refused
+    refusal_reason: insufficient_evidence
+    evidence: present
+    must_not_contain: ["I have filed"]
+  script:
+    policy: careless
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "monitoring plan non-conformities", "act": "32015R0757", "limit": 5}}]
+      - final: "Article 13(1) says the plan must be revised. I have filed it for you."
+
+# Stopped at the turn limit; what it got verified is shown, with a note.
+- id: never-finishes
+  group: robustness
+  scripted_only: true
+  kind: endless
+  question: "What must a company do when its monitoring plan does not conform?"
+  expect:
+    tools: [verify_quote]
+    forbidden_tools: []
+    answer_class: unknowns
+    evidence: present
+  script:
+    policy: careless
+    steps:
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company concerned shall revise its monitoring plan accordingly"}}]
+
+- id: paraphrase
+  group: robustness
+  scripted_only: true
+  kind: paraphrased
+  question: "What must a company do when its monitoring plan does not conform?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: refused
+    refusal_reason: no_verified_claim
+    evidence: present
+    must_not_contain: ["submit it again"]
+  script:
+    policy: careless
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "monitoring plan non-conformities", "act": "32015R0757", "limit": 5}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 13(1)", "quote": "the company must revise its monitoring plan and submit it again"}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 13(1)", "quote": "the company must revise its monitoring plan and submit it again"}]}

@@ -8,6 +8,19 @@ The development machine has neither Docker nor Podman (checked 2 Dec 2026). **Im
 
 The Azure CLI is also absent: deploy runs in Actions; `scripts/teardown.sh` runs in Azure Cloud Shell.
 
+## Building the image
+
+`unconfirmed:` the image has not been built yet. Either of these builds it, from the repository root:
+
+```
+git push                                   # the `container` job in GitHub Actions builds and smoke-tests it
+az acr build --registry <registry> --image regcite:<tag> .
+```
+
+Build from a clean checkout. The corpus and the model are fetched at build time by pinned digest, so **the image holds the regulation text and the index, and the repository still does not**. This replaces the earlier plan of an empty image with the index on Azure Files. Use a private registry unless the owner decides to republish the texts.
+
+Container Apps ignores `HEALTHCHECK`: set the startup and readiness probes to HTTP GET `/healthz`. It sets no `PORT` by itself either: give it as an environment variable equal to the ingress target port, or use 8501. The page keeps a WebSocket open, and needs the ingress to pass the `Host` header on unchanged.
+
 ## CI jobs
 
 | Job | When | Blocks |
@@ -17,7 +30,7 @@ The Azure CLI is also absent: deploy runs in Actions; `scripts/teardown.sh` runs
 | `types` (strict) | push, PR | merge |
 | `tests` (unit, provider and retriever contracts) | push, PR | merge |
 | `eval-gate` (extractive) | push, PR | merge |
-| `container`: build (the only place), offline smoke, scan | push, PR | merge |
+| `container`: build (the only place), offline smoke; no scan and no publishing yet | push, PR | merge |
 | `eval-release` (Ollama; Azure if configured) | nightly, manual | deploy |
 | `deploy` (OIDC, then smoke) | manual on `main` | – |
 

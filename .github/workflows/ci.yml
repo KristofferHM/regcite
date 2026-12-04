@@ -47,6 +47,40 @@ jobs:
       - run: uv sync --locked
       - run: uv run mypy
 
+  # The only place the image is built. Nothing is pushed.
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag regcite:ci .
+      # No network, nothing writable but /tmp and a home, and a port that is not the default.
+      - run: >
+          docker run --detach --name regcite --network none --read-only --tmpfs /tmp
+          --tmpfs /home/regcite:uid=10001 --env PORT=9000 --health-interval 5s regcite:ci
+      - run: |
+          for _ in $(seq 60); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' regcite)
+            [ "$state" = healthy ] && break
+            sleep 2
+          done
+          docker logs regcite
+          [ "$state" = healthy ]
+      - run: test "$(docker exec regcite id -u)" = 10001
+      - run: |
+          docker exec regcite python -m regcite.cli ask "What must the monitoring plan contain?" > answer.txt
+          grep -q "^Status: answered" answer.txt
+          docker exec regcite python -m regcite.cli ask "How much does an allowance cost?" > refusal.txt
+          grep -q "^Refused: out_of_scope" refusal.txt
+      - name: without its corpus it must not start
+        run: |
+          code=0
+          docker run --rm --network none --tmpfs /app/data regcite:ci || code=$?
+          [ "$code" = 1 ]
+      - run: docker image ls regcite:ci
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -77,5 +111,33 @@ jobs:
       - run: uv run pytest
       # Fails on any metric below corpus/eval-baseline.json. No secret, no network.
       - run: uv run regcite eval
+      # Scripted replies through the real agent loop. No key, no network.
+      - run: uv run regcite agent-eval
       - if: always()
-        run: if [ -f out/eval/report.md ]; then cat out/eval/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+        run: cat out/eval/report.md out/agent-eval/report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+  # The only place an image is built, per DELIVERY.md: no Docker on the development machine.
+  # Pushed to GHCR so Container Apps can pull it; the digest is what a rollback names.
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [tests, container]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          image="ghcr.io/${{ github.repository_owner }}/regcite"
+          docker build --tag "$image:main" --tag "$image:sha-${GITHUB_SHA::12}" .
+          docker push --all-tags "$image"
+      - name: Record the digest
+        run: |
+          image="ghcr.io/${{ github.repository_owner }}/regcite"
+          docker inspect --format '{{index .RepoDigests 0}}' "$image:main" | tee -a "$GITHUB_STEP_SUMMARY"

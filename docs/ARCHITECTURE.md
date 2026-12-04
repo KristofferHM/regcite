@@ -73,7 +73,8 @@ Both sit behind `Retriever`: `LocalIndex` (SQLite FTS5 plus exact vector search)
       |                    |
       v                    +-- Container Apps env
     GHCR (image,           |     app: min 0, max 1 replica
-    no corpus)             +-- Azure Files (local index)
+    pinned corpus,         +-- no index volume needed: the image carries its vectors,
+    no index)              |   built from the pinned text with digests checked at build
                            +-- AI Search (Free; stretch)
                            +-- Azure OpenAI (optional)
                            +-- Log Analytics (daily cap)

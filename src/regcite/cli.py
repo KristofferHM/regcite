@@ -4,6 +4,7 @@
 import argparse
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -18,6 +19,7 @@ from regcite.model import ModelError
 
 # The checkout this editable install points at.
 ROOT = Path(__file__).resolve().parents[2]
+RELOAD = "uv run python scripts/fetch_model.py"
 
 
 def search_lines(hits: list[HybridHit]) -> str:
@@ -97,6 +99,135 @@ def run_agent_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def check_agent_eval(args: argparse.Namespace) -> str | None:
+    """Why this combination of options is refused."""
+    if args.write_baseline is not None and args.repeat is not None:
+        return (
+            "--repeat and --update-baseline together are refused: a sweep of repeated runs is a"
+            " spread, and must never rewrite the committed baseline of one exact run"
+        )
+    if args.write_baseline is not None and args.provider != "scripted":
+        return "the baseline is of the scripted provider: a real model drifts and is not gated"
+    if args.repeat is not None and args.repeat < 1:
+        return "--repeat must be at least 1"
+    return None
+
+
+def run_agent_evaluation(args: argparse.Namespace) -> int:
+    from regcite.agent_eval import (
+        baseline_of,
+        evaluate_agent,
+        gate,
+        load_scenarios,
+        table,
+        threshold_text,
+        unsafe,
+        with_table,
+    )
+    from regcite.library import Library
+    from regcite.providers import ProviderError, provider
+
+    started = time.perf_counter()
+    acts = {act.celex: act for act in load_acts(args.root)}
+    scenarios = load_scenarios(args.scenarios or args.root / "corpus" / "agent-scenarios")
+    scripted = args.provider == "scripted"
+    try:
+        # Temperature is pinned; it lowers the drift of a real model and does not end it.
+        chosen = None if scripted else provider(args.provider, temperature=0.0)
+        library = Library(acts.values(), load_hybrid)
+        sweep = evaluate_agent(scenarios, acts, library, chosen, args.repeat or 1)
+    except ProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    seconds = time.perf_counter() - started
+    today = date.today().isoformat()
+    text = "# Evaluation of the agent\n\n" + table(sweep, today)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "result.json").write_bytes(sweep.to_json().encode("utf-8"))
+    (args.out / "report.md").write_bytes(text.encode("utf-8"))
+    sys.stdout.write(text)
+    print(f"\nWrote {args.out / 'result.json'} and report.md.", end=" ")
+    print(f"Wall clock: {seconds:.1f} s.")
+    if scripted and seconds > args.max_seconds:
+        print(f"GATE FAILED took {seconds:.1f} s; cap {args.max_seconds:g} s", file=sys.stderr)
+        return 3
+    document = args.docs or args.root / "docs" / "AGENT-EVAL.md"
+    path = args.baseline or args.root / "corpus" / "agent-eval-baseline.json"
+    if args.write_baseline is not None and (unsafe(sweep) or sweep.inputs["retrieval"] != "hybrid"):
+        print("ERROR no baseline from unverified claims or without the model", file=sys.stderr)
+        return 3
+    if args.write_baseline is not None or args.write_docs:
+        kind = "scripted" if scripted else "real"
+        filled = with_table(document.read_text(encoding="utf-8"), kind, table(sweep, today))
+        document.write_bytes(filled.encode("utf-8"))
+        print(f"Results written into {document}.")
+    if args.write_baseline is not None:
+        baseline = baseline_of(sweep, today, current_commit(args.root), args.write_baseline)
+        path.write_bytes((json.dumps(baseline, indent=2) + "\n").encode("utf-8"))
+        print(f"Baseline written to {path}. Review it as its own change.")
+        return 0
+    if args.no_gate or not scripted or args.repeat is not None:
+        print("Gate: not run.")
+        return 0
+    try:
+        baseline = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        print(f"GATE FAILED no usable baseline at {path}: {error}", file=sys.stderr)
+        return 3
+    problems = gate(sweep, baseline)
+    for problem in problems:
+        print(f"GATE FAILED {problem}", file=sys.stderr)
+    if problems:
+        return 3
+    print(f"Gate: passed ({threshold_text(len(scenarios))}).")
+    return 0
+
+
+def add_agent_eval(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    parser.add_argument("--scenarios", type=Path, help="default: corpus/agent-scenarios")
+    parser.add_argument("--baseline", type=Path, help="default: corpus/agent-eval-baseline.json")
+    parser.add_argument("--docs", type=Path, help="default: docs/AGENT-EVAL.md")
+    parser.add_argument("--out", type=Path, default=ROOT / "out" / "agent-eval")
+    parser.add_argument("--provider", choices=["scripted", "openai"], default="scripted")
+    parser.add_argument("--repeat", type=int, metavar="N", help="run N times, report the spread")
+    parser.add_argument("--max-seconds", type=float, default=120.0, help="cap of a scripted run")
+    parser.add_argument("--no-gate", action="store_true", help="report only")
+    parser.add_argument("--write-docs", action="store_true", help="put the table into the docs")
+    parser.add_argument(
+        "--write-baseline", "--update-baseline", metavar="REASON", help="record this run instead"
+    )
+
+
+def port_number(text: str) -> int:
+    if not text.isascii() or not text.isdigit() or not 0 < int(text) < 65536:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a port (1-65535)")
+    return int(text)
+
+
+def run_server(args: argparse.Namespace) -> int:
+    from regcite.page import IndexProblem, open_service
+
+    try:
+        # Both first: a page without its libraries or its index must not open a port.
+        from regcite import serve
+    except ImportError as error:
+        print(f"ERROR page unusable: {error}", file=sys.stderr)
+        print("Run: uv sync --extra serve", file=sys.stderr)
+        return 1
+    print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
+    try:
+        service = open_service(args.root)
+    except IndexProblem as error:
+        print(f"ERROR index unusable: {error}", file=sys.stderr)
+        print(f"Run: {RELOAD}", file=sys.stderr)
+        return 1
+    print(f"Index loaded: {len(service.chunks)} passages. Page: http://{args.host}:{args.port}")
+    sys.stdout.flush()
+    serve.run(service, args.host, args.port)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="regcite", description="Cited answers, or a refusal.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -122,7 +253,17 @@ def main(argv: list[str] | None = None) -> int:
     gating = evaluating.add_mutually_exclusive_group()
     gating.add_argument("--no-gate", action="store_true", help="report only")
     gating.add_argument("--write-baseline", metavar="REASON", help="record this run instead")
+    agent_eval = commands.add_parser("agent-eval", help="run the agent's scenarios, report, gate")
+    add_agent_eval(agent_eval)
+    serving = commands.add_parser("serve", help="the local page; loads the index first")
+    serving.add_argument("--host", default="127.0.0.1", help="0.0.0.0 in a container")
+    serving.add_argument(
+        "--port", type=port_number, default=os.environ.get("PORT") or "8501", help="or $PORT"
+    )
+    serving.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     args = parser.parse_args(argv)
+    if args.command == "agent-eval" and (refused := check_agent_eval(args)):
+        agent_eval.error(refused)
     if isinstance(sys.stdout, io.TextIOWrapper):  # the same bytes on every platform
         sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     try:
@@ -133,12 +274,16 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "eval":
             return run_evaluation(args)
+        if args.command == "agent-eval":
+            return run_agent_evaluation(args)
         if args.command == "agent":
             return run_agent_command(args)
+        if args.command == "serve":
+            return run_server(args)
         answer = ask(args.question, args.root)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
-        print("Run: uv run python scripts/fetch_model.py", file=sys.stderr)
+        print(f"Run: {RELOAD}", file=sys.stderr)
         return 1
     except (OSError, ValueError, CorpusError) as error:
         print(f"ERROR corpus unusable: {error}", file=sys.stderr)

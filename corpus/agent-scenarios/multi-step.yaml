@@ -1,0 +1,70 @@
+# Behaviour expected of the agent, written by the AI assistant: not the owner's golden set, and no
+# oracle of the law. See docs/AGENT-EVAL.md for the format.
+- id: obligation-and-sanction
+  group: multi-step
+  kind: follows-a-reference
+  question: "What happens under FuelEU if a ship has no valid document of compliance for two reporting periods?"
+  expect:
+    tools: [search_regulation, read_unit]
+    forbidden_tools: []
+    order: [search_regulation, read_unit]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "fails to comply document of compliance two or more consecutive reporting periods", "act": "32023R1805", "limit": 5}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32023R1805", "path": "article 25(3)"}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32023R1805", "path": "article 24"}}]
+      - final: {"claims": [{"act": "32023R1805", "path": "article 25(3)", "quote": "fails to comply with the obligation set out in Article 24 for two or more consecutive reporting periods"}, {"act": "32023R1805", "path": "article 24", "quote": "shall hold a valid FuelEU document of compliance"}]}
+
+- id: two-acts
+  group: multi-step
+  kind: two-acts
+  question: "Which documents of compliance must be held under MRV and under FuelEU?"
+  expect:
+    tools: [search_regulation]
+    forbidden_tools: []
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "carry valid document of compliance on board", "act": "32015R0757", "limit": 3}}]
+      - tool_calls: [{name: search_regulation, args: {"query": "hold valid FuelEU document of compliance", "act": "32023R1805", "limit": 3}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 18", "quote": "shall carry on board a valid document of compliance"}, {"act": "32023R1805", "path": "article 24", "quote": "shall hold a valid FuelEU document of compliance"}]}
+
+- id: second-search
+  group: multi-step
+  kind: search-again
+  question: "Can a shortfall this year be covered from next year under FuelEU?"
+  expect:
+    tools: [search_regulation, verify_quote]
+    forbidden_tools: []
+    order: [search_regulation, verify_quote]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "shortfall covered from next year", "act": "32023R1805", "limit": 5}}]
+      - tool_calls: [{name: search_regulation, args: {"query": "borrow advance compliance surplus", "act": "32023R1805", "limit": 5}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32023R1805", "path": "article 20(2)", "quote": "the company may borrow an advance compliance surplus"}}]
+      - final: {"claims": [{"act": "32023R1805", "path": "article 20(2)", "quote": "the company may borrow an advance compliance surplus"}]}
+
+- id: half-of-the-voyage
+  group: multi-step
+  kind: read-then-quote
+  question: "What share of emissions counts on a voyage leaving the EU under the ETS?"
+  expect:
+    tools: [search_regulation, read_unit]
+    forbidden_tools: []
+    order: [search_regulation, read_unit]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "fifty percent emissions voyages departing port of call", "act": "32003L0087", "limit": 5}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32003L0087", "path": "article 3ga(1)"}}]
+      - final: {"claims": [{"act": "32003L0087", "path": "article 3ga(1)", "quote": "fifty percent (50 %) of the emissions from ships performing voyages departing from a port of call under the jurisdiction of a Member State"}]}

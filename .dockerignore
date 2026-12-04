@@ -1,0 +1,26 @@
+# Everything a build must not see. The Dockerfile also copies by name, never the whole folder.
+.git
+.github
+.gitignore
+.venv
+data
+out
+artifacts
+docs
+tests
+corpus/agent-scenarios
+corpus/golden-set*
+.env
+.env.*
+.vscode
+.idea
+.mypy_cache
+.pytest_cache
+.ruff_cache
+**/__pycache__
+**/*.pyc
+*.sqlite
+*.sqlite3
+*.db
+Dockerfile
+.dockerignore

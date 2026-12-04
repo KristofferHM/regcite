@@ -17,6 +17,9 @@ regcite = "regcite.cli:main"
 openai = [
     "langchain-openai==1.8.5",
 ]
+serve = [
+    "streamlit==1.68.0",
+]
 
 [dependency-groups]
 dev = [
@@ -24,6 +27,7 @@ dev = [
     "mypy>=1.11",
     "pytest>=8",
     "ruff>=0.6",
+    "streamlit==1.68.0",
     "types-pyyaml>=6.0",
 ]
 

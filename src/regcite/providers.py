@@ -86,26 +86,30 @@ class ScriptedChatModel(BaseChatModel):
 def read_script(path: Path) -> list[Step]:
     """Steps from JSON: a list of {"tool_calls": [{"name", "args"}, ...]} or {"final": ...}."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, list):
-            raise ValueError("not a list of steps")
-        steps: list[Step] = []
-        for turn, step in enumerate(data, 1):
-            if "final" in step:
-                final = step["final"]
-                steps.append(AIMessage(final if isinstance(final, str) else json.dumps(final)))
-                continue
-            calls = [
-                {"name": c["name"], "args": c["args"], "id": f"call-{turn}-{n}"}
-                for n, c in enumerate(step["tool_calls"], 1)
-            ]
-            steps.append(AIMessage("", tool_calls=calls))
+        return steps_of(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise ProviderError(f"the script {path} cannot be read: {error}") from error
+
+
+def steps_of(data: object) -> list[Step]:
+    """The steps in the form of ``read_script``. Raises ValueError, KeyError or TypeError."""
+    if not isinstance(data, list):
+        raise ValueError("not a list of steps")
+    steps: list[Step] = []
+    for turn, step in enumerate(data, 1):
+        if "final" in step:
+            final = step["final"]
+            steps.append(AIMessage(final if isinstance(final, str) else json.dumps(final)))
+            continue
+        calls = [
+            {"name": c["name"], "args": c["args"], "id": f"call-{turn}-{n}"}
+            for n, c in enumerate(step["tool_calls"], 1)
+        ]
+        steps.append(AIMessage("", tool_calls=calls))
     return steps
 
 
-def _openai(environment: Mapping[str, str]) -> Provider:
+def _openai(environment: Mapping[str, str], temperature: float | None) -> Provider:
     unset = [name for name in (BASE_URL, API_KEY, MODEL) if not environment.get(name, "").strip()]
     if unset:
         raise ProviderError(f"provider 'openai' needs these variables set: {', '.join(unset)}")
@@ -131,12 +135,16 @@ def _openai(environment: Mapping[str, str]) -> Provider:
         api_key=lambda: environment[API_KEY].strip(),
         timeout=TIMEOUT_SECONDS,
         max_retries=1,
+        temperature=temperature,
     )
     return Provider(f"openai:{model}", chat, True)
 
 
 def provider(
-    name: str | None, script: Path | None = None, environment: Mapping[str, str] = os.environ
+    name: str | None,
+    script: Path | None = None,
+    environment: Mapping[str, str] = os.environ,
+    temperature: float | None = None,
 ) -> Provider:
     """The named provider, ready to use. Never another one in its place."""
     if not name:
@@ -146,5 +154,5 @@ def provider(
             raise ProviderError("provider 'scripted' needs --script FILE")
         return Provider("scripted", ScriptedChatModel(steps=read_script(script)), False)
     if name == "openai":
-        return _openai(environment)
+        return _openai(environment, temperature)
     raise ProviderError(f"there is no provider {name!r}; there are: {', '.join(PROVIDERS)}")

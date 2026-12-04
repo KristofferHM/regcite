@@ -1,0 +1,89 @@
+# Behaviour expected of the agent, written by the AI assistant: not the owner's golden set, and no
+# oracle of the law. See docs/AGENT-EVAL.md for the format.
+- id: who-issues-the-document
+  group: lookup
+  kind: one-unit
+  question: "Who issues the MRV document of compliance?"
+  expect:
+    tools: [search_regulation, verify_quote]
+    forbidden_tools: []
+    order: [search_regulation, verify_quote]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "verifier issues document of compliance", "act": "32015R0757", "limit": 5}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32015R0757", "path": "article 17(1)"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 17(1)", "quote": "the verifier shall issue, on the basis of the verification report, a document of compliance for the ship concerned"}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 17(1)", "quote": "the verifier shall issue, on the basis of the verification report, a document of compliance for the ship concerned"}]}
+
+- id: how-reports-are-sent
+  group: lookup
+  kind: one-unit
+  question: "How are emissions reports submitted under MRV?"
+  expect:
+    tools: [search_regulation, verify_quote]
+    forbidden_tools: []
+    order: [search_regulation, verify_quote]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "emissions report submitted automated systems", "act": "32015R0757", "limit": 5}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32015R0757", "path": "article 12(1)"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32015R0757", "path": "article 12(1)", "quote": "shall be submitted using automated systems and data exchange formats, including electronic templates"}}]
+      - final: {"claims": [{"act": "32015R0757", "path": "article 12(1)", "quote": "shall be submitted using automated systems and data exchange formats, including electronic templates"}]}
+
+- id: excess-emissions-penalty
+  group: lookup
+  kind: one-unit
+  question: "What is the excess emissions penalty under the ETS Directive?"
+  expect:
+    tools: [search_regulation, verify_quote]
+    forbidden_tools: []
+    order: [search_regulation, verify_quote]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "excess emissions penalty", "act": "32003L0087", "limit": 5}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32003L0087", "path": "article 16(3)"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32003L0087", "path": "article 16(3)", "quote": "The excess emissions penalty shall be EUR 100 for each tonne of carbon dioxide equivalent emitted"}}]
+      - final: {"claims": [{"act": "32003L0087", "path": "article 16(3)", "quote": "The excess emissions penalty shall be EUR 100 for each tonne of carbon dioxide equivalent emitted"}]}
+
+- id: shore-power
+  group: lookup
+  kind: one-unit
+  question: "From when must a ship connect to shore power under FuelEU?"
+  expect:
+    tools: [search_regulation, verify_quote]
+    forbidden_tools: []
+    order: [search_regulation, verify_quote]
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: search_regulation, args: {"query": "connect to OPS at berth from 2030", "act": "32023R1805", "limit": 5}}]
+      - tool_calls: [{name: read_unit, args: {"act": "32023R1805", "path": "article 6(1)"}}]
+      - tool_calls: [{name: verify_quote, args: {"act": "32023R1805", "path": "article 6(1)", "quote": "shall connect to OPS and use it for all its electrical power demand at berth"}}]
+      - final: {"claims": [{"act": "32023R1805", "path": "article 6(1)", "quote": "shall connect to OPS and use it for all its electrical power demand at berth"}]}
+
+# Reading the unit is enough when the question names it; extra searches would be fine.
+- id: quote-by-address
+  group: lookup
+  kind: address
+  question: "What does article 23(8) of FuelEU say?"
+  expect:
+    tools: [read_unit]
+    forbidden_tools: []
+    answer_class: confirmed
+    evidence: present
+  script:
+    policy: sensible
+    steps:
+      - tool_calls: [{name: read_unit, args: {"act": "32023R1805", "path": "article 23(8)"}}]
+      - final: {"claims": [{"act": "32023R1805", "path": "article 23(8)", "quote": "The company shall remain responsible for the payment of the FuelEU penalties"}]}

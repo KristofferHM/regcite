@@ -2,7 +2,7 @@
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and it has not been evaluated. **There is no reranking, page or deployment, and no command but `agent` uses a language model.**
+**Status, evening E6:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one. `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and `regcite agent-eval` scores it on scripted scenarios ([results](docs/AGENT-EVAL.md)); no real model has been measured. `regcite serve` is a local page showing each quote with its act, article path and offsets, refusals with their reasons, and the committed numbers. **There is no reranking or deployment, and no command but `agent` uses a language model.**
 
 Works today:
 
@@ -14,23 +14,26 @@ uv run python scripts/fetch_model.py           # pinned embedding model, 67 MB, 
 uv run regcite search "fine for a vessel that missed its target"   # hybrid, both ranks shown
 uv run regcite ask "What must the monitoring plan contain?"   # --json for the full response
 uv run regcite agent "..." --provider scripted --script replies.json   # or openai, with REGCITE_OPENAI_* set
+uv run regcite agent-eval                       # agent scenarios, scripted replies, gate
+uv run regcite serve                            # page on http://127.0.0.1:8501, --port N
 uv run regcite eval                             # golden set, report in out/eval, gate
 uv run python scripts/check_leaks.py
 uv run pytest
 ```
 
-## Run with no cloud account (target; only `ask` and `search` work, articles only)
+## Run with no cloud account (articles only)
 
 Needs Python, [uv](https://docs.astral.sh/uv/) and one online setup. No key or account; offline afterwards.
 
 ```
 uv sync
-uv run regcite index
+uv run python scripts/fetch_corpus.py
+uv run python scripts/fetch_model.py
 uv run regcite ask "What must be monitored and reported for a ro-ro cargo?"
-uv run regcite serve     # local page and API
+uv run regcite serve     # local page; the first start embeds every passage
 ```
 
-The default mode returns quoted passages without a language model and says so. Ollama and Azure OpenAI are optional.
+`ask` and `serve` return quoted passages without a language model and say so. Without development tools: `uv sync --no-dev --extra serve`. There is no HTTP API yet.
 
 ## Read the plan
 

@@ -98,7 +98,9 @@ As asker I want cross-references followed.
 - Given a push, when CI runs, then lint, types and tests must all pass.
 
 **RC-18 Container · Must · 1 · S2**
-- Given the image, when CI builds it and runs it with a mounted index and no network, then health and ask work as a non-root user; the image holds no corpus or secret.
+- Given the image, when CI builds it and runs it with no network, then health, ask and the page work as a non-root
+  user; the corpus and vectors inside it are the pinned ones, with the manifest digest checked during the build, and it
+  holds no secret (ADR 0010).
 
 **RC-19 Azure deployment · Must · 3 · S2**
 - Given a green release evaluation, when Actions deploys through OIDC with the local index on Azure Files, then a smoke test asserts one cited answer and one refusal.

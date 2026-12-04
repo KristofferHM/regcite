@@ -311,14 +311,17 @@ class Run:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
 
 
+def corpus_digests(acts: Mapping[str, ParsedAct]) -> dict[str, str]:
+    return {
+        celex: hashlib.sha256(act.text.encode("utf-8")).hexdigest() for celex, act in acts.items()
+    }
+
+
 def _inputs(golden: Path, acts: Mapping[str, ParsedAct], results: _Results) -> dict[str, Any]:
     # The parsed content, so that line endings and comments do not count as another set.
     content = json.dumps(yaml.safe_load(golden.read_text(encoding="utf-8")), sort_keys=True)
     return {
-        "corpus": {
-            celex: hashlib.sha256(act.text.encode("utf-8")).hexdigest()
-            for celex, act in acts.items()
-        },
+        "corpus": corpus_digests(acts),
         "golden_set": hashlib.sha256(content.encode("utf-8")).hexdigest(),
         "items": len(results),
         # Lexical only if no item was ranked by hybrid search, though some should have been.
