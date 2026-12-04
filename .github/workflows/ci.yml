@@ -134,10 +134,10 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build and push
         run: |
-          image="ghcr.io/${{ github.repository_owner }}/regcite"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/regcite"   # docker tags must be lowercase
           docker build --tag "$image:main" --tag "$image:sha-${GITHUB_SHA::12}" .
           docker push --all-tags "$image"
       - name: Record the digest
         run: |
-          image="ghcr.io/${{ github.repository_owner }}/regcite"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/regcite"   # docker tags must be lowercase
           docker inspect --format '{{index .RepoDigests 0}}' "$image:main" | tee -a "$GITHUB_STEP_SUMMARY"
