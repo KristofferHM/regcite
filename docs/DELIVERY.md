@@ -8,6 +8,12 @@ The development machine has neither Docker nor Podman (checked 2 Dec 2026). **Im
 
 The Azure CLI is also absent: deploy runs in Actions; `scripts/teardown.sh` runs in Azure Cloud Shell.
 
+`deploy/azure-deploy.sh` is the deploy path that works from any device, including a phone: it runs in Cloud Shell as one
+line — `curl -sSL https://raw.githubusercontent.com/KristofferHM/regcite/main/deploy/azure-deploy.sh | bash` — and is
+idempotent, refuses a resource group not tagged `project=regcite`, pins the image by digest, waits for `/healthz`, and
+smoke-tests the page. CI checks that it parses (`bash -n`). Do not paste a dozen commands into a phone keyboard; that is
+how a delete runs before its create.
+
 ## Building the image
 
 `unconfirmed:` the image has not been built yet. Either of these builds it, from the repository root:

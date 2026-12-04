@@ -19,6 +19,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/check_leaks.py
+      # The deploy script is typed by a person in Cloud Shell; it must at least parse.
+      - run: bash -n deploy/azure-deploy.sh
 
   lint:
     runs-on: ubuntu-latest
