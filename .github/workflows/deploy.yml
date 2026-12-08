@@ -95,8 +95,43 @@ jobs:
             *) echo "::error::no sha256 digest for $IMAGE:$GITHUB_SHA: '$digest'"; exit 1 ;;
           esac
           server="$(az acr show --name "$ACR_NAME" --query loginServer -o tsv)"
+          echo "server=$server" >> "$GITHUB_OUTPUT"
           echo "ref=$server/$IMAGE@$digest" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # The app pulled its old image from a public registry; a private ACR is not readable by the
+      # app until it holds credentials for it. Admin credentials, not a managed identity: the deploy
+      # identity has Contributor on the resource group only, which cannot create role assignments
+      # (AcrPull), and requiring Owner for the deploy would be worse than one stored registry
+      # password. The password is masked before anything can print it, passes only to
+      # `az containerapp registry set` (which stores it as an app secret), and is never echoed.
+      - name: Give the app the registry's credentials
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+          CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+          SERVER: ${{ steps.image.outputs.server }}
+        run: |
+          if [ "$(az acr show --name "$ACR_NAME" --query adminUserEnabled -o tsv)" != "true" ]; then
+            az acr update --name "$ACR_NAME" --admin-enabled true -o none
+            echo "admin user enabled on $ACR_NAME"
+          fi
+          user="$(az acr credential show --name "$ACR_NAME" --query username -o tsv)"
+          pass="$(az acr credential show --name "$ACR_NAME" --query 'passwords[0].value' -o tsv)"
+          echo "::add-mask::$pass"
+          [ -n "$user" ] && [ -n "$pass" ] || { echo "::error::no admin credential for $ACR_NAME"; exit 1; }
+          az containerapp registry set -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+            --server "$SERVER" --username "$user" --password "$pass" -o none
+          unset pass
+          set_user="$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+            --query "properties.configuration.registries[?server=='$SERVER'].username | [0]" -o tsv)"
+          set_secret="$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+            --query "properties.configuration.registries[?server=='$SERVER'].passwordSecretRef | [0]" -o tsv)"
+          if [ "$set_user" != "$user" ] || [ -z "$set_secret" ]; then
+            echo "::error::the app's registry entry for $SERVER is user '$set_user', secret '$set_secret'; expected user '$user' and a secret"
+            exit 1
+          fi
+          echo "the app pulls from $SERVER as $user (password in app secret $set_secret)"
 
       - name: Deploy by digest
         env:

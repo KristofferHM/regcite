@@ -125,3 +125,16 @@ def test_the_setup_refuses_an_untagged_group_and_ends_with_the_deploy_command() 
         assert f"gh secret set {name}" in text
     for name in ("ACR_NAME", "CONTAINER_APP", "RESOURCE_GROUP"):
         assert f"gh variable set {name}" in text
+
+
+def test_the_registry_password_is_masked_before_use_and_never_printed() -> None:
+    steps = workflow()["jobs"]["deploy"]["steps"]
+    names = [s.get("name", "") for s in steps]
+    credentials = names.index("Give the app the registry's credentials")
+    assert credentials < names.index("Deploy by digest")
+    script = steps[credentials]["run"]
+    assert script.index("::add-mask::$pass") < script.index('--password "$pass"')
+    assert script.index('pass="$(az acr credential show') < script.index("::add-mask::")
+    echoed = [line.split("echo", 1)[1] for line in script.splitlines() if "echo" in line]
+    assert [text for text in echoed if "$pass" in text] == [' "::add-mask::$pass"']
+    assert "set_user" in script  # the app's registry entry is checked, not assumed

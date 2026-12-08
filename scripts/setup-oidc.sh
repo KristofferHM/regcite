@@ -12,8 +12,8 @@
 #   1. an Entra app registration and service principal, regcite-github-deploy;
 #   2. a federated credential trusting exactly repo:KristofferHM/regcite:environment:demo; no client secret is made;
 #   3. Contributor for that principal on the resource group only, never the subscription;
-#   4. the container app pulls from the registry by its own managed identity (AcrPull on the registry), which the
-#      deploy principal could not grant itself: Contributor cannot assign roles;
+#   4. the registry's admin user is on: the workflow gives its credential to the app, because the deploy principal
+#      has Contributor only and cannot grant the app AcrPull (docs/DEPLOY-OIDC.md);
 #   5. prints the gh commands that store the three identifiers and the three names in the repository.
 # It refuses a resource group that is not tagged project=regcite. It prints identifiers, never a secret: none exists.
 set -euo pipefail
@@ -71,8 +71,8 @@ else
 Container Apps free grant; check the price page, then run this again with --create-registry to create a Basic one."
     # Registry names are global: derived from the subscription so that a re-run finds the same one.
     ACR="regcite$(printf '%s' "$SUB" | sha256sum | cut -c1-10)"
-    az acr create -n "$ACR" -g "$RG" --sku Basic --admin-enabled false -o none
-    echo "created $ACR (Basic, admin user off)"
+    az acr create -n "$ACR" -g "$RG" --sku Basic --admin-enabled true -o none
+    echo "created $ACR (Basic, admin user on)"
   else
     fail "found $COUNT registries in $RG ($REGISTRIES); name one: ACR_NAME=<name> bash setup-oidc.sh"
   fi
@@ -81,26 +81,12 @@ ACR_ID="$(az acr show -n "$ACR" -g "$RG" --query id -o tsv)"
 LOGIN_SERVER="$(az acr show -n "$ACR" -g "$RG" --query loginServer -o tsv)"
 echo "$ACR ($LOGIN_SERVER)"
 
-say "The app pulls from $ACR by its own identity"
-PULLER="$(az containerapp show -n "$APP" -g "$RG" --query identity.principalId -o tsv)"
-if [ -z "$PULLER" ]; then
-  az containerapp identity assign -n "$APP" -g "$RG" --system-assigned -o none
-  PULLER="$(az containerapp show -n "$APP" -g "$RG" --query identity.principalId -o tsv)"
-  echo "system-assigned identity added"
-fi
-if [ -z "$(az role assignment list --assignee "$PULLER" --scope "$ACR_ID" --role AcrPull --query '[].id' -o tsv)" ]; then
-  az role assignment create --assignee-object-id "$PULLER" --assignee-principal-type ServicePrincipal \
-    --role AcrPull --scope "$ACR_ID" -o none
-  echo "AcrPull granted on $ACR"
+say "Admin user on $ACR (the workflow hands its credential to the app; nothing is printed)"
+if [ "$(az acr show -n "$ACR" -g "$RG" --query adminUserEnabled -o tsv)" = "true" ]; then
+  echo "already on"
 else
-  echo "AcrPull already granted"
-fi
-CONFIGURED="$(az containerapp show -n "$APP" -g "$RG" --query "properties.configuration.registries[?server=='$LOGIN_SERVER'].identity" -o tsv)"
-if [ "$CONFIGURED" = "system" ]; then
-  echo "registry already configured on the app"
-else
-  az containerapp registry set -n "$APP" -g "$RG" --server "$LOGIN_SERVER" --identity system -o none
-  echo "registry configured on the app"
+  az acr update -n "$ACR" -g "$RG" --admin-enabled true -o none
+  echo "turned on"
 fi
 
 say "App registration $APP_NAME"
