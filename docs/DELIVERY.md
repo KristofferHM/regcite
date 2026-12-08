@@ -16,7 +16,8 @@ how a delete runs before its create.
 
 ## Building the image
 
-`unconfirmed:` the image has not been built yet. Either of these builds it, from the repository root:
+The image is built on every push by the `container` job and published to GHCR by `publish`; the deploy workflow
+builds it again in the resource group's registry. Either of these builds it, from the repository root:
 
 ```
 git push                                   # the `container` job in GitHub Actions builds and smoke-tests it
@@ -29,6 +30,10 @@ Container Apps ignores `HEALTHCHECK`: set the startup and readiness probes to HT
 
 ## CI jobs
 
+Planned jobs and built ones differ: `eval-gate` runs inside `tests` (`regcite eval`, with `agent-eval`), and
+`eval-release` is not built. `publish` pushes the image to GHCR on `main`. The deploy path and its one-time setup are
+in [DEPLOY-OIDC.md](DEPLOY-OIDC.md).
+
 | Job | When | Blocks |
 |---|---|---|
 | `hygiene`: secret scan, no `data/`, no index | push, PR | merge |
@@ -38,7 +43,7 @@ Container Apps ignores `HEALTHCHECK`: set the startup and readiness probes to HT
 | `eval-gate` (extractive) | push, PR | merge |
 | `container`: build (the only place), offline smoke; no scan and no publishing yet | push, PR | merge |
 | `eval-release` (Ollama; Azure if configured) | nightly, manual | deploy |
-| `deploy` (OIDC, then smoke) | manual on `main` | – |
+| `deploy` (OIDC, build in ACR, deploy by digest, then smoke; `deploy.yml`, RC-19) | `workflow_dispatch` only, refused off `main`; environment `demo` | – |
 
 Corpus and model weights are fetched by pinned hash and kept in the CI cache, never as published artifacts. If EUR-Lex is unavailable and the cache is cold, `eval-gate` fails as infrastructure; it does not pass.
 

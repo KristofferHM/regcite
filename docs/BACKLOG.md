@@ -105,6 +105,13 @@ As asker I want cross-references followed.
 **RC-19 Azure deployment · Must · 3 · S2**
 - Given a green release evaluation, when Actions deploys through OIDC with the local index on Azure Files, then a smoke test asserts one cited answer and one refusal.
 - Given Azure is unavailable, then the roadmap's local release applies.
+- Built (8 Dec 2026): `.github/workflows/deploy.yml`, started by hand on `main` in environment `demo`, logs in by OIDC
+  (no client secret), builds in ACR, deploys by digest, waits for `/healthz`, and smoke-tests the deployed app with one
+  cited answer and one refusal from the golden set (`scripts/smoke_deployed.py`). The index ships in the image, not on
+  Azure Files. Not gated on a release evaluation: `eval-release` is not built. Tested as configuration
+  (`tests/test_deploy_workflow.py`).
+- Needs the owner once: run `scripts/setup-oidc.sh` in Cloud Shell and paste the six `gh` lines it prints
+  ([DEPLOY-OIDC.md](DEPLOY-OIDC.md)). Until then the workflow stops at its second step, naming what is missing.
 
 **RC-20 Observability · Must · 2 · S2**
 - Given a request, when served, then one JSON trace has request id, stage timings, chunk ids, scores, provider, token counts, verifier result and refusal reason.

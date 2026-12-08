@@ -108,10 +108,10 @@ Both sit behind `Retriever`: `LocalIndex` (SQLite FTS5 plus exact vector search)
 ## Deployment
 
 ```
- GitHub Actions --OIDC--> Azure resource group "rg-regcite"
+ GitHub Actions --OIDC--> Azure resource group "regcite-demo"
       |                    |
       v                    +-- Container Apps env
-    GHCR (image,           |     app: min 0, max 1 replica
+    ACR (image, built      |     app: min 0, max 1 replica
     pinned corpus,         +-- no index volume needed: the image carries its vectors,
     no index)              |   built from the pinned text with digests checked at build
                            +-- AI Search (Free; stretch)
@@ -120,7 +120,13 @@ Both sit behind `Retriever`: `LocalIndex` (SQLite FTS5 plus exact vector search)
                            +-- Budget alert
 ```
 
-A setup job fetches and indexes into an Azure Files mount, which also holds the text for quote verification. With stretch story RC-23, AI Search holds both instead. ASSUMPTION: account credit covers Azure Files and SQLite reads work on the mount (opened read-only); the price page and an RC-19 smoke test confirm.
+The resource group is `regcite-demo`, the name `deploy/azure-deploy.sh` creates and `scripts/teardown.sh` deletes;
+an earlier draft of this diagram said `rg-regcite`, which nothing creates. The deploy workflow (RC-19,
+[DEPLOY-OIDC.md](DEPLOY-OIDC.md)) builds the image in the group's registry with `az acr build` and deploys it by
+digest; CI still builds and publishes to GHCR, which `deploy/azure-deploy.sh` pins. The image carries the corpus and
+its vectors, so no mount is used today.
+
+The original plan, kept for RC-23: a setup job fetches and indexes into an Azure Files mount, which also holds the text for quote verification. With stretch story RC-23, AI Search holds both instead. ASSUMPTION: account credit covers Azure Files and SQLite reads work on the mount (opened read-only); the price page and an RC-19 smoke test confirm.
 
 ## Trust boundaries
 
