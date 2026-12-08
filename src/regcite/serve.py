@@ -179,6 +179,7 @@ class Server:
                 "sentences": [asdict(s) for s in made.sentences],
                 "sentences_proposed": made.sentences_proposed,
                 "sentences_dropped": made.sentences_dropped,
+                "sentences_unsupported": made.sentences_unsupported,
                 "model_refused": made.model_refused,
                 "passages_given": made.passages,
                 "prompt_tokens": made.prompt_tokens,

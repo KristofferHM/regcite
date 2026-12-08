@@ -23,6 +23,7 @@ from regcite.generate import (
     Rejection,
     passages,
     render_generation,
+    supported,
     unit_id,
 )
 from regcite.generated_eval import ERROR_LIMIT, evaluate_generated, generated_report
@@ -81,10 +82,15 @@ def reply(*sentences: tuple[str, list[tuple[str, str]]], refuse: bool = False) -
     )
 
 
+SAYS = "It says: "
+
+
 def quoting_first(_system: str, user: str) -> str:
-    """A model that quotes one whole line of the first passage it was given."""
+    """A model that quotes one whole line of the first passage it was given, and writes it as its
+    sentence, as the prompt asks."""
     name, text = next(iter(given(user).items()))
-    return reply(("The plan must be revised.", [(name, longest_line(text))]))
+    line = longest_line(text)
+    return reply((SAYS + line, [(name, line)]))
 
 
 def outside(acts: Mapping[str, ParsedAct], user: str) -> tuple[str, str]:
@@ -332,16 +338,18 @@ def test_a_fabricated_citation_is_rejected_with_a_typed_reason(
         name, line = outside(acts, user)
         first, text = next(iter(given(user).items()))
         return reply(
-            ("Invented support.", [(name, line)]),
-            ("Real support.", [(first, longest_line(text))]),
+            (line, [(name, line)]),
+            (longest_line(text), [(first, longest_line(text))]),
         )
 
-    made = GeneratedAnswerer(answerer, acts, ScriptedProvider([fabricating])).generate(TOPIC)
+    model = ScriptedProvider([fabricating])
+    made = GeneratedAnswerer(answerer, acts, model).generate(TOPIC)
     reasons = [d.reason for d in made.answer.dropped]
     assert reasons == [Rejection.NOT_RETRIEVED.value]
     assert made.sentences_dropped == 1
     assert len(made.sentences) == 1
-    assert [s.text for s in made.sentences] == ["Real support."]
+    assert len(made.sentences) == 1
+    assert made.sentences[0].units == (next(iter(given(model.asked[0][1]))),)
     assert all(c.path != made.answer.dropped[0].path for c in made.answer.claims)
 
 
@@ -371,7 +379,7 @@ def test_a_sentence_with_no_valid_citation_is_dropped_and_counted(
     def mixed(_system: str, user: str) -> str:
         first, text = next(iter(given(user).items()))
         return reply(
-            ("Kept.", [(first, longest_line(text))]),
+            (longest_line(text), [(first, longest_line(text))]),
             ("Paraphrased.", [(first, "the plan must be fixed by the company quickly")]),
             ("Uncited.", []),
         )
@@ -379,7 +387,8 @@ def test_a_sentence_with_no_valid_citation_is_dropped_and_counted(
     made = GeneratedAnswerer(answerer, acts, ScriptedProvider([mixed])).generate(TOPIC)
     assert made.sentences_proposed == 3
     assert made.sentences_dropped == 2
-    assert [s.text for s in made.sentences] == ["Kept."]
+    assert len(made.sentences) == 1
+    assert made.sentences[0].claims == (1,)
     assert [d.reason for d in made.answer.dropped] == [Reason.NOT_FOUND.value]
 
 
@@ -546,6 +555,12 @@ def test_generated_mode_answers_with_verified_quotes_and_traces_the_model(
     assert trace["mode"] == "generated"
     assert trace["generation"]["prompt_tokens"] == 100
     assert "sentences" not in trace["generation"]
+    # The quotes traced are the model's, not those of the extractive pass that retrieved.
+    assert trace["verifier"]["verified"] == len(answer["claims"])
+    assert (
+        trace["verifier"]["checked"]
+        == trace["verifier"]["verified"] + trace["verifier"]["rejected"]
+    )
     assert TOPIC not in json.dumps(trace)
 
 
@@ -554,7 +569,7 @@ def test_the_page_shows_the_model_sentences_beside_the_verified_quotes(
 ) -> None:
     page = generating.post("/", data={"question": TOPIC, "mode": "generated"}).text
     assert "Generated answer" in page
-    assert "The plan must be revised. [1]" in page
+    assert re.search(r"It says: [^<]+ \[1\]</p>", page)
     assert "Only the numbered quotes below are verified" in page
     assert 'value="generated"' in generating.get("/").text
 
@@ -608,3 +623,36 @@ def test_a_generated_number_without_model_date_or_commit_does_not_appear(
 def test_without_a_generated_record_the_page_says_so(tmp_path: Path) -> None:
     figures = mode_figures(ROOT / "corpus" / "eval-baseline.json", tmp_path / "none.json", {})
     assert "No generated run is recorded" in figures.problem
+
+
+def test_a_sentence_its_quotes_do_not_hold_is_dropped_and_counted(
+    answerer: Answerer, acts: dict[str, ParsedAct]
+) -> None:
+    """The case seen live: a sentence copied from one passage, shown under a verified quote from
+    another. The quote verifies; the sentence does not rest on it."""
+
+    def misattributing(_system: str, user: str) -> str:
+        shown = [(name, longest_line(text)) for name, text in given(user).items()]
+        # Two passages whose words differ: the first line is not held by the second.
+        (first, one), (second, other) = next(
+            (a, b) for a in shown for b in shown if a != b and not supported(a[1], [b[1]])
+        )
+        return reply(
+            (one, [(second, other)]),
+            (one, [(first, one)]),
+        )
+
+    made = GeneratedAnswerer(answerer, acts, ScriptedProvider([misattributing])).generate(TOPIC)
+    assert made.sentences_proposed == 2
+    assert made.sentences_dropped == 1
+    assert made.sentences_unsupported == 1
+    assert len(made.answer.claims) == 1  # the dropped sentence's quote is not shown either
+    assert made.answer.dropped == ()  # every quote verified; it is the sentence that failed
+    assert Rejection.UNSUPPORTED.value == "not_supported_by_its_quotes"
+
+
+def test_support_is_judged_on_the_sentence_words_against_its_quotes() -> None:
+    quote = "The company shall submit its modified monitoring plan to the administering authority"
+    assert supported("The company must submit the modified monitoring plan.", [quote])
+    assert not supported("The verifier records the plan in the FuelEU database.", [quote])
+    assert supported("It applies.", [quote])  # no content word of its own

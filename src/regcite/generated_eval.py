@@ -57,6 +57,7 @@ class Cost:
     seconds: float
     attempts: int
     rejections: tuple[str, ...]  # the typed reason of every citation refused
+    sentences_unsupported: int = 0  # dropped: their words are not in their own quotes
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,7 @@ def evaluate_generated(
                 made.seconds,
                 made.attempts,
                 tuple(d.reason for d in answer.dropped),
+                made.sentences_unsupported,
             )
         )
     errors = sum(c.error is not None for c in costs)
@@ -150,6 +152,7 @@ def summary(costs: Sequence[Cost], results: Sequence[ItemResult]) -> dict[str, A
         "provider_errors": sum(c.error is not None for c in costs),
         "sentences_proposed": sum(c.sentences_proposed for c in costs),
         "sentences_dropped": sum(c.sentences_dropped for c in costs),
+        "sentences_not_supported_by_their_quotes": sum(c.sentences_unsupported for c in costs),
         "refusals": len(refused),
         "refused_by_model": sum(c.model_refused for c in costs),
         "refused_out_of_scope_before_the_model": sum(

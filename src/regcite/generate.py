@@ -12,12 +12,16 @@ Every citation is checked, in this order, and the first failure is its typed rea
    the unit exists and the quote would verify there;
 4. the quote verifies verbatim in that unit, by ``verify.verify``, the one verifier (its reasons);
 5. the quote lies within the text the model was shown (``outside_retrieved_passage``).
-A sentence with no citation left is dropped and counted; its words are never shown. If no sentence
-is left, the answer is a refusal that names what was searched.
+A sentence with no citation left is dropped and counted; its words are never shown. So is a
+sentence whose own words its quotes do not hold: at least ``SUPPORT`` (two thirds, the extractive
+answerer's threshold) of its content words, folded the same way, must stand in its verified quotes
+(``not_supported_by_its_quotes``). Without this, a sentence copied from one article could be shown
+under a verified quote from another. If no sentence is left, the answer is a refusal that names
+what was searched.
 
-The verified quotes are the answer's claims, so everything measured on an extractive answer is
-measured the same way here. A verified quote proves that the words are in the unit; it does not
-prove that the model's sentence around them says what they say. The page shows both.
+The verified quotes of the sentences shown are the answer's claims, so everything measured on an
+extractive answer is measured the same way here. The support check is on words, not on meaning: it
+keeps a sentence from saying what its quotes do not contain, not from misreading what they do.
 
 With ``NullProvider`` there is no model and the answer is the extractive one, unchanged. A question
 the extractive path refuses as out of scope, or one with nothing retrieved, is refused the same
@@ -32,13 +36,17 @@ from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from typing import Any, Protocol
 
+from regcite import observe
 from regcite.answer import (
+    SUPPORT,
     Answer,
     Claim,
     Dropped,
     Refusal,
     RefusalReason,
     Status,
+    _content_terms,
+    _stem,
     render,
 )
 from regcite.llm_providers import Completion, Generator, NullProvider
@@ -106,6 +114,8 @@ class Rejection(StrEnum):
     UNKNOWN_ID = "unknown_id"
     NOT_RETRIEVED = "not_retrieved"
     OUTSIDE_PASSAGE = "outside_retrieved_passage"
+    # Of a sentence, not a citation: its words are not in its verified quotes.
+    UNSUPPORTED = "not_supported_by_its_quotes"
 
 
 @dataclass(frozen=True)
@@ -135,9 +145,20 @@ class Generation:
     completion_tokens: int = 0
     seconds: float = 0.0
     attempts: int = 0
+    sentences_unsupported: int = 0  # of those dropped: words not held by their own quotes
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
+
+
+def supported(text: str, quotes: Iterable[str]) -> bool:
+    """True if ``SUPPORT`` of the sentence's content words stand in its quotes. A sentence with
+    no content word of its own says nothing its quotes do not."""
+    own = {_stem(t) for t in _content_terms(text)}
+    if not own:
+        return True
+    held = {_stem(t) for quote in quotes for t in _content_terms(quote)}
+    return len(own & held) / len(own) >= SUPPORT
 
 
 @dataclass(frozen=True)
@@ -218,7 +239,20 @@ class Checked:
 def check_citation(
     cited: object, given: Mapping[str, Passage], acts: Mapping[str, ParsedAct]
 ) -> Checked:
-    """One citation of the model's, through the checks in the module's order."""
+    """One citation of the model's, through the checks in the module's order, recorded for the
+    trace like every quote the verifier sees."""
+    with observe.timed("verification"):
+        checked = _check(cited, given, acts)
+    if checked.claim is not None:
+        c = checked.claim
+        observe.checked(observe.Checked(c.celex, c.path, True, c.start, c.end))
+    elif checked.dropped is not None:
+        d = checked.dropped
+        observe.checked(observe.Checked(d.celex, d.path, False, reason=d.reason))
+    return checked
+
+
+def _check(cited: object, given: Mapping[str, Passage], acts: Mapping[str, ParsedAct]) -> Checked:
     if not isinstance(cited, dict):
         return Checked(None, Dropped("", "", Rejection.MALFORMED.value))
     name = str(cited.get("id") or "").strip().strip("[]").strip()
@@ -282,6 +316,10 @@ class GeneratedAnswerer:
         retrieved = self.answerer.ask(question)
         if isinstance(self.provider, NullProvider):
             return Generation(retrieved)
+        if (probe := observe.current()) is not None:
+            # The extractive quotes found while retrieving are not shown here: the trace's quotes
+            # are the model's, as checked below.
+            probe.checked.clear()
         out_of_scope = (
             retrieved.refusal is not None and retrieved.refusal.reason is RefusalReason.OUT_OF_SCOPE
         )
@@ -302,6 +340,7 @@ class GeneratedAnswerer:
         claims: list[Claim] = []
         dropped: list[Dropped] = []
         kept: list[Sentence] = []
+        unsupported = 0
         for sentence in proposed:
             text = sentence.get("text") if isinstance(sentence, dict) else None
             cited = sentence.get("citations") if isinstance(sentence, dict) else None
@@ -321,8 +360,12 @@ class GeneratedAnswerer:
                 name = unit_id(checked.claim.celex, checked.claim.path)
                 if name not in units:
                     units.append(name)
-            if numbers and isinstance(text, str) and text.strip():
-                kept.append(Sentence(" ".join(text.split()), tuple(units), tuple(numbers)))
+            if not (numbers and isinstance(text, str) and text.strip()):
+                continue
+            if not supported(text, (claims[n - 1].quote for n in numbers)):
+                unsupported += 1
+                continue
+            kept.append(Sentence(" ".join(text.split()), tuple(units), tuple(numbers)))
         # A sentence without text has nothing to show; its claims are kept only if another has them.
         used = sorted({n for s in kept for n in s.claims})
         renumber = {old: new for new, old in enumerate(used, 1)}
@@ -339,7 +382,7 @@ class GeneratedAnswerer:
             else:
                 why = (
                     f"None of the model's {len(proposed)} sentences rested on a quote that"
-                    " verifies in the passages retrieved."
+                    " verifies in the passages retrieved and holds its words."
                 )
                 reason = RefusalReason.NO_VERIFIED_CLAIM
             refusal = Refusal(reason, f"{why} {_searched(retrieved)}")
@@ -366,6 +409,7 @@ class GeneratedAnswerer:
             completion.completion_tokens,
             round(completion.seconds, 3),
             completion.attempts,
+            unsupported,
         )
 
 
@@ -380,7 +424,8 @@ def render_generation(made: Generation) -> str:
         numbers = "".join(f"[{n}]" for n in sentence.claims)
         lines.append(f"  {sentence.text} {numbers}")
     lines.append(
-        f"Sentences dropped for want of a verified quote: {made.sentences_dropped}"
+        f"Sentences dropped for want of a verified quote that holds their words:"
+        f" {made.sentences_dropped}"
         f" of {made.sentences_proposed}. Tokens {made.prompt_tokens} in,"
         f" {made.completion_tokens} out; {made.seconds:.1f} s."
     )
