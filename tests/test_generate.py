@@ -39,6 +39,7 @@ from regcite.llm_providers import (
     ScriptedProvider,
     TokenBucket,
     backoff,
+    checked_url,
     llm_provider,
     retry_after,
 )
@@ -656,3 +657,23 @@ def test_support_is_judged_on_the_sentence_words_against_its_quotes() -> None:
     assert supported("The company must submit the modified monitoring plan.", [quote])
     assert not supported("The verifier records the plan in the FuelEU database.", [quote])
     assert supported("It applies.", [quote])  # no content word of its own
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "ftp://example.org/x",
+        "http://example.org/v1",
+        "gopher://x",
+        "https://",
+    ],
+)
+def test_the_request_goes_only_to_an_https_url(url: str) -> None:
+    with pytest.raises(LLMProviderError, match="https only"):
+        checked_url(url)
+
+
+def test_https_and_local_http_are_allowed() -> None:
+    assert checked_url("https://integrate.api.nvidia.com/v1/chat/completions").startswith("https")
+    assert checked_url("http://127.0.0.1:8000/v1/chat/completions").startswith("http://")

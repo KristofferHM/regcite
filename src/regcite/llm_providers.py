@@ -24,6 +24,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
 from typing import Protocol
+from urllib.parse import urlsplit
 
 PROVIDER_VARIABLE = "REGCITE_LLM_PROVIDER"
 MODEL_VARIABLE = "REGCITE_LLM_MODEL"
@@ -159,12 +160,26 @@ class Reply:
 Send = Callable[[str, bytes, Mapping[str, str]], Reply]
 
 
+def checked_url(url: str) -> str:
+    """The URL, if it is https, or http to this machine; anything else (file:, ftp:, a custom
+    scheme, or plain http elsewhere, which would send the key in the clear) is refused."""
+    parts = urlsplit(url)
+    local = parts.hostname in ("localhost", "127.0.0.1", "::1")
+    if parts.scheme == "https" and parts.hostname:
+        return url
+    if parts.scheme == "http" and local:
+        return url
+    raise LLMProviderError(f"refusing to send to {parts.scheme or 'no'}:// URL; https only")
+
+
 def _send(url: str, data: bytes, headers: Mapping[str, str]) -> Reply:
-    # The URL is the provider's own https constant (or a test's), never a user's.
+    url = checked_url(url)
+    # S310 audited: checked_url above admits only https (or http to localhost), never file:.
     request = urllib.request.Request(  # noqa: S310
         url, data=data, headers=dict(headers), method="POST"
     )
     try:
+        # S310 audited: the same checked https URL as the request.
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
             return Reply(response.status, dict(response.headers), response.read())
     except urllib.error.HTTPError as error:
