@@ -1,6 +1,7 @@
 """The web server: an HTTP API and a page that is only a client of it, in one process.
 
-    POST /ask              {"question": "...", "mode": "extractive" | "agent"} -> answer and trace
+    POST /ask              {"question": "...", "mode": "extractive" | "agent" | "generated"}
+                           -> answer and trace
     GET  /healthz          the profile, its index, acts, passage count and digests; 503 without
     GET  /                 the page, rendered here: a form and the answer, no JavaScript
     GET  /trace/{id}       the trace of a recent request, from a bounded ring in memory
@@ -39,6 +40,7 @@ from regcite.page import (
 
 if TYPE_CHECKING:
     from regcite.library import Library
+    from regcite.llm_providers import Generator
     from regcite.providers import Provider
 
 # No script runs, nothing loads from or posts to another origin, and the page cannot be framed.
@@ -53,16 +55,18 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 FOLDER = Path(__file__).with_name("templates")
-MODES = ("extractive", "agent")
+MODES = ("extractive", "agent", "generated")
 
 
 @dataclass
 class Options:
     """How the server was started. ``agent`` makes a fresh provider for each agent request, or is
-    None when agent mode is off."""
+    None when agent mode is off. ``generator`` is the language model of generated mode, or None
+    when it is off (``REGCITE_LLM_PROVIDER`` unset or ``none``)."""
 
     log_questions: bool = False
     agent: "Callable[[], Provider] | None" = None
+    generator: "Generator | None" = None
     traces: trace.Traces = field(default_factory=trace.Traces)
 
 
@@ -70,7 +74,7 @@ class Asked(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=MAX_QUESTION)
-    mode: Literal["extractive", "agent"] = "extractive"
+    mode: Literal["extractive", "agent", "generated"] = "extractive"
 
 
 class Unavailable(Exception):
@@ -86,6 +90,7 @@ class Unavailable(Exception):
 class Result:
     answer: Answer
     payload: dict[str, Any]
+    sentences: tuple[Any, ...] = ()  # generated mode: the model's sentences that survived
 
 
 class Server:
@@ -115,9 +120,15 @@ class Server:
             raise Unavailable(
                 503, "Agent mode is off on this server: start it with --agent-provider."
             )
+        if mode == "generated" and self.options.generator is None:
+            raise Unavailable(
+                503, "Generated mode is off on this server: start it with REGCITE_LLM_PROVIDER set."
+            )
         request_id = uuid.uuid4().hex
         started = datetime.now(UTC)
         agent: trace.AgentRun | None = None
+        generated: dict[str, Any] | None = None
+        sentences: tuple[Any, ...] = ()
         extra: dict[str, Any] = {}
         log_questions = self.options.log_questions
         if mode == "agent":
@@ -146,6 +157,36 @@ class Server:
                     "bounds": list(response.bounds),
                 }
             }
+        elif mode == "generated":
+            from regcite.generate import GeneratedAnswerer
+            from regcite.llm_providers import LLMProviderError
+
+            model = self.options.generator
+            assert model is not None  # noqa: S101 - checked above
+            # The service locks retrieval only; the model is asked outside the lock.
+            with observe.observing() as probe:
+                began = time.perf_counter()
+                try:
+                    made = GeneratedAnswerer(service, service.acts, model).generate(question)
+                except LLMProviderError as error:
+                    raise Unavailable(502, f"The model provider failed: {error}") from None
+                total = (time.perf_counter() - began) * 1000
+            answer = made.answer
+            sentences = made.sentences
+            generated = {
+                "model": made.answer.provider if made.model_asked else None,
+                "model_asked": made.model_asked,
+                "sentences": [asdict(s) for s in made.sentences],
+                "sentences_proposed": made.sentences_proposed,
+                "sentences_dropped": made.sentences_dropped,
+                "model_refused": made.model_refused,
+                "passages_given": made.passages,
+                "prompt_tokens": made.prompt_tokens,
+                "completion_tokens": made.completion_tokens,
+                "model_ms": round(made.seconds * 1000, 3),
+                "attempts": made.attempts,
+            }
+            extra = {"generated": generated}
         else:
             # Timed inside the lock, so that waiting for another request is not counted.
             with service.lock, observe.observing() as probe:
@@ -163,6 +204,7 @@ class Server:
             service=service,
             log_questions=log_questions,
             agent=agent,
+            generated=generated,
         )
         self.options.traces.add(traced)
         payload = {
@@ -173,7 +215,15 @@ class Server:
             **extra,
             "trace": traced,
         }
-        return Result(answer, payload)
+        return Result(answer, payload, sentences)
+
+    def modes(self) -> list[str]:
+        """The modes this server answers in: extractive always, the others when started so."""
+        off = {
+            "agent": self.options.agent is None,
+            "generated": self.options.generator is None,
+        }
+        return [m for m in MODES if not off.get(m, False)]
 
     def health(self) -> tuple[int, dict[str, Any]]:
         service = self.service
@@ -204,7 +254,7 @@ class Server:
                 "digest": index.digest,
                 "load_ms": service.index_load_ms,
             },
-            "modes": [m for m in MODES if m != "agent" or self.options.agent is not None],
+            "modes": self.modes(),
             "question_logging": self.options.log_questions,
             "traces": {"held": len(self.options.traces), "bound": self.options.traces.size},
         }
@@ -271,7 +321,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
         context |= {
             "service": service,
             "max_question": MAX_QUESTION,
-            "modes": [m for m in MODES if m != "agent" or server.options.agent is not None],
+            "modes": server.modes(),
             "log_questions": server.options.log_questions,
             "ring_size": server.options.traces.size,
         }
@@ -317,6 +367,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
             question=question,
             answer=answer,
             claims=claims,
+            sentences=result.sentences,
             payload=result.payload,
             produced=[model_line(answer), retrieval_line(answer), *search_lines(answer)],
             considered=considered_lines(service, answer.search.considered),

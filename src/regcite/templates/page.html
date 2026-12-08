@@ -45,6 +45,13 @@ written to its log.</p>
 <section id="answer">
 <p class="question">Question: {{ answer.question }}</p>
 
+{% if sentences %}
+<h2>Generated answer</h2>
+<p class="caption">Written by {{ answer.provider }}. Only the numbered quotes below are verified;
+the sentences around them are the model's words.</p>
+{% for sentence in sentences %}<p class="sentence">{{ sentence.text }}{% for n in sentence.claims %} [{{ n }}]{% endfor %}</p>
+{% endfor %}
+{% endif %}
 {% if claims %}
 <h2>Answered: {{ claims | length }} verified quote(s)</h2>
 {% for claim in claims %}
@@ -122,6 +129,25 @@ last {{ ring_size }} held in memory.</p>
 </section>
 {% endfor %}
 </details>
+
+{% if service.modes %}
+<section class="figures" id="modes">
+<h2>Both modes on the golden set</h2>
+{% if service.modes.rows %}
+<table>
+<thead><tr>{% for column in service.modes.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in service.modes.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+{% if service.modes.problem %}<p>{{ service.modes.problem }}</p>{% endif %}
+{% if service.modes.stale %}<p>These were measured on another corpus than the one being served.</p>{% endif %}
+<p class="caption">The same golden-set items and the same judge in both modes. A generated answer shows
+only quotes that verify; the numbers say how often the model found them.</p>
+</section>
+{% endif %}
 {% endif %}
 
 <footer>

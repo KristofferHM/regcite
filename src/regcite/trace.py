@@ -99,6 +99,7 @@ def build(
     service: Service,
     log_questions: bool,
     agent: AgentRun | None = None,
+    generated: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The trace of one answered request. Every stage is measured where it happened; only
     ``extraction`` (extractive) and ``model`` (agent) are what is left of the total."""
@@ -114,6 +115,10 @@ def build(
         "model": rest if agent is not None else None,
         "total": round(total_ms, 3),
     }
+    if generated is not None:  # the model's time is measured where it was spent
+        model_ms = float(generated.get("model_ms") or 0.0)
+        timings["model"] = round(model_ms, 3)
+        timings["extraction"] = round(max(0.0, rest - model_ms), 3)
     quotes = _quotes(probe)
     trace: dict[str, Any] = {
         "trace_version": TRACE_VERSION,
@@ -141,6 +146,8 @@ def build(
         "tool_calls": list(agent.tool_calls) if agent else None,
         "bounds": list(agent.bounds) if agent else None,
     }
+    if generated is not None:  # the model's words are never in a trace; its counts are
+        trace["generation"] = {k: v for k, v in generated.items() if k != "sentences"}
     if log_questions:
         trace["question"] = question
     return trace

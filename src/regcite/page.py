@@ -13,6 +13,7 @@ import yaml
 
 from regcite.answer import Answer, Answerer, Claim, load_acts
 from regcite.corpus import load_manifest
+from regcite.generated_eval import SIDE_BY_SIDE
 from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.parse import Chunk
 from regcite.profiles import DEFAULT, PROFILES, Profile
@@ -37,6 +38,17 @@ class Figures:
     stale: bool = False  # measured on another corpus than the one being served
 
 
+@dataclass(frozen=True)
+class ModeFigures:
+    """Both modes on the golden set, side by side, from their committed records. A generated
+    column appears only if its record names the model, the date and the commit."""
+
+    columns: tuple[str, ...] = ()
+    rows: tuple[tuple[str, ...], ...] = ()
+    problem: str = ""
+    stale: bool = False
+
+
 @dataclass
 class Service:
     """Everything a request needs, held in memory."""
@@ -50,6 +62,7 @@ class Service:
     index_load_ms: float | None = None  # how long it took to open, at start
     corpus: Mapping[str, str] = field(default_factory=dict)  # CELEX -> sha256 of its text
     profile: Profile = PROFILES[DEFAULT]
+    modes: ModeFigures | None = None  # extractive and generated, side by side
 
     def __post_init__(self) -> None:
         self.chunks = {c.chunk_id: c for act in self.acts.values() for c in act.chunks}
@@ -132,6 +145,62 @@ def agent_figures(path: Path, corpus: Mapping[str, str]) -> Figures:
         return Figures(source, problem=f"{source} cannot be read: {error!r}")
 
 
+def _metric(baseline: Mapping[str, Any], name: str) -> str:
+    m = baseline["metrics"][name]
+    return f"{m['value']:.4f} ({_count(m['numerator'])}/{_count(m['denominator'])})"
+
+
+def _passed(baseline: Mapping[str, Any]) -> str:
+    items = baseline["items"]
+    return f"{sum(items.values())}/{len(items)}"
+
+
+def mode_figures(extractive: Path, generated: Path, corpus: Mapping[str, str]) -> ModeFigures:
+    """The two records as one table. No generated number without its model, date and commit."""
+    try:
+        was = _read(extractive)
+        first = f"Extractive: no language model; {_when(was)}"
+        rows = [("items passed", _passed(was))]
+        rows += [(name, _metric(was, name)) for name in SIDE_BY_SIDE]
+        stale = was["inputs"]["corpus"] != dict(corpus)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        return ModeFigures(problem=f"corpus/{extractive.name} cannot be read: {error!r}")
+    source = f"corpus/{generated.name}"
+    try:
+        made = _read(generated)
+    except FileNotFoundError:
+        return ModeFigures(
+            ("Metric", first), tuple(rows), f"No generated run is recorded in {source}."
+        )
+    except (OSError, ValueError) as error:
+        return ModeFigures(("Metric", first), tuple(rows), f"{source} cannot be read: {error!r}")
+    named = [made.get(key) for key in ("model", "measured_on", "commit")]
+    if not all(isinstance(value, str) and value.strip() for value in named):
+        problem = (
+            f"Generated numbers are not shown: {source} does not name its model, date and commit."
+        )
+        return ModeFigures(("Metric", first), tuple(rows), problem, stale)
+    try:
+        cost = made["generation"]
+        second = f"Generated: model {made['model']}; {_when(made)}"
+        both = [(rows[0][0], rows[0][1], _passed(made))]
+        both += [(name, value, _metric(made, name)) for name, value in rows[1:]]
+        both += [
+            ("sentences dropped", "-", f"{cost['sentences_dropped']}/{cost['sentences_proposed']}"),
+            ("refusals", "-", str(cost["refusals"])),
+            (
+                "tokens per question, in/out",
+                "no model",
+                f"{cost['prompt_tokens_per_question']}/{cost['completion_tokens_per_question']}",
+            ),
+            ("seconds per question, median", "-", str(cost["seconds_per_question_median"])),
+        ]
+        stale = stale or made["inputs"]["corpus"] != dict(corpus)
+    except (KeyError, TypeError, AttributeError) as error:
+        return ModeFigures(("Metric", first), tuple(rows), f"{source} cannot be read: {error!r}")
+    return ModeFigures(("Metric", first, second), tuple(both), "", stale)
+
+
 def open_service(
     root: Path,
     load: Callable[[list[Chunk]], HybridIndex] | None = None,
@@ -168,6 +237,9 @@ def open_service(
         figures.append(eval_figures(root / chosen.eval_baseline, corpus))
     if chosen.agent_baseline:
         figures.append(agent_figures(root / chosen.agent_baseline, corpus))
+    modes = None
+    if chosen.eval_baseline and chosen.generated_baseline:
+        modes = mode_figures(root / chosen.eval_baseline, root / chosen.generated_baseline, corpus)
     return Service(
         Answerer(acts.values(), lambda _: hybrid, naming=chosen.naming),
         acts,
@@ -177,6 +249,7 @@ def open_service(
         index_load_ms=load_ms,
         corpus=corpus,
         profile=chosen,
+        modes=modes,
     )
 
 
