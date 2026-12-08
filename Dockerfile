@@ -18,7 +18,9 @@ ENV PATH=/app/.venv/bin:$PATH \
     REGCITE_CACHE=/app/cache
 COPY src src
 COPY scripts/fetch_corpus.py scripts/fetch_model.py scripts/
-COPY corpus/manifest.yaml corpus/eval-baseline.json corpus/agent-eval-baseline.json corpus/
+# The committed records the page shows: extractive, the agent, and generated mode (E13).
+COPY corpus/manifest.yaml corpus/eval-baseline.json corpus/agent-eval-baseline.json \
+     corpus/eval-generated-baseline.json corpus/
 # Fetched by digest and checked; a source that changed fails the build.
 RUN python scripts/fetch_corpus.py && python scripts/fetch_model.py
 # Embeds every passage, so that the container starts with its vectors and without network.
