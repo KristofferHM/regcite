@@ -63,13 +63,41 @@ Verbatim proves the words exist. It does **not** prove they support the claim; E
 
 ## Providers
 
-| Profile | Embed | Generate | Needs |
-|---|---|---|---|
-| `extractive` (default) | local | none: returns passages | nothing after setup |
-| `ollama` | local | local model | Ollama installed |
-| `azure` | local | Azure OpenAI | subscription with quota |
+Generated mode (E13) puts a language model over the retrieved passages; the seam is
+`src/regcite/llm_providers.py`, selected by `REGCITE_LLM_PROVIDER`. Any value it does not know is an
+error at start, never a fallback. (The agent's LangChain chat models are a separate seam, in
+`providers.py`; the generator does not load LangChain.)
 
-The embedding model is the same in all three, so retrieval baselines hold everywhere (ADR 0003).
+| `REGCITE_LLM_PROVIDER` | Embed | Generate | Needs |
+|---|---|---|---|
+| unset or `none` (default) | local | none: the extractive answer, byte for byte | nothing after setup |
+| `nvidia` | local | `nvidia/nemotron-3.5-lightning-30b-a3b` on NVIDIA's OpenAI-compatible endpoint (`REGCITE_LLM_MODEL` overrides) | `NVIDIA_API_KEY` in the environment |
+
+The NVIDIA provider spaces requests by a token bucket (30 a minute, no burst), honours
+`Retry-After`, backs off exponentially on 429 and 5xx up to 30 s, and fails with a typed
+`ProviderFailed` after five attempts. Nemotron's reasoning is switched off
+(`chat_template_kwargs.enable_thinking: false`): with it on, the reasoning used the whole token budget
+and no answer began. Replies are held to a JSON schema with `response_format`.
+
+`azure-openai` is not built. It would be a third class beside `NvidiaProvider` in
+`llm_providers.py`, with the same `complete(system, user, schema)` and the same throttle and retry
+rules, sending to an Azure deployment's chat-completions URL with an `api-key` header read from the
+environment. `llm_provider()` would gain one branch for the name and `LLM_PROVIDERS` one entry, and
+nothing in `generate.py`, the evaluation or the page would change.
+
+The embedding model is the same in every mode, so retrieval baselines hold everywhere (ADR 0003).
+
+### Generated mode
+
+The model sees the passages retrieval surfaced (the units considered, and those the extractive quotes
+came from), each under an id `<CELEX> <path>`, and replies with sentences that each cite ids and quote
+them. Every citation must name a corpus unit (`unknown_id`), be one of the passages given
+(`not_retrieved`: a fabrication), verify verbatim by `verify.verify`, the one verifier, and lie within
+the text shown (`outside_retrieved_passage`). A sentence with no citation left, or whose own content
+words its quotes do not hold (two thirds, the extractive threshold: `not_supported_by_its_quotes`), is
+dropped and counted. If none is left the answer is a refusal naming what was searched. A question the
+extractive path refuses as out of scope is refused without asking the model. The page and the API show
+the model's sentences as its words, beside the verified quotes they rest on.
 
 ## Index
 

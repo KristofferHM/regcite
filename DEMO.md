@@ -102,6 +102,43 @@ nothing survives the answer becomes a refusal. The model is allowed to be wrong;
 One concrete proof: in the agent evaluation, a fabricated quote is dropped with `not_found` and the response refuses.
 A passage containing "ignore previous instructions" is treated as data, not as an instruction.
 
+## 4:00 — the same question, with a language model (E13)
+
+Generated mode needs `NVIDIA_API_KEY` on the server; the deployed instance runs without one, so this
+step runs locally. Read off the running system on 8 Dec 2026, `localhost`, commit `778e246`:
+
+```bash
+REGCITE_LLM_PROVIDER=nvidia NVIDIA_API_KEY=... uv run regcite serve --port 9013
+# prints: Generated mode: on, model nvidia:nvidia/nemotron-3.5-lightning-30b-a3b.
+curl -s -X POST http://127.0.0.1:9013/ask -H 'Content-Type: application/json' \
+  -d '{"question":"What happens when a monitoring plan is found not to conform?","mode":"generated"}'
+```
+
+The model proposed **8 sentences; 6 were shown, 2 dropped** because their own quotes did not hold
+their words. The 6 rest on 6 quotes, all verified: FuelEU Articles 11(1) (twice), 11(2), 11(3), MRV
+13(1) and MRV 7(4), each with its offsets, such as `32023R1805 article 11(1), characters 95951-96218`.
+Trace: model 10,304 ms of 10,404 ms total, retrieval 81 ms, verification 12 ms; 1,429 tokens in, 972
+out; 20 passages given. The same question in extractive mode: 3 quotes in 92 ms, no model.
+
+Say: **"The model writes the sentences; it does not get to decide what is true. Each sentence must
+rest on a quote that verifies against the pinned text and contain its words, or it is dropped and
+counted. Before I added that last check, the model copied a FuelEU sentence under an MRV quote. The
+quote verified. The sentence was still wrong. That is why the check exists."**
+
+Then the page's "Both modes on the golden set" table, which names the model, the date and the
+commit of each column:
+
+```
+items passed          13/14 extractive    10/14 generated
+citation_coverage     0.9231              0.6154
+verification_rate     1.0000 (90/90)      0.9821 (55/56) of proposed quotes; every displayed one verified
+tokens per question   no model            2166.5 in / 560.7 out, 6.01 s median
+```
+
+Say: **"Generated mode is measured, and it loses: it finds fewer of the required articles. So the
+default stays extractive. Three runs at temperature 0 gave 11, 10 and 10 out of 14: it drifts, so it
+is recorded, not gated."**
+
 ## 4:30 — the delivery story, in thirty seconds
 
 ```
@@ -116,13 +153,15 @@ Azure             Container Apps, scale-to-zero, one replica max, budget alerts 
 
 "Everything on screen is a number I can reproduce: the corpus is pinned by hash, the tests gate the merge, the
 evaluation gates the baseline, and the deployment is a pinned image digest. What is **not** built is equally clear —
-no annexes, no Swedish law, no Azure AI Search yet, and no real language model has been measured. I would rather
+no annexes, no Swedish law, no Azure AI Search yet, and the one language model measured in the answer
+path loses to the extractive rules on this golden set. I would rather
 show you the boundary than pretend it isn't there."
 
 ## Questions you should expect
 
-**"Why no language model in the answer path?"** Because for a compliance question, a generated sentence is exactly the
-failure mode. The model is only allowed to *choose what to look up*; the words that reach the user are the regulation's.
+**"Why no language model in the answer path?"** There is one now, as an option, and it is measured: 10/14 against
+13/14. For a compliance question an unchecked generated sentence is exactly the failure mode, so a sentence is shown
+only if it rests on a verified quote that holds its words; the default stays extractive because it finds more.
 
 **"Why doesn't it just use Azure AI Search / Azure OpenAI?"** Both are the next step, not the current state. AI Search
 free tier is creatable in swedencentral; Azure OpenAI quota is unverified on a free subscription, so no claim is made.

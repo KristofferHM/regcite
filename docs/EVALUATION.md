@@ -73,10 +73,48 @@ Every ratio carries its counts and a bootstrap interval.
 
 ## Reporting in CI
 
-- **PR gate:** extractive profile, local models, no secret. Extractive quotes are verbatim by construction, so this gates retrieval, citation choice and refusal, **not** generation.
+- **PR gate:** extractive profile, local models, no secret. Extractive quotes are verbatim by construction, so this gates retrieval, citation choice and refusal, **not** generation. Generated mode is recorded by hand with a key (above), never in CI.
 - **Release gate:** Ollama on a schedule and before deploy; Azure too when configured. Blocks deploy.
 - Output: job-summary table (metric, n, baseline, current, delta, status), flipped items, hashes, and JSON artifact. Skipped or crashed evaluation is red.
 - Azure absent is shown as `not run`, never `passed`.
+
+## Generated mode (E13)
+
+`regcite eval --mode generated` runs the same 14 items through the same judge with a language model
+writing the answer (`REGCITE_LLM_PROVIDER=nvidia`, `NVIDIA_API_KEY`). It is **recorded, not gated**:
+a real model drifts, and CI has no key. What is checked on every run is that every displayed quote
+verifies. A run with more than 10 % of its items ended by a provider error is not scored; below that,
+an errored item is left out of the scores and named, never counted as a refusal. The record is
+`corpus/eval-generated-baseline.json`; the page shows it beside the extractive baseline, and shows no
+generated number whose record lacks its model, date or commit.
+
+Measured on 2026-12-08 at commit `7dc6184`, `nvidia/nemotron-3.5-lightning-30b-a3b`, temperature 0,
+reasoning off, prompt `92c233d223cd7591`, no provider errors:
+
+| Metric | Extractive (2026-12-03) | Generated (2026-12-08) |
+|---|---|---|
+| items passed | 13/14 | 10/14 |
+| citation_accuracy | 0.6333 (57/90) | 0.6182 (34/55) |
+| citation_coverage | 0.9231 (12/13) | 0.6154 (8/13) |
+| verification_rate | 1.0000 (90/90) | 0.9821 (55/56) |
+| items_citing_all_required | 0.9167 (11/12) | 0.6667 (8/12) |
+| refusal_accuracy | 0.9286 (13/14) | 0.9286 (13/14) |
+
+Sentences: 47 proposed, 9 dropped, all because their own quotes did not hold their words; 1 proposed
+quote failed verification (`quote_too_short`) and was not shown. Cost: 2,167 prompt and 561
+completion tokens per question asked (12 of 14; the two out-of-scope items never reach the model),
+6.0 s median, 10.7 s worst.
+
+**Verdict: extractive stays the default.** The model finds fewer of the required units (coverage 0.62
+against 0.92) and fails three items extractive passes (mrv-01, mrv-07, mrv-09 in this run) while
+passing none extractive fails. What generation buys is readable sentences; what it costs is
+coverage, about six seconds and 2,700 tokens a question. The property holds in both modes: no
+displayed quote failed to verify.
+
+Drift, measured rather than assumed: three runs on the same items at temperature 0 gave 11/14 and
+10/14 (both at `b31eaa7`, before the support check) and 10/14 (at `7dc6184`, recorded). Before the
+support check, a sentence copied from FuelEU Article 11(1) was shown under a verified quote from MRV
+Article 7(2)(e); that check is why `sentences dropped` is not zero.
 
 ## Reranking (RC-05)
 
