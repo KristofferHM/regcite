@@ -44,6 +44,7 @@ class Profile:
     scenarios: Path | None = None
     agent_baseline: Path | None = None
     template: Path | None = None  # a golden set's fields, to be written by its owner
+    generated_baseline: Path | None = None  # the golden set in generated mode: a record (E13)
 
     def vectors(self, cache: Path) -> Path:
         """This profile's vectors; never another profile's."""
@@ -95,6 +96,7 @@ PROFILES = {
         eval_baseline=Path("corpus/eval-baseline.json"),
         scenarios=Path("corpus/agent-scenarios"),
         agent_baseline=Path("corpus/agent-eval-baseline.json"),
+        generated_baseline=Path("corpus/eval-generated-baseline.json"),
     ),
     "reach": Profile(
         "reach",

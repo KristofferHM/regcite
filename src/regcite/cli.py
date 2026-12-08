@@ -17,7 +17,16 @@ from typing import TYPE_CHECKING
 from regcite.answer import Answer, Answerer, ask, hybrid_loader, load_acts, render
 from regcite.corpus import CorpusError
 from regcite.evaluate import Comparison, Variant, baseline_of, evaluate, gate, report
+from regcite.generate import GeneratedAnswerer, render_generation
 from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
+from regcite.llm_providers import (
+    PROVIDER_VARIABLE,
+    Generator,
+    LLMProviderError,
+    NullProvider,
+    llm_provider,
+    llm_provider_name,
+)
 from regcite.model import ModelError, cache_dir
 from regcite.modes import DEFAULT_MODE, MODES
 from regcite.parse import Chunk
@@ -33,6 +42,11 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).resolve().parents[2]
 RELOAD = "uv run python scripts/fetch_model.py"
 RERANK = f"reorder the fused candidates with the reranker; default {'on' if DEFAULT else 'off'}"
+ANSWER_MODES = ("extractive", "generated")
+GENERATE = (
+    "extractive: the act's words only; generated: a language model writes sentences over the"
+    f" retrieved passages, each resting on a quote that verifies (needs {PROVIDER_VARIABLE})"
+)
 Load = Callable[[list[Chunk]], HybridIndex]
 
 
@@ -115,7 +129,78 @@ def run_variant(
     )
 
 
+def generator_for() -> Generator:
+    """The selected language model for generated mode. Raises LLMProviderError if there is none."""
+    chosen = llm_provider()
+    if isinstance(chosen, NullProvider):
+        raise LLMProviderError(
+            f"generated mode needs a language model: set {PROVIDER_VARIABLE}=nvidia"
+            " and NVIDIA_API_KEY"
+        )
+    return chosen
+
+
+def run_generated_evaluation(args: argparse.Namespace) -> int:
+    """The golden set in generated mode: reported beside the extractive baseline, recorded on
+    request, never gated on its numbers (a real model drifts, and CI has no key)."""
+    from regcite.generated_eval import (
+        evaluate_generated,
+        generated_baseline_of,
+        generated_report,
+        unverified,
+    )
+
+    started = time.perf_counter()
+    chosen: Profile = args.corpus
+    if not (chosen.golden and chosen.eval_baseline and chosen.generated_baseline):
+        raise ProfileError(chosen.unmeasured() or f"the {chosen.name} profile has no record")
+    try:
+        model = generator_for()
+    except LLMProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    acts = {act.celex: act for act in load_acts(args.root, chosen)}
+    golden = args.golden or args.root / chosen.golden
+    reranker = open_reranker if args.rerank else None
+    answerer = Answerer(acts.values(), hybrid_loader(chosen), reranker, chosen.naming)
+    made = evaluate_generated(golden, acts, GeneratedAnswerer(answerer, acts, model))
+    today, commit = date.today().isoformat(), current_commit(args.root)
+    try:
+        extractive = json.loads((args.root / chosen.eval_baseline).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        extractive = None
+    text = generated_report(made, today, commit, extractive)
+    out = args.out or ROOT / "out" / "eval-generated"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "result.json").write_bytes(made.to_json().encode("utf-8"))
+    (out / "report.md").write_bytes(text.encode("utf-8"))
+    sys.stdout.write(text)
+    print(f"\nWrote {out / 'result.json'} and report.md.", end=" ")
+    print(f"Wall clock: {time.perf_counter() - started:.1f} s.")
+    if made.run is None:
+        print(f"ERROR {made.problem}", file=sys.stderr)
+        return 3
+    if bad := unverified(made):
+        print(f"ERROR displayed quotes that do not verify: {', '.join(bad)}", file=sys.stderr)
+        return 3
+    if args.write_baseline:
+        path = args.baseline or args.root / chosen.generated_baseline
+        if made.run.inputs["retrieval"] != "hybrid":
+            print("ERROR no record without the embedding model", file=sys.stderr)
+            return 3
+        record = generated_baseline_of(made, today, commit, args.write_baseline)
+        path.write_bytes((json.dumps(record, indent=2) + "\n").encode("utf-8"))
+        print(f"Record written to {path}. Review it as its own change.")
+        return 0
+    print(
+        "Gate: not run on generated numbers (a real model drifts); every displayed quote verifies."
+    )
+    return 0
+
+
 def run_evaluation(args: argparse.Namespace) -> int:
+    if args.mode == "generated":
+        return run_generated_evaluation(args)
     started = time.perf_counter()
     chosen: Profile = args.corpus
     if not (chosen.golden and chosen.eval_baseline):  # main refuses such a profile first
@@ -140,11 +225,12 @@ def run_evaluation(args: argparse.Namespace) -> int:
     other = run_variant(golden, acts, load, not args.rerank, chosen)
     run = gated.run
     text = report(run, Comparison(gated, other))
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "result.json").write_bytes(run.to_json().encode("utf-8"))
-    (args.out / "report.md").write_bytes(text.encode("utf-8"))
+    out = args.out or ROOT / "out" / "eval"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "result.json").write_bytes(run.to_json().encode("utf-8"))
+    (out / "report.md").write_bytes(text.encode("utf-8"))
     sys.stdout.write(text)
-    print(f"\nWrote {args.out / 'result.json'} and report.md.", end=" ")
+    print(f"\nWrote {out / 'result.json'} and report.md.", end=" ")
     print(f"Wall clock: {time.perf_counter() - started:.1f} s.")
     path = args.baseline or args.root / chosen.eval_baseline
     if args.write_baseline:
@@ -366,6 +452,12 @@ def run_server(args: argparse.Namespace) -> int:
             return 1
     else:
         agent = None
+    try:
+        selected = llm_provider()
+    except LLMProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    generator = None if isinstance(selected, NullProvider) else selected
     print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
     try:
         service = open_service(args.root, chosen=args.corpus)
@@ -374,16 +466,38 @@ def run_server(args: argparse.Namespace) -> int:
         print(f"Run: {RELOAD}", file=sys.stderr)
         return 1
     traces = Traces(stream=sys.stdout, path=args.trace_file)
-    options = serve.Options(log_questions=args.log_questions, agent=agent, traces=traces)
+    options = serve.Options(
+        log_questions=args.log_questions, agent=agent, generator=generator, traces=traces
+    )
     print(
         f"Index loaded: profile {service.profile.name}, {len(service.chunks)} passages."
         f" Page: http://{args.host}:{args.port}"
     )
     print("API: POST /ask, GET /healthz, GET /trace/{id}. One JSON trace per request below.")
+    if generator is not None:
+        print(f"Generated mode: on, model {generator.name}:{generator.model}.")
     if args.log_questions:
         print("WARNING --log-questions: the text of every question is written to the log.")
     sys.stdout.flush()
     serve.run(service, args.host, args.port, options)
+    return 0
+
+
+def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | None) -> int:
+    """``ask --mode generated``. Raises what ``ask`` raises."""
+    try:
+        model = generator_for()
+    except LLMProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    acts = load_acts(args.root, args.corpus)
+    answerer = Answerer(acts, hybrid_loader(args.corpus), reranker, args.corpus.naming)
+    try:
+        made = GeneratedAnswerer(answerer, acts, model).generate(args.question)
+    except LLMProviderError as error:
+        print(f"ERROR provider failed: {error}", file=sys.stderr)
+        return 1
+    sys.stdout.write(made.to_json() if args.json else render_generation(made))
     return 0
 
 
@@ -396,6 +510,7 @@ def main(argv: list[str] | None = None) -> int:
     asking.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     add_corpus(asking)
     asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
+    asking.add_argument("--mode", choices=ANSWER_MODES, default="extractive", help=GENERATE)
     agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
     agent.add_argument("question")
     agent.add_argument("--provider", help="scripted (offline, with --script) or openai")
@@ -413,8 +528,18 @@ def main(argv: list[str] | None = None) -> int:
     evaluating.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     add_corpus(evaluating)
     evaluating.add_argument("--golden", type=Path, help="default: corpus/golden-set.yaml")
-    evaluating.add_argument("--baseline", type=Path, help="default: corpus/eval-baseline.json")
-    evaluating.add_argument("--out", type=Path, default=ROOT / "out" / "eval")
+    evaluating.add_argument(
+        "--baseline",
+        type=Path,
+        help="default: corpus/eval-baseline.json (generated: corpus/eval-generated-baseline.json)",
+    )
+    evaluating.add_argument("--out", type=Path, help="default: out/eval (or out/eval-generated)")
+    evaluating.add_argument(
+        "--mode",
+        choices=ANSWER_MODES,
+        default="extractive",
+        help=GENERATE + "; extractive is gated",
+    )
     evaluating.add_argument(
         "--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK + "; gated"
     )
@@ -443,6 +568,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     serving.add_argument("--agent-script", type=Path, help="replies of the scripted provider")
     args = parser.parse_args(argv)
+    try:  # an unsupported provider is an error at start, whatever the command
+        llm_provider_name()
+    except LLMProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
     if args.command == "agent-eval" and (refused := check_agent_eval(args)):
         agent_eval.error(refused)
     # A profile without a golden set has no numbers; none are made up for it.
@@ -467,6 +597,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "serve":
             return run_server(args)
         reranker = open_reranker if args.rerank else None
+        if args.mode == "generated":
+            return run_generated(args, reranker)
         answer = ask(args.question, args.root, reranker, args.corpus)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
