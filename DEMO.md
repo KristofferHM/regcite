@@ -146,7 +146,9 @@ GitHub Actions    six jobs: secret/leak hygiene · lint · strict types · 590 t
 container         built in CI (no local Docker), run with --network none --read-only, non-root 10001,
                   refuses to start without its corpus
 Azure             Container Apps, scale-to-zero, one replica max, budget alerts at 50/80/100
-                  deploy is one line in Cloud Shell; teardown deletes exactly one tagged group
+                  deploy is `gh workflow run deploy.yml`: OIDC, no stored cloud secret, image
+                  built in the registry, deployed by digest, smoke-tested before the run is
+                  allowed to go green; teardown deletes exactly one tagged group
 ```
 
 ## 5:00 — close
