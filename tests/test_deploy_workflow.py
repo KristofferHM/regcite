@@ -93,3 +93,35 @@ def test_the_smoke_judge_fails_what_it_should() -> None:
 
 def test_the_workflow_path_exists() -> None:
     assert Path(WORKFLOW).is_file()
+
+
+SETUP = ROOT / "scripts" / "setup-oidc.sh"
+
+
+def test_the_setup_trusts_exactly_the_demo_environment_of_this_repository() -> None:
+    text = SETUP.read_text(encoding="utf-8")
+    assert 'REPO="KristofferHM/regcite"' in text
+    assert 'SUBJECT="repo:${REPO}:environment:demo"' in text
+    assert 'ISSUER="https://token.actions.githubusercontent.com"' in text
+    assert 'AUDIENCE="api://AzureADTokenExchange"' in text
+
+
+def test_the_setup_makes_no_secret_and_grants_on_the_group_only() -> None:
+    text = SETUP.read_text(encoding="utf-8")
+    assert "create-for-rbac" not in text
+    assert "credential reset" not in text
+    assert "client-secret" not in text
+    grants = [line for line in text.splitlines() if "--role Contributor" in line]
+    assert grants
+    assert all('--scope "$RG_ID"' in line for line in grants)
+    assert "/subscriptions/" not in text
+
+
+def test_the_setup_refuses_an_untagged_group_and_ends_with_the_deploy_command() -> None:
+    text = SETUP.read_text(encoding="utf-8")
+    assert '[ "$TAG" = "regcite" ] || fail' in text
+    assert "gh workflow run deploy.yml" in text
+    for name in ("AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"):
+        assert f"gh secret set {name}" in text
+    for name in ("ACR_NAME", "CONTAINER_APP", "RESOURCE_GROUP"):
+        assert f"gh variable set {name}" in text
