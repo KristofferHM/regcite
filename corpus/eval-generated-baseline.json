@@ -1,7 +1,7 @@
 {
   "measured_on": "2026-12-08",
-  "commit": "b31eaa7b26ab",
-  "reason": "E13: first measurement of generated mode, nemotron-3.5-lightning, reasoning off, temperature 0",
+  "commit": "7dc6184860c6",
+  "reason": "E13: generated mode after the sentence-support check (replaces the record of 7664c9a), nemotron-3.5-lightning, reasoning off, temperature 0",
   "model": "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b",
   "inputs": {
     "corpus": {
@@ -25,17 +25,17 @@
   },
   "metrics": {
     "refusal_accuracy": {
-      "value": 1.0,
-      "numerator": 14,
+      "value": 0.928571,
+      "numerator": 13,
       "denominator": 14,
-      "low": 1.0,
+      "low": 0.785714,
       "high": 1.0
     },
     "refusal_precision": {
-      "value": 1.0,
+      "value": 0.666667,
       "numerator": 2,
-      "denominator": 2,
-      "low": 1.0,
+      "denominator": 3,
+      "low": 0.0,
       "high": 1.0
     },
     "refusal_recall": {
@@ -49,7 +49,7 @@
       "value": 0.666667,
       "numerator": 8.0,
       "denominator": 12,
-      "low": 0.384615,
+      "low": 0.4,
       "high": 0.916667
     },
     "items_with_required_hit@5": {
@@ -95,11 +95,11 @@
       "high": 0.764475
     },
     "citation_accuracy": {
-      "value": 0.508772,
-      "numerator": 29,
-      "denominator": 57,
-      "low": 0.263889,
-      "high": 0.772727
+      "value": 0.618182,
+      "numerator": 34,
+      "denominator": 55,
+      "low": 0.333333,
+      "high": 0.804348
     },
     "citation_coverage": {
       "value": 0.615385,
@@ -109,10 +109,10 @@
       "high": 0.916667
     },
     "verification_rate": {
-      "value": 0.966102,
-      "numerator": 57,
-      "denominator": 59,
-      "low": 0.929412,
+      "value": 0.982143,
+      "numerator": 55,
+      "denominator": 56,
+      "low": 0.942308,
       "high": 1.0
     }
   },
@@ -123,9 +123,9 @@
     "mrv-04": true,
     "mrv-05": true,
     "mrv-06": true,
-    "mrv-07": true,
+    "mrv-07": false,
     "mrv-08": true,
-    "mrv-09": false,
+    "mrv-09": true,
     "mrv-10": true,
     "mrv-11": false,
     "mrv-12": false,
@@ -136,21 +136,22 @@
     "questions": 14,
     "model_asked": 12,
     "provider_errors": 0,
-    "sentences_proposed": 56,
-    "sentences_dropped": 1,
-    "refusals": 2,
+    "sentences_proposed": 47,
+    "sentences_dropped": 9,
+    "sentences_not_supported_by_their_quotes": 9,
+    "refusals": 3,
     "refused_by_model": 0,
     "refused_out_of_scope_before_the_model": 2,
-    "refused_nothing_verified": 0,
+    "refused_nothing_verified": 1,
     "unreadable_replies": 0,
     "prompt_tokens_per_question": 2166.5,
-    "completion_tokens_per_question": 566.6,
-    "seconds_per_question_median": 4.54,
-    "seconds_per_question_mean": 6.89,
-    "seconds_per_question_max": 33.48,
+    "completion_tokens_per_question": 560.7,
+    "seconds_per_question_median": 6.01,
+    "seconds_per_question_mean": 5.19,
+    "seconds_per_question_max": 10.67,
     "retries": 0,
     "rejections": {
-      "quote_too_short": 2
+      "quote_too_short": 1
     }
   }
 }

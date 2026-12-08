@@ -204,7 +204,8 @@ def generated_report(
     lines.append(
         f"{passed}/{len(results)} items passed. The same judge as extractive mode: an answerable"
         " item passes if every grade-2 unit was cited by a quote that verifies, an unanswerable one"
-        " if it was refused. The model's sentences around the quotes are not judged."
+        " if it was refused. The model's sentences are checked only for being held by their own"
+        " quotes, not for being right."
     )
     if made.errors:
         names = ", ".join(c.id for c in made.errors)
