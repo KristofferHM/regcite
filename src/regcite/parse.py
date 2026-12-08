@@ -24,11 +24,12 @@ after a line that ends in a colon, inside a paragraph: there a paragraph 1 could
 the old rule raised. An item is ``article 31(6)(1)``; the list goes on while the numbers follow on
 in lower case, and the next paragraph ("7. Any actor ...") closes it.
 
-Quotations (E12, the amending Articles 55 to 59 of CLP): a line that opens with "‘" after a
-line ending in a colon starts quoted text, which runs to a line ending in "’" (and ";", "." or
-"," and "and" or "or"). Quoted text belongs to the unit that introduces it, and its labels are not
-the act's. A quotation still open at the article's end is accepted only if it hid no label;
-otherwise the article raises, so a lost closing mark cannot swallow points silently.
+Quotations (E12, the amending Articles 55 to 59 of CLP): a line that opens with U+2018, the left
+single quotation mark, after a line ending in a colon starts quoted text, which runs to a line
+ending in U+2019 (and ";", "." or "," and "and" or "or"). Quoted text belongs to the unit that
+introduces it, and its labels are not the act's. A quotation still open at the article's end is
+accepted only if it hid no label; otherwise the article raises, so a lost closing mark cannot
+swallow points silently.
 
 Neither rule fires in the three maritime acts; their chunks are byte-for-byte what they were.
 
