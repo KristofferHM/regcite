@@ -11,8 +11,10 @@ answers. Every value is escaped by Jinja; nothing here is marked safe. -#}
 <body>
 <main>
 <h1>RegCite</h1>
-<p>Quotes from the EU ETS Directive, the MRV Regulation and FuelEU Maritime, each checked verbatim
+{% if service is not none %}<p>Quotes from {{ service.profile.description }}, each checked verbatim
 against the pinned text, or a refusal. Not legal advice.</p>
+{% else %}<p>Quotes from the pinned acts, each checked verbatim against the pinned text, or a refusal.
+Not legal advice.</p>{% endif %}
 
 {% if service is none %}
 <p class="error" role="alert">The corpus and its index are not loaded, so nothing can be answered.
@@ -94,6 +96,7 @@ last {{ ring_size }} held in memory.</p>
   ("The agent (scripted scenarios)",
    "With the scripted provider the replies are written by hand: this measures the checks around a model, not a model."),
 ] %}
+{% if not service.figures %}<p>None: {{ service.profile.unmeasured() }}.</p>{% endif %}
 {% for figures in service.figures %}
 {% set title, note = titles[loop.index0] %}
 <section class="figures">

@@ -52,6 +52,7 @@ from regcite.dense import passage_text
 from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.model import MODEL_ID, ModelError
 from regcite.parse import Chunk, in_unit, is_deleted_marker
+from regcite.profiles import DEFAULT, MARITIME_NAMES, PROFILES, Naming, Profile
 from regcite.rerank import FETCH, RERANKER_ID, Reranker, Reranking, rerank
 from regcite.search import Hit, LexicalIndex, defined_terms, tokenise
 from regcite.verify import Citation, ParsedAct, Rejected, by_celex, verify
@@ -112,18 +113,9 @@ _LISTED = re.compile(
     r"(\barticles?\s+[0-9]+[a-z]?(?:\s*\([0-9a-z-]+\))*)\s*(?:,\s*(?:and|or)?|and|or)\s*(?=[0-9])",
     re.IGNORECASE,
 )
-# How a question names an act. "Directive" alone means the one Directive in the corpus.
-_ACT_NAMES = {
-    "32003L0087": re.compile(
-        r"\b(?:eu\s+)?ets(?:\s+directive)?\b|\bemissions?\s+trading\s+directive\b|\bdirective\b",
-        re.IGNORECASE,
-    ),
-    "32015R0757": re.compile(r"\bmrv(?:\s+maritime)?(?:\s+regulation)?\b", re.IGNORECASE),
-    "32023R1805": re.compile(r"\bfueleu(?:\s+maritime)?(?:\s+regulation)?\b", re.IGNORECASE),
-}
-# "the Waste Directive": a word in front that is neither grammar nor one of the names above.
+# How a question names an act is the profile's (regcite.profiles).
+# "the Waste Directive": a word in front that is neither grammar nor one of the profile's names.
 _NAMED_ACT = re.compile(r"\b([a-z]+)\s+(?:directive|regulation)\b", re.IGNORECASE)
-_PLAIN_BEFORE_ACT = frozenset("ets eu fueleu maritime mrv trading".split())
 # Well-known instruments that the acts mention but the manifest does not hold.
 _OUTSIDE = re.compile(
     r"\b(?:marpol|solas|unclos|paris agreement|kyoto protocol|csrd|cbam|gdpr|corsia)\b",
@@ -386,11 +378,13 @@ def _refuse(question: str, reason: RefusalReason, explanation: str, search: Sear
     )
 
 
-def load_acts(root: Path) -> list[ParsedAct]:
-    """Read every act of the manifest, or none: a missing or altered act is an error. Offline."""
+def load_acts(root: Path, chosen: Profile | None = None) -> list[ParsedAct]:
+    """Read every act of the profile's manifest, or none: a missing or altered act is an error.
+    Offline. Only the profile's own files are read."""
+    chosen = chosen or PROFILES[DEFAULT]
     texts, problems = [], []
-    for act in load_manifest(root / "corpus" / "manifest.yaml"):
-        path = raw_path(root / "data" / "raw", act)
+    for act in load_manifest(root / chosen.manifest):
+        path = raw_path(root / chosen.raw, act)
         if not path.is_file():
             problems.append(f"{act.celex}: missing {path}")
             continue
@@ -414,7 +408,9 @@ class Answerer:
         acts: Iterable[ParsedAct],
         load: Callable[[list[Chunk]], HybridIndex] | None = None,
         reranker: Callable[[], Reranker] | None = None,
+        naming: Naming = MARITIME_NAMES,
     ) -> None:
+        self._naming = naming
         self._load = load
         self._hybrid: HybridIndex | None = None
         self._retrieval_reason = "Lexical search only: hybrid search was not asked for."
@@ -546,8 +542,8 @@ class Answerer:
     def _without_acts(self, question: str, scope: Iterable[str]) -> str:
         text = _ACT_NUMBER.sub(" ", question)
         for celex in scope:
-            if celex in _ACT_NAMES:
-                text = _ACT_NAMES[celex].sub(" ", text)
+            if celex in self._naming.acts:
+                text = self._naming.acts[celex].sub(" ", text)
         return text
 
     def _scope(self, question: str) -> tuple[list[str], str | None]:
@@ -561,9 +557,9 @@ class Answerer:
             named.add(celex)
         spoken = _ACT_NUMBER.sub(" ", question)
         for match in _NAMED_ACT.finditer(spoken):
-            if match[1].lower() not in _NO_TOPIC | _PLAIN_BEFORE_ACT:
+            if match[1].lower() not in _NO_TOPIC | self._naming.plain:
                 return list(self._acts), f"The question names another act ({match[0]})."
-        for celex, names in _ACT_NAMES.items():
+        for celex, names in self._naming.acts.items():
             # "Directive (EU) 2023/959" was settled by its number.
             if found := names.search(spoken):
                 if celex not in self._acts:
@@ -809,8 +805,8 @@ class Answerer:
         if not any(h.match == "definition" for h in self._search(whole, scope)):
             # "FuelEU document of compliance" is a term; elsewhere the name only says which act.
             for celex in scope:
-                if celex in _ACT_NAMES:
-                    rest = _ACT_NAMES[celex].sub(" ", rest)
+                if celex in self._naming.acts:
+                    rest = self._naming.acts[celex].sub(" ", rest)
         terms = _content_terms(rest)
         if not references:
             # "FuelEU document of compliance" is a term, act name and all.
@@ -921,9 +917,31 @@ class Answerer:
         return f"{problem} Searched: {', '.join(self._names(scope))}, articles only."
 
 
-def ask(question: str, root: Path, reranker: Callable[[], Reranker] | None = None) -> Answer:
-    """Load the corpus under ``root`` and answer one question."""
-    return Answerer(load_acts(root), load_hybrid, reranker).ask(question)
+def ask(
+    question: str,
+    root: Path,
+    reranker: Callable[[], Reranker] | None = None,
+    chosen: Profile | None = None,
+) -> Answer:
+    """Load the profile's corpus under ``root`` and answer one question."""
+    chosen = chosen or PROFILES[DEFAULT]
+    return answerer_for(chosen, load_acts(root, chosen), reranker).ask(question)
+
+
+def answerer_for(
+    chosen: Profile,
+    acts: Iterable[ParsedAct],
+    reranker: Callable[[], Reranker] | None = None,
+) -> "Answerer":
+    """An answerer for the profile: its acts, its own vectors, and how its acts are named."""
+    return Answerer(acts, hybrid_loader(chosen), reranker, chosen.naming)
+
+
+def hybrid_loader(chosen: Profile) -> Callable[[list[Chunk]], HybridIndex]:
+    def load(chunks: list[Chunk]) -> HybridIndex:
+        return load_hybrid(chunks, profile=chosen)
+
+    return load
 
 
 def render(answer: Answer) -> str:

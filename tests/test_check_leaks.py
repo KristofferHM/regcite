@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from regcite.profiles import PROFILES
+
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_leaks.py"
 
 FAKES = {
@@ -77,6 +79,19 @@ def test_forbidden_path_fires_even_when_force_added(repo: Path, path: str, reaso
     result = run(repo)
     assert result.returncode == 1
     assert f"{path}: {reason}" in result.stdout
+
+
+@pytest.mark.parametrize("name", list(PROFILES))
+def test_a_staged_text_of_every_profile_fires(repo: Path, name: str) -> None:
+    """Each profile keeps its pinned text under data/, so the one rule covers both."""
+    path = (PROFILES[name].raw / "32006R1907.txt").as_posix()
+    file = repo / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("x", encoding="utf-8")
+    git(repo, "add", "-f", path)
+    result = run(repo)
+    assert result.returncode == 1
+    assert f"{path}: file under data/" in result.stdout
 
 
 def test_ignored_local_files_are_allowed(repo: Path) -> None:

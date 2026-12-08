@@ -42,6 +42,17 @@ ONLINE
 
 Python, typed throughout. The API and the evaluation import the same verifier.
 
+## Corpus profiles
+
+A profile (`src/regcite/profiles.py`) is a manifest, the folder of the text it pins, the folder of its vectors, and how a question names its acts. Nothing else knows a subject: the parser, the index, the verifier and the refusal read whatever the profile's manifest pins.
+
+| Profile | Manifest | Text | Vectors | Golden set |
+|---|---|---|---|---|
+| `maritime` (default) | `corpus/manifest.yaml` | `data/raw` | `<cache>/maritime/vectors` | `corpus/golden-set.yaml`, baselines |
+| `reach` | `corpus/reach.yaml` | `data/reach/raw` | `<cache>/reach/vectors` | none: `corpus/reach-set.template.yaml` |
+
+The embedding and reranking models are shared under `<cache>/models`; they are not corpus data. Act names ("the MRV Regulation", "REACH") are per profile, so a chemicals name can never change how a maritime question is scoped. The service loads one profile per process; `GET /healthz` names it.
+
 ## Citation contract
 
 `{celex, version, article_or_annex, path, quote, start, end}`

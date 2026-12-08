@@ -1,0 +1,37 @@
+# Pinned corpus of the "reach" profile: the EU chemicals Regulations. The same rules as
+# manifest.yaml (the "maritime" profile): changing a digest is a reviewed edit, never something
+# a script does, and sha256 covers the normalised text (UTF-8, LF) exactly as written to
+# data/reach/raw/<celex>.txt.
+#
+# Source: © European Union, EUR-Lex / Publications Office. Texts are normalised, so they
+# are changed from the source; only the Official Journal is authentic.
+#
+# Endpoint: the Publications Office (Cellar) English XHTML manifestation, found as for
+# manifest.yaml: https://publications.europa.eu/resource/celex/<version> requested with
+# "Accept: application/xhtml+xml" and "Accept-Language: eng", following the redirect, on
+# 2026-12-04. The consolidated versions were listed by the Cellar SPARQL endpoint
+# (cdm:act_consolidated_consolidates_resource_legal) on the same day.
+#
+# Only articles are indexed. What follows the articles (signatures and annexes) is most of both
+# acts, 80 % of REACH's normalised text and 92 % of CLP's, and is not parsed, as for the
+# maritime acts (RC-03).
+normaliser: 1
+acts:
+  - celex: 32006R1907
+    name: REACH Regulation (EC) No 1907/2006
+    # The latest consolidation listed on 2026-12-04.
+    version: 02006R1907-20260622
+    source_url: https://publications.europa.eu/resource/cellar/11f48a79-a0a6-11f1-b25c-01aa75ed71a1.0005.02/DOC_2
+    sha256: "49fb4e9675a80b02d61b64d432c72072f6a687f932a17e7b806f1a484d5290fc"
+    fetched_on: "2026-12-04"
+    unconfirmed: whether a correction to this consolidation exists
+
+  - celex: 32008R1272
+    name: CLP Regulation (EC) No 1272/2008
+    # Consolidation 02008R1272-20270101 is also listed, but it is dated after 2026-12-04, so the
+    # latest one that applies on the day of the fetch is pinned.
+    version: 02008R1272-20260701
+    source_url: https://publications.europa.eu/resource/cellar/e5781283-7bbe-11f1-bf5e-01aa75ed71a1.0006.03/DOC_1
+    sha256: "041e0c5082c2cd7b7554d1b209e79822f34bcbedf83f13af6c70161f841d19bd"
+    fetched_on: "2026-12-04"
+    unconfirmed: whether a correction to this consolidation exists; how the 2027-01-01 consolidation differs

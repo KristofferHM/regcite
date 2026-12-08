@@ -15,11 +15,10 @@ from regcite.answer import Answer, Answerer, Claim, load_acts
 from regcite.corpus import load_manifest
 from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.parse import Chunk
+from regcite.profiles import DEFAULT, PROFILES, Profile
 from regcite.verify import ParsedAct
 
 MAX_QUESTION = 500  # characters
-EVAL_BASELINE = "eval-baseline.json"
-AGENT_BASELINE = "agent-eval-baseline.json"
 
 
 class IndexProblem(Exception):
@@ -50,6 +49,7 @@ class Service:
     index: HybridIndex | None = None  # the hybrid index the answerer searches
     index_load_ms: float | None = None  # how long it took to open, at start
     corpus: Mapping[str, str] = field(default_factory=dict)  # CELEX -> sha256 of its text
+    profile: Profile = PROFILES[DEFAULT]
 
     def __post_init__(self) -> None:
         self.chunks = {c.chunk_id: c for act in self.acts.values() for c in act.chunks}
@@ -132,14 +132,24 @@ def agent_figures(path: Path, corpus: Mapping[str, str]) -> Figures:
         return Figures(source, problem=f"{source} cannot be read: {error!r}")
 
 
-def open_service(root: Path, load: Callable[[list[Chunk]], HybridIndex] = load_hybrid) -> Service:
-    """Load the corpus and build the index now, or raise; nothing is left for the first visitor.
-
-    Unlike ``ask``, which falls back to lexical search, the page does not start without the model.
+def open_service(
+    root: Path,
+    load: Callable[[list[Chunk]], HybridIndex] | None = None,
+    chosen: Profile | None = None,
+) -> Service:
+    """Load the profile's corpus and build its index now, or raise; nothing is left for the first
+    visitor. Unlike ``ask``, which falls back to lexical search, the page does not start without
+    the model.
     """
-    manifest = root / "corpus" / "manifest.yaml"
+    chosen = chosen or PROFILES[DEFAULT]
+    if load is None:
+
+        def load(chunks: list[Chunk]) -> HybridIndex:
+            return load_hybrid(chunks, profile=chosen)
+
+    manifest = root / chosen.manifest
     pinned = load_manifest(manifest)
-    acts = {act.celex: act for act in load_acts(root)}
+    acts = {act.celex: act for act in load_acts(root, chosen)}
     entries = yaml.safe_load(manifest.read_text(encoding="utf-8"))["acts"]
     names = {str(e["celex"]): str(e.get("name") or e["celex"]) for e in entries}
     chunks = [c for act in acts.values() for c in act.chunks]
@@ -152,18 +162,21 @@ def open_service(root: Path, load: Callable[[list[Chunk]], HybridIndex] = load_h
     except (ImportError, OSError, ValueError) as error:
         raise IndexProblem(str(error)) from error
     corpus = {act.celex: act.sha256 for act in pinned}
-    folder = root / "corpus"
+    # A profile without baselines shows no numbers, and says so.
+    figures = []
+    if chosen.eval_baseline:
+        figures.append(eval_figures(root / chosen.eval_baseline, corpus))
+    if chosen.agent_baseline:
+        figures.append(agent_figures(root / chosen.agent_baseline, corpus))
     return Service(
-        Answerer(acts.values(), lambda _: hybrid),
+        Answerer(acts.values(), lambda _: hybrid, naming=chosen.naming),
         acts,
         names,
-        (
-            eval_figures(folder / EVAL_BASELINE, corpus),
-            agent_figures(folder / AGENT_BASELINE, corpus),
-        ),
+        tuple(figures),
         index=hybrid,
         index_load_ms=load_ms,
         corpus=corpus,
+        profile=chosen,
     )
 
 

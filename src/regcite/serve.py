@@ -1,7 +1,7 @@
 """The web server: an HTTP API and a page that is only a client of it, in one process.
 
     POST /ask              {"question": "...", "mode": "extractive" | "agent"} -> answer and trace
-    GET  /healthz          the loaded index, the acts, the passage count, the digests; 503 without
+    GET  /healthz          the profile, its index, acts, passage count and digests; 503 without
     GET  /                 the page, rendered here: a form and the answer, no JavaScript
     GET  /trace/{id}       the trace of a recent request, from a bounded ring in memory
 
@@ -187,6 +187,7 @@ class Server:
             counts[chunk.celex] = counts.get(chunk.celex, 0) + 1
         return 200, {
             "status": "ok",
+            "profile": service.profile.name,
             "acts": sorted(service.acts),
             "passages": len(service.chunks),
             "corpus": {

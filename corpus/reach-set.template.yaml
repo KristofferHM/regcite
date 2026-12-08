@@ -1,0 +1,58 @@
+# Golden set of the "reach" profile — TEMPLATE, NOT A GOLDEN SET.
+#
+# Until the owner writes corpus/reach-set.yaml from this, the reach profile has no quality numbers
+# at all: `regcite eval --corpus reach` refuses to run, and nothing measured on the maritime set says
+# anything about REACH or CLP.
+#
+# The same shape and the same rules as corpus/golden-set.template.yaml: one entry per question, with
+#   id           stable, short, eg. reach-01 or clp-01
+#   question     what a person would actually type
+#   answerable   true | false
+#   cites        a list of {act: <CELEX>, path: <parser path>, grade: 2|1}; [] for an item to refuse.
+#                Acts: 32006R1907 (REACH), 32008R1272 (CLP). Path syntax as the parser emits it:
+#                "article 31(6)", "article 31(6)(3)" for a numbered heading of a list in a paragraph.
+#   expected     one or two sentences in the owner's words; for an item to refuse, why it is outside
+#   notes        anything a reader needs, eg. "the value lives in an annex (RC-03, not built)"
+#
+# The assistant may propose candidate questions. It may not write expected citations, answerability
+# labels or expected answers: those are the owner's, or the set measures agreement, not correctness.
+# So every candidate below is unapproved, and its answerable, cites and expected are empty on purpose.
+# The questions are not the ones the smoke tests ask (tests/test_profiles.py).
+
+version: 1
+approved: false
+
+items:
+  - id: reach-c1
+    status: candidate, not approved
+    question: Do I need to register a substance I import at 500 kg a year?
+    answerable: null
+    cites: null
+    expected: null
+    notes: null
+
+  - id: reach-c2
+    status: candidate, not approved
+    question: When must a supplier update a safety data sheet?
+    answerable: null
+    cites: null
+    expected: null
+    notes: null
+
+  - id: clp-c1
+    status: candidate, not approved
+    question: Who has to notify a classification to the classification and labelling inventory?
+    answerable: null
+    cites: null
+    expected: null
+    notes: null
+
+  - id: clp-c2
+    status: candidate, not approved
+    question: Which pictogram goes on the label of a flammable liquid?
+    answerable: null
+    cites: null
+    expected: null
+    notes: >-
+      Proposed as a possible boundary item: pictograms are set out in the annexes, which are not
+      indexed. Whether it is answerable from the articles is the owner's call.

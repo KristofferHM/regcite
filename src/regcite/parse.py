@@ -18,8 +18,23 @@ has no path and is not found.
 Numeric points such as "(1)" share the shape of paragraphs: "Article 3, point (1)" is
 ``article 3(1)``.
 
+Numbered items inside a paragraph (E12, REACH Article 31(6): "1. identification of the
+substance ...") share the shape of paragraphs too. Such a list opens only with "1." in lower case
+after a line that ends in a colon, inside a paragraph: there a paragraph 1 could not stand again, so
+the old rule raised. An item is ``article 31(6)(1)``; the list goes on while the numbers follow on
+in lower case, and the next paragraph ("7. Any actor ...") closes it.
+
+Quotations (E12, the amending Articles 55 to 59 of CLP): a line that opens with "‘" after a
+line ending in a colon starts quoted text, which runs to a line ending in "’" (and ";", "." or
+"," and "and" or "or"). Quoted text belongs to the unit that introduces it, and its labels are not
+the act's. A quotation still open at the article's end is accepted only if it hid no label;
+otherwise the article raises, so a lost closing mark cannot swallow points silently.
+
+Neither rule fires in the three maritime acts; their chunks are byte-for-byte what they were.
+
 Not handled: annexes and tables (RC-03), unlabelled subparagraphs as units of their own, dash
-lists, lists inside numeric points (refused), and references between articles (RC-11).
+lists, lists inside numeric points (refused), lists inside numbered items (refused), and
+references between articles (RC-11).
 """
 
 import re
@@ -32,6 +47,12 @@ _ARTICLE = re.compile(r"^Article ([0-9]+[a-z]*)$", re.MULTILINE)
 _PARAGRAPH = re.compile(r"([0-9]+(?:-?[a-z]+)?)\. ")
 _POINT = re.compile(r"\(([a-z]+|[0-9]+)\) ")
 _DELETED = re.compile("\u2014{2,}")
+# A numbered item of a list inside a paragraph: "1. identification of the substance". It opens
+# in lower case, which no paragraph of these acts does.
+_ITEM = re.compile(r"([0-9]+)\. (?=[a-z])")
+# A quotation, as amending articles hold: it opens after a colon, and ends at a closing mark.
+_OPENS_QUOTE = "\u2018"
+_CLOSES_QUOTE = re.compile("\u2019[;.,]?(?: (?:and|or))?$")
 _FIRST = frozenset({"a", "i", "1"})  # how a list can start
 # What can follow an article without belonging to it.
 _AFTER_ARTICLE = re.compile(
@@ -92,6 +113,42 @@ class _Labeller:
         self._list = 1
         self._text_since_label = False
         self._seen: set[str] = set()
+        self._items = 0  # the last numbered item of a list inside the paragraph
+        self._quoting = False
+        self._quoted_label = ""  # the first line in an open quotation that looks like a label
+
+    def finish(self) -> None:
+        """At the article's end. A quotation may stay open only if it hid no label."""
+        if self._quoting and self._quoted_label:
+            raise ValueError(
+                f"{self._path()}: a quotation that never closes holds {self._quoted_label!r}"
+            )
+
+    def _quoted(self, line: str) -> bool:
+        """Quoted text belongs to the unit that introduces it; its labels are not ours."""
+        if self._quoting:
+            if not self._quoted_label and (_PARAGRAPH.match(line) or _POINT.match(line)):
+                self._quoted_label = line[:40]
+        elif line.startswith(_OPENS_QUOTE) and self._opens_list:
+            self._quoting = True
+        else:
+            return False
+        if _CLOSES_QUOTE.search(line):
+            self._quoting, self._quoted_label = False, ""
+        self._opens_list = False
+        self._text_since_label = True
+        return True
+
+    def _item(self, line: str) -> str:
+        """The number of a list item inside a paragraph, or "" if the line is not one."""
+        item = _ITEM.match(line)
+        if not item or not self._paragraph:
+            return ""
+        number = int(item[1])
+        if self._items:
+            return item[1] if number == self._items + 1 else ""
+        # A list opens at 1, after a colon, where a paragraph 1 could not stand again.
+        return item[1] if number == 1 and self._opens_list and not self._point else ""
 
     def _path(self) -> str:
         point = f"({self._point})" if self._point else ""
@@ -104,19 +161,28 @@ class _Labeller:
         if _DELETED.fullmatch(line):
             # Stands where a unit was repealed: it neither ends the list nor opens another.
             return self._base + (f"({self._paragraph})" if self._paragraph else "")
-        paragraph, point = _PARAGRAPH.match(line), _POINT.match(line)
-        if paragraph:
+        if self._quoted(line):
+            return self._path()
+        item = self._item(line)
+        paragraph = None if item else _PARAGRAPH.match(line)
+        point = None if item else _POINT.match(line)
+        if item:
+            self._items = int(item)
+            self._point, self._sub, self._list = item, "", 1
+        elif paragraph:
             self._paragraph, self._point, self._sub, self._list = paragraph[1], "", "", 1
+            self._items = 0
         elif point:
             self._enter_point(point[1])
             if self._path() in self._seen and self._text_since_label and point[1] in _FIRST:
                 self._list += 1
         else:
             self._point, self._sub = "", ""
+        labelled = bool(item or paragraph or point)
         self._opens_list = line.endswith(":")
-        self._text_since_label = not (paragraph or point)
+        self._text_since_label = not labelled
         path = self._path()
-        if paragraph or point:
+        if labelled:
             if path in self._seen:
                 raise ValueError(f"{path}: label occurs twice")
             self._seen.add(path)
@@ -159,6 +225,7 @@ def _article_chunks(
         else:
             spans.append((path, position, stop))
         position = stop
+    labeller.finish()
     return [Chunk(celex, version, article, p, title, a, b, text[a:b]) for p, a, b in spans]
 
 

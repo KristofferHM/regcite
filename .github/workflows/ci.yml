@@ -110,6 +110,16 @@ jobs:
       - if: steps.corpus.outputs.cache-hit != 'true'
         run: uv run python scripts/fetch_corpus.py
       - run: uv run python scripts/fetch_corpus.py --check
+      # The second profile (E12), in its own folder and cache entry; the maritime steps above are
+      # exactly what they were.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: reach
+        with:
+          path: data/reach/raw
+          key: corpus-reach-${{ hashFiles('corpus/reach.yaml', 'src/regcite/normalise.py') }}
+      - if: steps.reach.outputs.cache-hit != 'true'
+        run: uv run python scripts/fetch_corpus.py --corpus reach
+      - run: uv run python scripts/fetch_corpus.py --corpus reach --check
       # The model id, its revision and the library version; tests check these against the code.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

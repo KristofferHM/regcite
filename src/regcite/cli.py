@@ -14,13 +14,15 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from regcite.answer import Answer, Answerer, ask, load_acts, render
+from regcite.answer import Answer, Answerer, ask, hybrid_loader, load_acts, render
 from regcite.corpus import CorpusError
 from regcite.evaluate import Comparison, Variant, baseline_of, evaluate, gate, report
 from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
 from regcite.model import ModelError, cache_dir
 from regcite.modes import DEFAULT_MODE, MODES
 from regcite.parse import Chunk
+from regcite.profiles import DEFAULT as DEFAULT_PROFILE
+from regcite.profiles import PROFILES, Profile, ProfileError, profile
 from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
 from regcite.verify import ParsedAct
 
@@ -71,12 +73,35 @@ def on_off(text: str) -> bool:
     return text == "on"
 
 
+def corpus_profile(text: str) -> Profile:
+    try:
+        return profile(text)
+    except ProfileError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+
+
+def add_corpus(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--corpus",
+        type=corpus_profile,
+        default=DEFAULT_PROFILE,
+        metavar="|".join(PROFILES),
+        help=f"the corpus profile; default {DEFAULT_PROFILE}",
+    )
+
+
 def open_reranker() -> Reranker:
     return load_reranker(cache_dir())
 
 
-def run_variant(golden: Path, acts: dict[str, ParsedAct], load: Load, reranked: bool) -> Variant:
-    answerer = Answerer(acts.values(), load, open_reranker if reranked else None)
+def run_variant(
+    golden: Path,
+    acts: dict[str, ParsedAct],
+    load: Load,
+    reranked: bool,
+    chosen: Profile = PROFILES[DEFAULT_PROFILE],
+) -> Variant:
+    answerer = Answerer(acts.values(), load, open_reranker if reranked else None, chosen.naming)
     timed = Timed(answerer)
     run = evaluate(golden, acts, timed)
     problem = answerer.rerank_problem if reranked else ""
@@ -92,33 +117,36 @@ def run_variant(golden: Path, acts: dict[str, ParsedAct], load: Load, reranked: 
 
 def run_evaluation(args: argparse.Namespace) -> int:
     started = time.perf_counter()
-    acts = {act.celex: act for act in load_acts(args.root)}
-    golden = args.golden or args.root / "corpus" / "golden-set.yaml"
+    chosen: Profile = args.corpus
+    if not (chosen.golden and chosen.eval_baseline):  # main refuses such a profile first
+        raise ProfileError(chosen.unmeasured())
+    acts = {act.celex: act for act in load_acts(args.root, chosen)}
+    golden = args.golden or args.root / chosen.golden
     # One hybrid index for both variants, opened before either is timed.
     opened: list[HybridIndex] = []
 
     def load(chunks: list[Chunk]) -> HybridIndex:
         if not opened:
-            opened.append(load_hybrid(chunks))
+            opened.append(load_hybrid(chunks, profile=chosen))
         return opened[0]
 
     with contextlib.suppress(ModelError, ImportError, OSError, ValueError):
         load([c for act in acts.values() for c in act.chunks])
-    chosen = run_variant(golden, acts, load, args.rerank)
-    if chosen.problem:
-        print(f"ERROR reranker unusable: {chosen.problem}", file=sys.stderr)
+    gated = run_variant(golden, acts, load, args.rerank, chosen)
+    if gated.problem:
+        print(f"ERROR reranker unusable: {gated.problem}", file=sys.stderr)
         print(f"Run: {FETCH}", file=sys.stderr)
         return 1
-    other = run_variant(golden, acts, load, not args.rerank)
-    run = chosen.run
-    text = report(run, Comparison(chosen, other))
+    other = run_variant(golden, acts, load, not args.rerank, chosen)
+    run = gated.run
+    text = report(run, Comparison(gated, other))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "result.json").write_bytes(run.to_json().encode("utf-8"))
     (args.out / "report.md").write_bytes(text.encode("utf-8"))
     sys.stdout.write(text)
     print(f"\nWrote {args.out / 'result.json'} and report.md.", end=" ")
     print(f"Wall clock: {time.perf_counter() - started:.1f} s.")
-    path = args.baseline or args.root / "corpus" / "eval-baseline.json"
+    path = args.baseline or args.root / chosen.eval_baseline
     if args.write_baseline:
         unverified = [r.id for r in run.items if r.verified != r.displayed]
         if unverified or run.inputs["retrieval"] != "hybrid":
@@ -157,8 +185,9 @@ def run_agent_command(args: argparse.Namespace) -> int:
     from regcite.supervisor import PLANNING, run_supervisor
 
     try:
-        acts = load_acts(args.root)
-        library, answerer = Library(acts, load_hybrid), Answerer(acts)
+        acts = load_acts(args.root, args.corpus)
+        library = Library(acts, hybrid_loader(args.corpus))
+        answerer = Answerer(acts, naming=args.corpus.naming)
         if args.mode == "supervisor":
             scripted = args.provider == "scripted" and args.script is not None
             chosen = (
@@ -207,13 +236,16 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
     from regcite.providers import ProviderError, provider
 
     started = time.perf_counter()
-    acts = {act.celex: act for act in load_acts(args.root)}
-    scenarios = load_scenarios(args.scenarios or args.root / "corpus" / "agent-scenarios")
+    corpus: Profile = args.corpus
+    if not (corpus.scenarios and corpus.agent_baseline):  # main refuses such a profile first
+        raise ProfileError(corpus.unmeasured(agent=True))
+    acts = {act.celex: act for act in load_acts(args.root, corpus)}
+    scenarios = load_scenarios(args.scenarios or args.root / corpus.scenarios)
     scripted = args.provider == "scripted"
     try:
         # Temperature is pinned; it lowers the drift of a real model and does not end it.
         chosen = None if scripted else provider(args.provider, temperature=0.0)
-        library = Library(acts.values(), load_hybrid)
+        library = Library(acts.values(), hybrid_loader(corpus))
         # Open the index before either mode is timed, so that neither pays for it alone.
         library.search("emissions", None, 1)
         # Both modes, on the same scenarios; the gate and the baseline are of the chosen one.
@@ -240,7 +272,7 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
         print(f"GATE FAILED took {seconds:.1f} s; cap {args.max_seconds:g} s", file=sys.stderr)
         return 3
     document = args.docs or args.root / "docs" / "AGENT-EVAL.md"
-    path = args.baseline or args.root / "corpus" / "agent-eval-baseline.json"
+    path = args.baseline or args.root / corpus.agent_baseline
     if args.write_baseline is not None and (unsafe(sweep) or sweep.inputs["retrieval"] != "hybrid"):
         print("ERROR no baseline from unverified claims or without the model", file=sys.stderr)
         return 3
@@ -275,6 +307,7 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
 
 def add_agent_eval(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(parser)
     parser.add_argument("--scenarios", type=Path, help="default: corpus/agent-scenarios")
     parser.add_argument("--baseline", type=Path, help="default: corpus/agent-eval-baseline.json")
     parser.add_argument("--docs", type=Path, help="default: docs/AGENT-EVAL.md")
@@ -335,14 +368,17 @@ def run_server(args: argparse.Namespace) -> int:
         agent = None
     print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
     try:
-        service = open_service(args.root)
+        service = open_service(args.root, chosen=args.corpus)
     except IndexProblem as error:
         print(f"ERROR index unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)
         return 1
     traces = Traces(stream=sys.stdout, path=args.trace_file)
     options = serve.Options(log_questions=args.log_questions, agent=agent, traces=traces)
-    print(f"Index loaded: {len(service.chunks)} passages. Page: http://{args.host}:{args.port}")
+    print(
+        f"Index loaded: profile {service.profile.name}, {len(service.chunks)} passages."
+        f" Page: http://{args.host}:{args.port}"
+    )
     print("API: POST /ask, GET /healthz, GET /trace/{id}. One JSON trace per request below.")
     if args.log_questions:
         print("WARNING --log-questions: the text of every question is written to the log.")
@@ -358,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:
     asking.add_argument("question")
     asking.add_argument("--json", action="store_true", help="print the full response as JSON")
     asking.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(asking)
     asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
     agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
     agent.add_argument("question")
@@ -365,13 +402,16 @@ def main(argv: list[str] | None = None) -> int:
     agent.add_argument("--script", type=Path, help="replies of the scripted provider, as JSON")
     agent.add_argument("--json", action="store_true", help="print the full response as JSON")
     agent.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(agent)
     agent.add_argument("--mode", choices=MODES, default=DEFAULT_MODE, help="one loop or the graph")
     searching = commands.add_parser("search", help="list passages by hybrid search, offline")
     searching.add_argument("query")
     searching.add_argument("--limit", type=int, choices=range(1, 101), default=10, metavar="1-100")
     searching.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(searching)
     evaluating = commands.add_parser("eval", help="run the golden set, report, gate; offline")
     evaluating.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(evaluating)
     evaluating.add_argument("--golden", type=Path, help="default: corpus/golden-set.yaml")
     evaluating.add_argument("--baseline", type=Path, help="default: corpus/eval-baseline.json")
     evaluating.add_argument("--out", type=Path, default=ROOT / "out" / "eval")
@@ -389,6 +429,7 @@ def main(argv: list[str] | None = None) -> int:
         "--port", type=port_number, default=os.environ.get("PORT") or "8501", help="or $PORT"
     )
     serving.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(serving)
     serving.add_argument(
         "--log-questions",
         action="store_true",
@@ -404,12 +445,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "agent-eval" and (refused := check_agent_eval(args)):
         agent_eval.error(refused)
+    # A profile without a golden set has no numbers; none are made up for it.
+    if args.command == "eval" and (refused := args.corpus.unmeasured()):
+        evaluating.error(refused)
+    if args.command == "agent-eval" and (refused := args.corpus.unmeasured(agent=True)):
+        agent_eval.error(refused)
     if isinstance(sys.stdout, io.TextIOWrapper):  # the same bytes on every platform
         sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     try:
         if args.command == "search":
-            chunks = [chunk for act in load_acts(args.root) for chunk in act.chunks]
-            hits = load_hybrid(chunks).search(args.query, args.limit)
+            chunks = [chunk for act in load_acts(args.root, args.corpus) for chunk in act.chunks]
+            hits = load_hybrid(chunks, profile=args.corpus).search(args.query, args.limit)
             sys.stdout.write(search_lines(hits))
             return 0
         if args.command == "eval":
@@ -420,14 +466,18 @@ def main(argv: list[str] | None = None) -> int:
             return run_agent_command(args)
         if args.command == "serve":
             return run_server(args)
-        answer = ask(args.question, args.root, open_reranker if args.rerank else None)
+        reranker = open_reranker if args.rerank else None
+        answer = ask(args.question, args.root, reranker, args.corpus)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)
         return 1
     except (OSError, ValueError, CorpusError) as error:
         print(f"ERROR corpus unusable: {error}", file=sys.stderr)
-        print("Run: uv run python scripts/fetch_corpus.py", file=sys.stderr)
+        fetch = "uv run python scripts/fetch_corpus.py"
+        if args.corpus.name != DEFAULT_PROFILE:
+            fetch += f" --corpus {args.corpus.name}"
+        print(f"Run: {fetch}", file=sys.stderr)
         return 1
     sys.stdout.write(answer.to_json() if args.json else render(answer))
     return 0

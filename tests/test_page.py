@@ -424,7 +424,7 @@ def test_there_is_no_websocket(client: TestClient) -> None:
 
 def test_port_is_honoured(service: Service, monkeypatch: pytest.MonkeyPatch) -> None:
     started: list[tuple[str, int]] = []
-    monkeypatch.setattr("regcite.page.open_service", lambda _root: service)
+    monkeypatch.setattr("regcite.page.open_service", lambda _root, chosen: service)
     monkeypatch.setattr(
         serve, "run", lambda _service, host, port, _options=None: started.append((host, port))
     )

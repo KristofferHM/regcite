@@ -384,7 +384,7 @@ def test_log_questions_is_off_unless_asked_for(
     service: Service, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     started: list[serve.Options] = []
-    monkeypatch.setattr("regcite.page.open_service", lambda _root: service)
+    monkeypatch.setattr("regcite.page.open_service", lambda _root, chosen: service)
     monkeypatch.setattr(
         serve, "run", lambda _service, _host, _port, options: started.append(options)
     )
