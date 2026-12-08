@@ -1,0 +1,161 @@
+name: deploy
+
+# RC-19. Deploys main to the demo environment, then smoke-tests what it deployed. Started by hand
+# only (gh workflow run deploy.yml); never on push. GitHub reaches Azure by OIDC: no client secret
+# exists. The one-time Azure side is scripts/setup-oidc.sh, run once in Cloud Shell.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# One deploy at a time; a second waits rather than racing the first.
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.11.19"
+  IMAGE: regcite
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The OIDC subject is then repo:KristofferHM/regcite:environment:demo, the only one trusted.
+    environment: demo
+    steps:
+      - name: Refuse any ref but main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::deploy runs on main only; this run is on $GITHUB_REF"
+            exit 1
+          fi
+
+      - name: Refuse to run without the OIDC identifiers and the names
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ACR_NAME: ${{ vars.ACR_NAME }}
+          CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+        run: |
+          missing=""
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID ACR_NAME CONTAINER_APP RESOURCE_GROUP; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::not set:$missing. Run scripts/setup-oidc.sh once in Azure Cloud Shell and paste what it prints (docs/DEPLOY-OIDC.md)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to Azure by OIDC
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Find the app, its address and the image it runs now
+        id: app
+        env:
+          CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+        run: |
+          fqdn="$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query properties.configuration.ingress.fqdn -o tsv)"
+          previous="$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query 'properties.template.containers[0].image' -o tsv)"
+          [ -n "$fqdn" ] || { echo "::error::$CONTAINER_APP in $RESOURCE_GROUP has no ingress address"; exit 1; }
+          echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "Deploying to https://$fqdn; it runs $previous now (the rollback target)."
+
+      # The image builds in Azure: the corpus and the model are fetched at build time by pinned
+      # digest, and must enter neither the repository nor the runner's cache.
+      - name: Build the image in the registry
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: az acr build --registry "$ACR_NAME" --image "$IMAGE:$GITHUB_SHA" .
+
+      # By the tag this run just pushed, which no other run writes: newest-first listing could
+      # pick up another build. A tag can be moved; the digest found here cannot.
+      - name: Read the digest the build produced
+        id: image
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: |
+          digest="$(az acr repository show --name "$ACR_NAME" --image "$IMAGE:$GITHUB_SHA" --query digest -o tsv)"
+          case "$digest" in
+            sha256:????????????????????????????????????????????????????????????????) ;;
+            *) echo "::error::no sha256 digest for $IMAGE:$GITHUB_SHA: '$digest'"; exit 1 ;;
+          esac
+          server="$(az acr show --name "$ACR_NAME" --query loginServer -o tsv)"
+          echo "ref=$server/$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy by digest
+        env:
+          CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          az containerapp update -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --image "$REF" -o none
+          running="$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query 'properties.template.containers[0].image' -o tsv)"
+          [ "$running" = "$REF" ] || { echo "::error::the app runs $running, not $REF"; exit 1; }
+
+      # Container Apps scales to zero: the first request after a deploy is a cold start.
+      - name: Wait until /healthz answers 200 (10 minutes at most)
+        env:
+          FQDN: ${{ steps.app.outputs.fqdn }}
+        run: |
+          deadline=$(( $(date +%s) + 600 ))
+          until [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$FQDN/healthz")" = 200 ]; do
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::/healthz did not answer 200 within 10 minutes"
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "healthy"
+
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      # Expectations read from the committed golden set: one cited answer, one refusal, a passage count.
+      - name: Smoke-test what is deployed
+        env:
+          FQDN: ${{ steps.app.outputs.fqdn }}
+        run: uv run --no-project --with pyyaml==6.0.4 python scripts/smoke_deployed.py "https://$FQDN"
+
+      - name: Summary
+        if: always()
+        env:
+          FQDN: ${{ steps.app.outputs.fqdn }}
+          REF: ${{ steps.image.outputs.ref }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          PREVIOUS: ${{ steps.app.outputs.previous }}
+        run: |
+          {
+            echo "## Deploy of $GITHUB_SHA: ${{ job.status }}"
+            echo ""
+            echo "- URL: https://$FQDN"
+            echo "- Deployed: \`${REF:-nothing}\`"
+            echo "- Digest: \`${DIGEST:-none}\`"
+            echo "- Before this run: \`${PREVIOUS:-unknown}\` (roll back by redeploying it; docs/DEPLOY-OIDC.md)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: On failure, the last 200 log lines of the app
+        if: failure()
+        env:
+          CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+        run: |
+          az containerapp revision list -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+            --query '[].{name:name, active:properties.active, health:properties.healthState, image:properties.template.containers[0].image}' -o table || true
+          az containerapp logs show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --tail 200 --format text || true
