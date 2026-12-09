@@ -174,11 +174,14 @@ def seen_of(trace: Mapping[str, Any]) -> Seen:
     timings = trace.get("timings_ms") or {}
     verifier = trace.get("verifier") or {}
     generation = trace.get("generation") or {}
+    kept = {k: float(v) for k, v in timings.items() if k in TIMINGS and v is not None}
+    if generation and not generation.get("model_asked"):
+        kept.pop("model", None)  # refused before the model: no model time to count, not zero
     return Seen(
         str(trace.get("mode")),
         str(trace.get("status")),
         trace.get("refusal_reason"),
-        {k: float(v) for k, v in timings.items() if k in TIMINGS and v is not None},
+        kept,
         int(verifier.get("checked") or 0),
         int(verifier.get("verified") or 0),
         bool(generation.get("model_asked")),

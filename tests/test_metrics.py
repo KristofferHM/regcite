@@ -208,3 +208,15 @@ def test_the_image_carries_every_record_the_page_reads() -> None:
         for record in (chosen.eval_baseline, chosen.agent_baseline, chosen.generated_baseline):
             if record is not None:
                 assert record.as_posix() in copied, record
+
+
+def test_a_request_refused_before_the_model_adds_no_model_time() -> None:
+    metrics = Metrics()
+    asked = trace(mode="generated", tokens=(10, 5))
+    asked["timings_ms"]["model"] = 900.0
+    refused = trace("refused", mode="generated")
+    refused["timings_ms"]["model"] = 0.0
+    refused["generation"] = {"model_asked": False, "prompt_tokens": 0, "completion_tokens": 0}
+    metrics.record(asked)
+    metrics.record(refused)
+    assert metrics.snapshot()["stages_ms"]["model"] == {"count": 1, "p50": 900.0, "p95": 900.0}
