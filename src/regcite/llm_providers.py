@@ -5,13 +5,16 @@
     from nowhere else, and never printed. Requests are spaced by a token bucket (30 a minute, no
     burst), a 429 or 5xx is retried after ``Retry-After`` or a capped exponential backoff, and after
     ``ATTEMPTS`` the call fails with ``ProviderFailed``.
+``azure``: an Azure OpenAI deployment, through ``AzureChatOpenAI`` (``providers.azure_settings``
+    reads ``REGCITE_AZURE_*``). The client retries a 429 or 5xx itself; a failure is reported by its
+    kind and HTTP status only, never by the provider's own message, so nothing it echoes can leak.
 ``ScriptedProvider``: replies written by hand, for tests. It is never selected by name.
 
 Selection is by ``REGCITE_LLM_PROVIDER``. A value that is not supported is an error at start, not a
 silent fallback to another provider.
 
-The agent's chat models live in ``providers.py`` (LangChain); these do not need LangChain, so the
-commands that never run the agent do not load it.
+The agent's chat models live in ``providers.py`` (LangChain); ``none`` and ``nvidia`` do not need
+LangChain, so the commands that never use the agent or Azure do not load it.
 """
 
 import json
@@ -23,13 +26,13 @@ import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
-from typing import Protocol
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 PROVIDER_VARIABLE = "REGCITE_LLM_PROVIDER"
 MODEL_VARIABLE = "REGCITE_LLM_MODEL"
 KEY_VARIABLE = "NVIDIA_API_KEY"
-LLM_PROVIDERS = ("none", "nvidia")
+LLM_PROVIDERS = ("none", "nvidia", "azure")
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 REQUESTS_PER_MINUTE = 30
@@ -329,6 +332,59 @@ class NvidiaProvider:
             ) from None
 
 
+class AzureProvider:
+    """An Azure OpenAI deployment for generated mode. ``chat`` is a LangChain chat model (an
+    ``AzureChatOpenAI`` from ``providers.azure_chat``, or a stub in tests); the key is inside it."""
+
+    def __init__(self, chat: Any, deployment: str) -> None:
+        self._chat = chat
+        self._deployment = deployment
+
+    def __repr__(self) -> str:
+        return f"AzureProvider(deployment={self._deployment!r})"
+
+    @property
+    def name(self) -> str:
+        return "azure"
+
+    @property
+    def model(self) -> str:
+        return self._deployment
+
+    def complete(
+        self, system: str, user: str, schema: Mapping[str, object] | None = None
+    ) -> Completion:
+        from langchain_core.messages import HumanMessage, SystemMessage
+
+        chat = self._chat
+        if schema:
+            reply_format = {
+                "type": "json_schema",
+                "json_schema": {"name": "reply", "schema": schema},
+            }
+            chat = chat.bind(response_format=reply_format)
+        started = time.perf_counter()
+        try:
+            message = chat.invoke([SystemMessage(system), HumanMessage(user)])
+        except Exception as error:  # reported by kind and status, never by its text
+            status = getattr(error, "status_code", None)
+            raise ProviderFailed(
+                f"provider 'azure' failed: {type(error).__name__}"
+                + (f", HTTP {status}" if status else ""),
+                status if isinstance(status, int) else None,
+                1,
+            ) from None
+        usage = getattr(message, "usage_metadata", None) or {}
+        content = message.content
+        text = content if isinstance(content, str) else ""
+        return Completion(
+            text,
+            int(usage.get("input_tokens") or 0),
+            int(usage.get("output_tokens") or 0),
+            time.perf_counter() - started,
+        )
+
+
 def llm_provider_name(environment: Mapping[str, str] = os.environ) -> str:
     """The selected provider's name, checked. Raises LLMProviderError for any other value."""
     name = environment.get(PROVIDER_VARIABLE, "").strip() or "none"
@@ -344,6 +400,18 @@ def llm_provider(environment: Mapping[str, str] = os.environ) -> Generator:
     name = llm_provider_name(environment)
     if name == "none":
         return NullProvider()
+    if name == "azure":
+        try:
+            from regcite.providers import ProviderError, azure_chat, azure_settings
+        except ImportError:
+            raise LLMProviderError(
+                f"{PROVIDER_VARIABLE}=azure needs langchain-openai: uv sync --extra openai"
+            ) from None
+        try:
+            settings = azure_settings(environment)
+            return AzureProvider(azure_chat(settings, 0.0, TIMEOUT_SECONDS), settings.deployment)
+        except ProviderError as error:
+            raise LLMProviderError(str(error)) from None
     key = environment.get(KEY_VARIABLE, "")
     if not key.strip():
         raise LLMProviderError(f"{PROVIDER_VARIABLE}=nvidia needs {KEY_VARIABLE} set")

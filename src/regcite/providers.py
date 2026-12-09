@@ -2,12 +2,17 @@
 
 ``scripted``: a fixed list of replies, for tests and offline runs. It is not a language model.
 ``openai``: any endpoint that speaks the OpenAI chat API, configured by environment variables.
+``azure``: an Azure OpenAI deployment (``AzureChatOpenAI``), configured by ``REGCITE_AZURE_*``. The
+    deployment is the model: no model id is accepted in its place.
+
+No key is ever echoed: errors name the variable, never its value, and the key reaches the client
+only as a ``SecretStr``, which ``repr`` and logs show as stars.
 """
 
 import json
 import os
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -18,14 +23,22 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
-from pydantic import Field, SkipValidation
+from pydantic import Field, SecretStr, SkipValidation
 
-PROVIDERS = ("scripted", "openai")
+PROVIDERS = ("scripted", "openai", "azure")
 BASE_URL, API_KEY, MODEL = (
     "REGCITE_OPENAI_BASE_URL",
     "REGCITE_OPENAI_API_KEY",
     "REGCITE_OPENAI_MODEL",
 )
+AZURE_ENDPOINT, AZURE_API_KEY, AZURE_DEPLOYMENT, AZURE_API_VERSION = (
+    "REGCITE_AZURE_ENDPOINT",
+    "REGCITE_AZURE_API_KEY",
+    "REGCITE_AZURE_DEPLOYMENT",
+    "REGCITE_AZURE_API_VERSION",
+)
+AZURE_DEFAULT_API_VERSION = "2024-10-21"
+AZURE_RETRIES = 4  # the client honours Retry-After on 429 and backs off on 5xx
 TIMEOUT_SECONDS = 60
 _LOCAL = {"localhost", "127.0.0.1", "::1"}
 
@@ -208,6 +221,69 @@ def _openai(environment: Mapping[str, str], temperature: float | None) -> Provid
     return Provider(f"openai:{model}", chat, True)
 
 
+@dataclass(frozen=True)
+class AzureSettings:
+    """What ``REGCITE_AZURE_*`` says, checked. ``repr`` leaves the key out."""
+
+    endpoint: str
+    deployment: str
+    api_version: str
+    key: str = field(repr=False)
+
+
+def azure_settings(environment: Mapping[str, str]) -> AzureSettings:
+    """Raises ProviderError naming every variable that is not set, and never a value."""
+    required = (AZURE_ENDPOINT, AZURE_API_KEY, AZURE_DEPLOYMENT)
+    unset = [name for name in required if not environment.get(name, "").strip()]
+    if unset:
+        raise ProviderError(f"provider 'azure' needs these variables set: {', '.join(unset)}")
+    endpoint = environment[AZURE_ENDPOINT].strip()
+    try:
+        address = urlsplit(endpoint)
+        host = address.hostname
+    except ValueError:
+        raise ProviderError(f"{AZURE_ENDPOINT} is not a URL") from None
+    if address.scheme != "https" or not host:
+        raise ProviderError(
+            f"{AZURE_ENDPOINT} must be an https URL, such as https://<resource>.openai.azure.com"
+        )
+    version = environment.get(AZURE_API_VERSION, "").strip() or AZURE_DEFAULT_API_VERSION
+    return AzureSettings(
+        endpoint,
+        environment[AZURE_DEPLOYMENT].strip(),
+        version,
+        environment[AZURE_API_KEY].strip(),
+    )
+
+
+def azure_chat(
+    settings: AzureSettings, temperature: float | None, timeout: float = TIMEOUT_SECONDS
+) -> BaseChatModel:
+    """The Azure chat model of ``settings``. Raises ProviderError without langchain-openai."""
+    try:
+        from langchain_openai import AzureChatOpenAI
+    except ImportError:
+        raise ProviderError(
+            "provider 'azure' needs langchain-openai: uv sync --extra openai"
+        ) from None
+    chat: BaseChatModel = AzureChatOpenAI(
+        azure_endpoint=settings.endpoint,
+        azure_deployment=settings.deployment,
+        model=settings.deployment,  # the deployment is the model; no other id is taken
+        api_version=settings.api_version,
+        api_key=SecretStr(settings.key),
+        timeout=timeout,
+        max_retries=AZURE_RETRIES,
+        temperature=temperature,
+    )
+    return chat
+
+
+def _azure(environment: Mapping[str, str], temperature: float | None) -> Provider:
+    settings = azure_settings(environment)
+    return Provider(f"azure:{settings.deployment}", azure_chat(settings, temperature), True)
+
+
 def provider(
     name: str | None,
     script: Path | None = None,
@@ -223,4 +299,6 @@ def provider(
         return Provider("scripted", ScriptedChatModel(steps=read_script(script)), False)
     if name == "openai":
         return _openai(environment, temperature)
+    if name == "azure":
+        return _azure(environment, temperature)
     raise ProviderError(f"there is no provider {name!r}; there are: {', '.join(PROVIDERS)}")

@@ -398,7 +398,7 @@ def add_agent_eval(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--baseline", type=Path, help="default: corpus/agent-eval-baseline.json")
     parser.add_argument("--docs", type=Path, help="default: docs/AGENT-EVAL.md")
     parser.add_argument("--out", type=Path, default=ROOT / "out" / "agent-eval")
-    parser.add_argument("--provider", choices=["scripted", "openai"], default="scripted")
+    parser.add_argument("--provider", choices=["scripted", "openai", "azure"], default="scripted")
     parser.add_argument(
         "--mode", choices=MODES, default=DEFAULT_MODE, help="gated; both are run and compared"
     )
@@ -513,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
     asking.add_argument("--mode", choices=ANSWER_MODES, default="extractive", help=GENERATE)
     agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
     agent.add_argument("question")
-    agent.add_argument("--provider", help="scripted (offline, with --script) or openai")
+    agent.add_argument("--provider", help="scripted (offline, with --script), openai or azure")
     agent.add_argument("--script", type=Path, help="replies of the scripted provider, as JSON")
     agent.add_argument("--json", action="store_true", help="print the full response as JSON")
     agent.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
@@ -563,7 +563,7 @@ def main(argv: list[str] | None = None) -> int:
     serving.add_argument("--trace-file", type=Path, help="also append each trace to this file")
     serving.add_argument(
         "--agent-provider",
-        choices=["scripted", "openai"],
+        choices=["scripted", "openai", "azure"],
         help="turn on mode 'agent' of POST /ask with this provider; off by default",
     )
     serving.add_argument("--agent-script", type=Path, help="replies of the scripted provider")
