@@ -1,0 +1,157 @@
+{
+  "measured_on": "2026-12-10",
+  "commit": "0f09216d1abe",
+  "reason": "FDE-B: generated mode through Azure OpenAI deployment 'chat', temperature 0, the full golden set",
+  "model": "azure:chat",
+  "inputs": {
+    "corpus": {
+      "32003L0087": "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
+      "32015R0757": "4f0c5382c92852b4170b1fdf8ea075b716927c8cf500fc19ea0ab771cfde18b0",
+      "32023R1805": "e8a0a63297f4e014d094e010c3ccf97207b4684c31866f478d5d3993d80f7b2e"
+    },
+    "golden_set": "4de1d6b2127c0488a90c963fea72a220fabbad4fffb6fe82550444812cd210b3",
+    "items": 14,
+    "retrieval": "hybrid",
+    "model": "BAAI/bge-small-en-v1.5@aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "fastembed": "0.9.1",
+    "mode": "generated",
+    "provider": "azure",
+    "llm_model": "chat",
+    "temperature": 0.0,
+    "thinking": null,
+    "prompt": "92c233d223cd7591",
+    "provider_errors": 0,
+    "golden_items": 14
+  },
+  "metrics": {
+    "refusal_accuracy": {
+      "value": 1.0,
+      "numerator": 14,
+      "denominator": 14,
+      "low": 1.0,
+      "high": 1.0
+    },
+    "refusal_precision": {
+      "value": 1.0,
+      "numerator": 2,
+      "denominator": 2,
+      "low": 1.0,
+      "high": 1.0
+    },
+    "refusal_recall": {
+      "value": 1.0,
+      "numerator": 2,
+      "denominator": 2,
+      "low": 1.0,
+      "high": 1.0
+    },
+    "items_citing_all_required": {
+      "value": 0.666667,
+      "numerator": 8.0,
+      "denominator": 12,
+      "low": 0.384615,
+      "high": 0.916667
+    },
+    "items_with_required_hit@5": {
+      "value": 0.75,
+      "numerator": 9.0,
+      "denominator": 12,
+      "low": 0.5,
+      "high": 1.0
+    },
+    "items_with_required_hit@10": {
+      "value": 0.75,
+      "numerator": 9.0,
+      "denominator": 12,
+      "low": 0.5,
+      "high": 1.0
+    },
+    "recall@5": {
+      "value": 0.680556,
+      "numerator": 8.166667,
+      "denominator": 12,
+      "low": 0.458333,
+      "high": 0.875
+    },
+    "recall@10": {
+      "value": 0.680556,
+      "numerator": 8.166667,
+      "denominator": 12,
+      "low": 0.458333,
+      "high": 0.875
+    },
+    "mrr": {
+      "value": 0.603175,
+      "numerator": 7.238095,
+      "denominator": 12,
+      "low": 0.393939,
+      "high": 0.809524
+    },
+    "ndcg@10": {
+      "value": 0.573331,
+      "numerator": 6.879975,
+      "denominator": 12,
+      "low": 0.381379,
+      "high": 0.764475
+    },
+    "citation_accuracy": {
+      "value": 0.722222,
+      "numerator": 26,
+      "denominator": 36,
+      "low": 0.423077,
+      "high": 0.958333
+    },
+    "citation_coverage": {
+      "value": 0.692308,
+      "numerator": 9,
+      "denominator": 13,
+      "low": 0.461538,
+      "high": 0.916667
+    },
+    "verification_rate": {
+      "value": 0.972973,
+      "numerator": 36,
+      "denominator": 37,
+      "low": 0.903226,
+      "high": 1.0
+    }
+  },
+  "items": {
+    "mrv-01": false,
+    "mrv-02": true,
+    "mrv-03": true,
+    "mrv-04": true,
+    "mrv-05": true,
+    "mrv-06": true,
+    "mrv-07": true,
+    "mrv-08": true,
+    "mrv-09": false,
+    "mrv-10": true,
+    "mrv-11": false,
+    "mrv-12": false,
+    "out-01": true,
+    "out-02": true
+  },
+  "generation": {
+    "questions": 14,
+    "model_asked": 12,
+    "provider_errors": 0,
+    "sentences_proposed": 22,
+    "sentences_dropped": 1,
+    "sentences_not_supported_by_their_quotes": 0,
+    "refusals": 2,
+    "refused_by_model": 0,
+    "refused_out_of_scope_before_the_model": 2,
+    "refused_nothing_verified": 0,
+    "unreadable_replies": 0,
+    "prompt_tokens_per_question": 2051.8,
+    "completion_tokens_per_question": 311.2,
+    "seconds_per_question_median": 3.17,
+    "seconds_per_question_mean": 3.02,
+    "seconds_per_question_max": 5.73,
+    "retries": 0,
+    "rejections": {
+      "not_found": 1
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "requests_total": 28,
+  "window": {
+    "held": 28,
+    "bound": 1000
+  },
+  "by_mode": {
+    "extractive": 14,
+    "generated": 14
+  },
+  "by_status": {
+    "answered": 23,
+    "refused": 5
+  },
+  "refusal_rate": 0.178571,
+  "refusal_reasons": {
+    "insufficient_evidence": 1,
+    "out_of_scope": 4
+  },
+  "verification": {
+    "checked": 137,
+    "verified": 135,
+    "rate": 0.985401
+  },
+  "stages_ms": {
+    "index_load": {
+      "count": 28,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "retrieval": {
+      "count": 28,
+      "p50": 67.082,
+      "p95": 162.717
+    },
+    "extraction": {
+      "count": 28,
+      "p50": 3.263,
+      "p95": 9.689
+    },
+    "model": {
+      "count": 12,
+      "p50": 2938.0,
+      "p95": 5378.0
+    },
+    "verification": {
+      "count": 28,
+      "p50": 1.008,
+      "p95": 19.553
+    },
+    "total": {
+      "count": 28,
+      "p50": 155.616,
+      "p95": 4692.041
+    }
+  },
+  "model": {
+    "questions": 12,
+    "prompt_tokens_per_question": 2051.8,
+    "completion_tokens_per_question": 303.6,
+    "estimated_cost_per_question_usd": null,
+    "price_basis": "no price configured: set REGCITE_PRICE_INPUT_PER_MTOK and REGCITE_PRICE_OUTPUT_PER_MTOK (USD)"
+  }
+}
