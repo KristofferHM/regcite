@@ -186,10 +186,12 @@ def generated_report(
 ) -> str:
     """The report of a generated run, beside the committed extractive baseline."""
     model = f"{made.inputs.get('provider')}:{made.inputs.get('llm_model')}"
+    thinking = made.inputs.get("thinking")
+    reasoning = "not set by RegCite" if thinking is None else ("on" if thinking else "off")
     lines = ["# Evaluation of the golden set, generated mode", ""]
     lines.append(
         f"Model {model}, temperature {made.inputs.get('temperature')}, reasoning"
-        f" {'on' if made.inputs.get('thinking') else 'off'}, prompt {made.inputs.get('prompt')};"
+        f" {reasoning}, prompt {made.inputs.get('prompt')};"
         f" measured {measured_on} at commit {commit}."
     )
     lines.append("")

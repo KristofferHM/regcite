@@ -5,6 +5,7 @@
     GET  /healthz          the profile, its index, acts, passage count and digests; 503 without
     GET  /                 the page, rendered here: a form and the answer, no JavaScript
     GET  /trace/{id}       the trace of a recent request, from a bounded ring in memory
+    GET  /metrics          counts, stage times, refusal and verification rates, tokens; JSON
 
 The index is loaded before the port is opened, so a server that answers has one. Every response
 carries a policy that lets the browser run no script and send nothing elsewhere.
@@ -68,6 +69,7 @@ class Options:
     agent: "Callable[[], Provider] | None" = None
     generator: "Generator | None" = None
     traces: trace.Traces = field(default_factory=trace.Traces)
+    metrics: observe.Metrics = field(default_factory=observe.Metrics)
 
 
 class Asked(BaseModel):
@@ -208,6 +210,7 @@ class Server:
             generated=generated,
         )
         self.options.traces.add(traced)
+        self.options.metrics.record(traced)
         payload = {
             "request_id": request_id,
             "mode": mode,
@@ -305,6 +308,10 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
     def healthz() -> JSONResponse:
         status, body = server.health()
         return JSONResponse(body, status_code=status)
+
+    @app.get("/metrics")
+    def metrics() -> JSONResponse:
+        return JSONResponse(server.options.metrics.snapshot())
 
     @app.get("/trace/{request_id}")
     def traced(request_id: str) -> JSONResponse:

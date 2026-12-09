@@ -4,15 +4,30 @@ The answer path reports here as it goes; nothing is recomputed afterwards. Outsi
 every call is a no-op, so ``regcite ask``, the evaluation and the agent behave as before. A probe
 is held in a context variable, so concurrent requests, each in its own thread, do not mix.
 No text of the question is ever recorded here.
+
+``Metrics`` sums the traces of the requests a server answered, for ``GET /metrics``: counts, the
+median and p95 of each stage, the refusal and verification rates, and tokens and an estimated cost
+per question where a model was used. It holds numbers only, of the last ``WINDOW`` requests; it is
+lost on restart, like the ring of traces. A cost is estimated only from prices the operator sets.
 """
 
+import math
+import os
+import threading
 import time
-from collections.abc import Iterable, Iterator, Sequence
+from collections import Counter, deque
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
 STAGES = ("index_load", "retrieval", "rerank", "verification")
+# The stages of a trace's timings_ms, in the order a request passes them.
+TIMINGS = ("index_load", "retrieval", "rerank", "extraction", "model", "verification", "total")
+WINDOW = 1000
+PRICE_INPUT, PRICE_OUTPUT = "REGCITE_PRICE_INPUT_PER_MTOK", "REGCITE_PRICE_OUTPUT_PER_MTOK"
 
 
 @dataclass
@@ -105,3 +120,153 @@ def reranked(before: Sequence[str]) -> None:
 def checked(result: Checked) -> None:
     if (probe := _probe.get()) is not None:
         probe.checked.append(result)
+
+
+@dataclass(frozen=True)
+class Prices:
+    """US dollars per million tokens, as the deployment's owner states them. No price is assumed."""
+
+    input_per_mtok: float
+    output_per_mtok: float
+
+
+def prices_from(environment: Mapping[str, str] = os.environ) -> Prices | None:
+    """Both prices, or None if neither is set. Raises ValueError for one alone or a bad number."""
+    given = {name: environment.get(name, "").strip() for name in (PRICE_INPUT, PRICE_OUTPUT)}
+    if not any(given.values()):
+        return None
+    if not all(given.values()):
+        missing = [name for name, value in given.items() if not value]
+        raise ValueError(f"set both prices or neither; missing: {', '.join(missing)}")
+    try:
+        values = [float(given[PRICE_INPUT]), float(given[PRICE_OUTPUT])]
+    except ValueError:
+        raise ValueError(f"{PRICE_INPUT} and {PRICE_OUTPUT} must be numbers") from None
+    if not all(math.isfinite(v) and v >= 0 for v in values):
+        raise ValueError(f"{PRICE_INPUT} and {PRICE_OUTPUT} must be zero or more")
+    return Prices(values[0], values[1])
+
+
+def percentile(values: Sequence[float], share: float) -> float | None:
+    """Nearest rank: the smallest value at or above ``share`` of them; None for none."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[max(0, math.ceil(share * len(ordered)) - 1)]
+
+
+@dataclass(frozen=True)
+class Seen:
+    """What ``Metrics`` keeps of one request: numbers and labels, never words."""
+
+    mode: str
+    status: str
+    refusal_reason: str | None
+    timings: Mapping[str, float]
+    checked: int
+    verified: int
+    model_asked: bool
+    prompt_tokens: int
+    completion_tokens: int
+
+
+def seen_of(trace: Mapping[str, Any]) -> Seen:
+    timings = trace.get("timings_ms") or {}
+    verifier = trace.get("verifier") or {}
+    generation = trace.get("generation") or {}
+    return Seen(
+        str(trace.get("mode")),
+        str(trace.get("status")),
+        trace.get("refusal_reason"),
+        {k: float(v) for k, v in timings.items() if k in TIMINGS and v is not None},
+        int(verifier.get("checked") or 0),
+        int(verifier.get("verified") or 0),
+        bool(generation.get("model_asked")),
+        int(generation.get("prompt_tokens") or 0),
+        int(generation.get("completion_tokens") or 0),
+    )
+
+
+def _rate(part: int, whole: int) -> float | None:
+    return round(part / whole, 6) if whole else None
+
+
+def _rounded(value: float | None) -> float | None:
+    return None if value is None else round(value, 3)
+
+
+class Metrics:
+    """Thread-safe sums over the last ``window`` requests, and a count of every request."""
+
+    def __init__(self, window: int = WINDOW, prices: Prices | None = None) -> None:
+        if window < 1:
+            raise ValueError("the window must hold at least one request")
+        self._seen: deque[Seen] = deque(maxlen=window)
+        self._total = 0
+        self._lock = threading.Lock()
+        self.prices = prices
+        self.since = datetime.now(UTC).isoformat(timespec="seconds")
+
+    def record(self, trace: Mapping[str, Any]) -> None:
+        seen = seen_of(trace)
+        with self._lock:
+            self._seen.append(seen)
+            self._total += 1
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            seen, total = list(self._seen), self._total
+        refused = [s for s in seen if s.status == "refused"]
+        checked = sum(s.checked for s in seen)
+        verified = sum(s.verified for s in seen)
+        stages: dict[str, dict[str, float | int | None]] = {}
+        for stage in TIMINGS:
+            values = [s.timings[stage] for s in seen if stage in s.timings]
+            if values:
+                stages[stage] = {
+                    "count": len(values),
+                    "p50": _rounded(percentile(values, 0.5)),
+                    "p95": _rounded(percentile(values, 0.95)),
+                }
+        reasons = Counter(str(s.refusal_reason) for s in refused)
+        return {
+            "since": self.since,
+            "requests_total": total,
+            "window": {"held": len(seen), "bound": self._seen.maxlen},
+            "by_mode": dict(sorted(Counter(s.mode for s in seen).items())),
+            "by_status": dict(sorted(Counter(s.status for s in seen).items())),
+            "refusal_rate": _rate(len(refused), len(seen)),
+            "refusal_reasons": dict(sorted(reasons.items())),
+            "verification": {
+                "checked": checked,
+                "verified": verified,
+                "rate": _rate(verified, checked),
+            },
+            "stages_ms": stages,
+            "model": self._model([s for s in seen if s.model_asked]),
+        }
+
+    def _model(self, asked: list[Seen]) -> dict[str, Any]:
+        n = len(asked)
+        prompt = sum(s.prompt_tokens for s in asked) / n if n else None
+        completion = sum(s.completion_tokens for s in asked) / n if n else None
+        cost: float | None = None
+        if self.prices is None:
+            basis = f"no price configured: set {PRICE_INPUT} and {PRICE_OUTPUT} (USD)"
+        else:
+            basis = (
+                f"USD {self.prices.input_per_mtok:g} in and {self.prices.output_per_mtok:g} out"
+                " per million tokens, as configured"
+            )
+            if prompt is not None and completion is not None:
+                spent = (
+                    prompt * self.prices.input_per_mtok + completion * self.prices.output_per_mtok
+                )
+                cost = round(spent / 1_000_000, 6)
+        return {
+            "questions": n,
+            "prompt_tokens_per_question": None if prompt is None else round(prompt, 1),
+            "completion_tokens_per_question": None if completion is None else round(completion, 1),
+            "estimated_cost_per_question_usd": cost,
+            "price_basis": basis,
+        }

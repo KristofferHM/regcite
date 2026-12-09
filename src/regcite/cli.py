@@ -436,7 +436,7 @@ def run_server(args: argparse.Namespace) -> int:
 
     try:
         # All first: a server without its libraries, its provider or its index opens no port.
-        from regcite import serve
+        from regcite import observe, serve
         from regcite.trace import Traces
     except ImportError as error:
         print(f"ERROR server unusable: {error}", file=sys.stderr)
@@ -458,6 +458,11 @@ def run_server(args: argparse.Namespace) -> int:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
     generator = None if isinstance(selected, NullProvider) else selected
+    try:
+        prices = observe.prices_from()
+    except ValueError as error:
+        print(f"ERROR prices unusable: {error}", file=sys.stderr)
+        return 1
     print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
     try:
         service = open_service(args.root, chosen=args.corpus)
@@ -467,13 +472,20 @@ def run_server(args: argparse.Namespace) -> int:
         return 1
     traces = Traces(stream=sys.stdout, path=args.trace_file)
     options = serve.Options(
-        log_questions=args.log_questions, agent=agent, generator=generator, traces=traces
+        log_questions=args.log_questions,
+        agent=agent,
+        generator=generator,
+        traces=traces,
+        metrics=observe.Metrics(prices=prices),
     )
     print(
         f"Index loaded: profile {service.profile.name}, {len(service.chunks)} passages."
         f" Page: http://{args.host}:{args.port}"
     )
-    print("API: POST /ask, GET /healthz, GET /trace/{id}. One JSON trace per request below.")
+    print(
+        "API: POST /ask, GET /healthz, GET /trace/{id}, GET /metrics."
+        " One JSON trace per request below."
+    )
     if generator is not None:
         print(f"Generated mode: on, model {generator.name}:{generator.model}.")
     if args.log_questions:
