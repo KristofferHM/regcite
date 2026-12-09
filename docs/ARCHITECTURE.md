@@ -72,6 +72,7 @@ error at start, never a fallback. (The agent's LangChain chat models are a separ
 |---|---|---|---|
 | unset or `none` (default) | local | none: the extractive answer, byte for byte | nothing after setup |
 | `nvidia` | local | `nvidia/nemotron-3.5-lightning-30b-a3b` on NVIDIA's OpenAI-compatible endpoint (`REGCITE_LLM_MODEL` overrides) | `NVIDIA_API_KEY` in the environment |
+| `azure` | local | the Azure OpenAI deployment `REGCITE_AZURE_DEPLOYMENT`, through `AzureChatOpenAI` | `REGCITE_AZURE_ENDPOINT` (https), `REGCITE_AZURE_API_KEY`, `REGCITE_AZURE_DEPLOYMENT`; `REGCITE_AZURE_API_VERSION` optional, default `2024-10-21`; the `openai` extra |
 
 The NVIDIA provider spaces requests by a token bucket (30 a minute, no burst), honours
 `Retry-After`, backs off exponentially on 429 and 5xx up to 30 s, and fails with a typed
@@ -79,11 +80,16 @@ The NVIDIA provider spaces requests by a token bucket (30 a minute, no burst), h
 (`chat_template_kwargs.enable_thinking: false`): with it on, the reasoning used the whole token budget
 and no answer began. Replies are held to a JSON schema with `response_format`.
 
-`azure-openai` is not built. It would be a third class beside `NvidiaProvider` in
-`llm_providers.py`, with the same `complete(system, user, schema)` and the same throttle and retry
-rules, sending to an Azure deployment's chat-completions URL with an `api-key` header read from the
-environment. `llm_provider()` would gain one branch for the name and `LLM_PROVIDERS` one entry, and
-nothing in `generate.py`, the evaluation or the page would change.
+The Azure provider is one function in `providers.py` (`azure_settings`, `azure_chat`) used by both
+seams: the agent selects it with `--provider azure` (or `serve --agent-provider azure`), generated
+mode with `REGCITE_LLM_PROVIDER=azure`, where `AzureProvider` in `llm_providers.py` gives it the same
+`complete(system, user, schema)` as NVIDIA's. The deployment is the model: no model id is accepted in
+its place, and a missing variable is named at start, never filled in. The key reaches the client
+only as a `SecretStr`; a failed call is reported by its kind and HTTP status, never by the
+provider's own message, so the key appears in no error, `repr`, log or trace
+(`tests/test_azure_provider.py`). Throttling and retries are the client's own (four retries,
+honouring `Retry-After`); there is no token bucket, because an Azure deployment's quota is set per
+deployment by its owner.
 
 The embedding model is the same in every mode, so retrieval baselines hold everywhere (ADR 0003).
 
