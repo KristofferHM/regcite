@@ -336,9 +336,10 @@ class AzureProvider:
     """An Azure OpenAI deployment for generated mode. ``chat`` is a LangChain chat model (an
     ``AzureChatOpenAI`` from ``providers.azure_chat``, or a stub in tests); the key is inside it."""
 
-    def __init__(self, chat: Any, deployment: str) -> None:
+    def __init__(self, chat: Any, deployment: str, temperature: float = 0.0) -> None:
         self._chat = chat
         self._deployment = deployment
+        self.temperature = temperature  # recorded with a run; the client was built with it
 
     def __repr__(self) -> str:
         return f"AzureProvider(deployment={self._deployment!r})"
@@ -409,7 +410,8 @@ def llm_provider(environment: Mapping[str, str] = os.environ) -> Generator:
             ) from None
         try:
             settings = azure_settings(environment)
-            return AzureProvider(azure_chat(settings, 0.0, TIMEOUT_SECONDS), settings.deployment)
+            chat = azure_chat(settings, 0.0, TIMEOUT_SECONDS)
+            return AzureProvider(chat, settings.deployment, 0.0)
         except ProviderError as error:
             raise LLMProviderError(str(error)) from None
     key = environment.get(KEY_VARIABLE, "")

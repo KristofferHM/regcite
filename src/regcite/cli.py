@@ -135,7 +135,7 @@ def generator_for() -> Generator:
     if isinstance(chosen, NullProvider):
         raise LLMProviderError(
             f"generated mode needs a language model: set {PROVIDER_VARIABLE}=nvidia"
-            " and NVIDIA_API_KEY"
+            " and NVIDIA_API_KEY, or =azure and the REGCITE_AZURE_* variables"
         )
     return chosen
 
