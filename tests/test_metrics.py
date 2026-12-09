@@ -45,6 +45,8 @@ def trace(
             "model_asked": True,
             "prompt_tokens": tokens[0],
             "completion_tokens": tokens[1],
+            "sentences_proposed": 4,
+            "sentences_dropped": 1,
         }
     return made
 
@@ -99,6 +101,8 @@ def test_tokens_are_per_question_asked_and_cost_needs_both_prices() -> None:
     assert model["completion_tokens_per_question"] == 300.0
     assert model["estimated_cost_per_question_usd"] is None
     assert "no price configured" in model["price_basis"]
+    assert (model["sentences_proposed"], model["sentences_dropped"]) == (8, 2)
+    assert model["sentences_dropped_rate"] == 0.25
     cost = priced.snapshot()["model"]["estimated_cost_per_question_usd"]
     assert cost == round((2000 * 2.0 + 300 * 8.0) / 1_000_000, 6)
 
@@ -181,6 +185,8 @@ def test_metrics_follow_the_requests_the_server_answered(client: TestClient) -> 
     tokens = generated["trace"]["generation"]
     assert model["questions"] == 1
     assert model["prompt_tokens_per_question"] == tokens["prompt_tokens"]
+    assert model["sentences_proposed"] == tokens["sentences_proposed"]
+    assert model["sentences_dropped"] == tokens["sentences_dropped"]
     expected = (tokens["prompt_tokens"] * 1.0 + tokens["completion_tokens"] * 4.0) / 1_000_000
     assert model["estimated_cost_per_question_usd"] == round(expected, 6)
     text = json.dumps(snapshot)

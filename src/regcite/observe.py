@@ -168,6 +168,8 @@ class Seen:
     model_asked: bool
     prompt_tokens: int
     completion_tokens: int
+    sentences_proposed: int = 0
+    sentences_dropped: int = 0
 
 
 def seen_of(trace: Mapping[str, Any]) -> Seen:
@@ -187,6 +189,8 @@ def seen_of(trace: Mapping[str, Any]) -> Seen:
         bool(generation.get("model_asked")),
         int(generation.get("prompt_tokens") or 0),
         int(generation.get("completion_tokens") or 0),
+        int(generation.get("sentences_proposed") or 0),
+        int(generation.get("sentences_dropped") or 0),
     )
 
 
@@ -266,8 +270,15 @@ class Metrics:
                     prompt * self.prices.input_per_mtok + completion * self.prices.output_per_mtok
                 )
                 cost = round(spent / 1_000_000, 6)
+        proposed = sum(s.sentences_proposed for s in asked)
+        dropped = sum(s.sentences_dropped for s in asked)
         return {
             "questions": n,
+            # A sentence its own verified quotes do not hold is dropped, never shown: counted
+            # here so that the dropping is seen, not only done.
+            "sentences_proposed": proposed,
+            "sentences_dropped": dropped,
+            "sentences_dropped_rate": _rate(dropped, proposed),
             "prompt_tokens_per_question": None if prompt is None else round(prompt, 1),
             "completion_tokens_per_question": None if completion is None else round(completion, 1),
             "estimated_cost_per_question_usd": cost,

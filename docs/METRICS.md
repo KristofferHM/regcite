@@ -13,19 +13,19 @@ The endpoint sums each request's own trace (`observe.Metrics`): numbers and labe
 | by status | answered 23, refused 5 |
 | refusal rate | 0.178571 |
 | refusal reasons | insufficient_evidence 1, out_of_scope 4 |
-| verification | 135 of 137 quotes checked, rate 0.985401 |
+| verification | 134 of 135 quotes checked, rate 0.992593 |
 
 ## Stage times, milliseconds
 
 | stage | requests | p50 | p95 |
 |---|---|---|---|
 | index_load | 28 | 0.0 | 0.0 |
-| retrieval | 28 | 67.082 | 162.717 |
+| retrieval | 28 | 81.094 | 246.0 |
 | rerank | 0 | - | - |
-| extraction | 28 | 3.263 | 9.689 |
-| model | 12 | 2938.0 | 5378.0 |
-| verification | 28 | 1.008 | 19.553 |
-| total | 28 | 155.616 | 4692.041 |
+| extraction | 28 | 4.162 | 15.537 |
+| model | 12 | 2885.0 | 4576.0 |
+| verification | 28 | 1.676 | 18.679 |
+| total | 28 | 252.105 | 4403.233 |
 
 `model` is the language model's own time, in generated mode only; `rerank` is empty because reranking ships off (see ABLATION.md); `index_load` is zero because the server loads its index before it opens a port.
 
@@ -35,6 +35,7 @@ The endpoint sums each request's own trace (`observe.Metrics`): numbers and labe
 |---|---|
 | questions that asked a model | 12 |
 | prompt tokens per question | 2051.8 |
-| completion tokens per question | 303.6 |
+| completion tokens per question | 292.8 |
+| sentences proposed / dropped (not held by their own quotes) | 17 / 1 |
 | estimated cost per question (USD) | - |
 | price basis | no price configured: set REGCITE_PRICE_INPUT_PER_MTOK and REGCITE_PRICE_OUTPUT_PER_MTOK (USD) |

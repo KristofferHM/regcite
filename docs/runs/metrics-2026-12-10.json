@@ -18,9 +18,9 @@
     "out_of_scope": 4
   },
   "verification": {
-    "checked": 137,
-    "verified": 135,
-    "rate": 0.985401
+    "checked": 135,
+    "verified": 134,
+    "rate": 0.992593
   },
   "stages_ms": {
     "index_load": {
@@ -30,34 +30,37 @@
     },
     "retrieval": {
       "count": 28,
-      "p50": 67.082,
-      "p95": 162.717
+      "p50": 81.094,
+      "p95": 246.0
     },
     "extraction": {
       "count": 28,
-      "p50": 3.263,
-      "p95": 9.689
+      "p50": 4.162,
+      "p95": 15.537
     },
     "model": {
       "count": 12,
-      "p50": 2938.0,
-      "p95": 5378.0
+      "p50": 2885.0,
+      "p95": 4576.0
     },
     "verification": {
       "count": 28,
-      "p50": 1.008,
-      "p95": 19.553
+      "p50": 1.676,
+      "p95": 18.679
     },
     "total": {
       "count": 28,
-      "p50": 155.616,
-      "p95": 4692.041
+      "p50": 252.105,
+      "p95": 4403.233
     }
   },
   "model": {
     "questions": 12,
+    "sentences_proposed": 17,
+    "sentences_dropped": 1,
+    "sentences_dropped_rate": 0.058824,
     "prompt_tokens_per_question": 2051.8,
-    "completion_tokens_per_question": 303.6,
+    "completion_tokens_per_question": 292.8,
     "estimated_cost_per_question_usd": null,
     "price_basis": "no price configured: set REGCITE_PRICE_INPUT_PER_MTOK and REGCITE_PRICE_OUTPUT_PER_MTOK (USD)"
   }

@@ -89,6 +89,8 @@ def page(snapshot: dict[str, Any], json_name: str, modes: list[str], questions: 
         f"| questions that asked a model | {model['questions']} |",
         f"| prompt tokens per question | {cell(model['prompt_tokens_per_question'])} |",
         f"| completion tokens per question | {cell(model['completion_tokens_per_question'])} |",
+        f"| sentences proposed / dropped (not held by their own quotes) |"
+        f" {model['sentences_proposed']} / {model['sentences_dropped']} |",
         f"| estimated cost per question (USD) | {cell(model['estimated_cost_per_question_usd'])} |",
         f"| price basis | {model['price_basis']} |",
         "",
