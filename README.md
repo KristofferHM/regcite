@@ -1,5 +1,10 @@
 # RegCite
 
+- **What:** cited answers about EU maritime emissions law (ETS, MRV, FuelEU): every claim a quote checked verbatim against the pinned act, or a refusal that says why.
+- **Caveat:** a [reference engagement](docs/ENGAGEMENT.md), built alone as if for a client; the client is synthetic, the system and its numbers are real.
+- **Evaluate it in one command:** `uv run regcite eval` (after the one-time `uv sync`, `scripts/fetch_corpus.py` and `scripts/fetch_model.py`); no key, no network.
+- **Start with** [docs/ENGAGEMENT.md](docs/ENGAGEMENT.md), then [the ablation](docs/ABLATION.md) and [the field notes](docs/FIELD-NOTES.md).
+
 **Live:** <https://regcite.thankfulgrass-0c0dbf29.swedencentral.azurecontainerapps.io> — Azure Container Apps, one replica
 maximum, scaled to zero when idle, so the first request after a quiet spell takes about 25 seconds. Verified on the
 deployed instance on 4 Dec 2026: `/healthz` reported 1,132 passages across the three acts; "What must the monitoring

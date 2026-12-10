@@ -116,6 +116,23 @@ Drift, measured rather than assumed: three runs on the same items at temperature
 support check, a sentence copied from FuelEU Article 11(1) was shown under a verified quote from MRV
 Article 7(2)(e); that check is why `sentences dropped` is not zero.
 
+### The same run through Azure OpenAI (FDE slice B)
+
+On 2026-12-10, at `0f09216`, the full golden set ran in generated mode through `REGCITE_LLM_PROVIDER=azure`, deployment `chat`, temperature 0: the record is [`corpus/eval-generated-azure.json`](../corpus/eval-generated-azure.json) and the report [`runs/generated-azure-chat-2026-12-10.md`](runs/generated-azure-chat-2026-12-10.md).
+
+| | NVIDIA Nemotron (E13 record) | Azure `chat` |
+|---|---|---|
+| items passed | 10/14 | 10/14 |
+| items citing all required units | 0.6667 (8/12) | 0.6667 (8/12) |
+| citation coverage | 0.6154 (8/13) | 0.6923 (9/13) |
+| verification rate | 0.9821 (55/56) | 0.9730 (36/37) |
+| refusal accuracy | 0.9286 (13/14) | 1.0000 (14/14) |
+| sentences dropped | 9 of 47, all not held by their quotes | 1 of 22, a quote not found in the act; none for support |
+| tokens per question, in / out | 2166.5 / 560.7 | 2051.8 / 311.2 |
+| seconds per question, median | 6.01 | 3.17 |
+
+The same harness, the same judge, the same retrieval. Azure passes as many items, writes fewer and shorter sentences, and half as many tokens out, at half the latency. It also loses mrv-09 the way the reranker does, citing FuelEU Article 11(1) for an MRV question. Neither model reaches extractive mode's 11/12. One run each, and a real model drifts, so a one-item difference is not a finding.
+
 ## Reranking (RC-05)
 
 **Reranking ships off.** It is built (`src/regcite/rerank.py`), switchable with `--rerank on|off` on `regcite ask` and `regcite eval`, and every `regcite eval` answers the golden set both ways and writes the comparison into `out/eval/report.md`. The gate runs on the chosen variant only (`--rerank`, default off); the other is evidence. A run with reranking has `reranker` in its inputs, so it is reported as stale against a baseline measured without it, not compared.
