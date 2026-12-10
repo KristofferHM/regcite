@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from regcite.annex import is_annex_path
 from regcite.normalise import IMAGE, normalise_line
 from regcite.parse import Chunk, in_unit, parse_act
 
@@ -34,6 +35,7 @@ class Reason(StrEnum):
     FOUND_ELSEWHERE = "found_elsewhere_not_here"
     SPANS_ARTICLES = "spans_articles"
     TRUNCATED_WORD = "truncated_word"
+    PARTIAL_ROW = "partial_table_row"
     NOT_FOUND = "not_found"
 
 
@@ -71,6 +73,8 @@ class ParsedAct:
     version: str
     text: str
     chunks: tuple[Chunk, ...]
+    annex_tables: bool = False
+    """Whether the rows of its annex tables were loaded (``--include-annexes``, RC-03)."""
 
     @classmethod
     def from_text(cls, text: str, celex: str, version: str) -> "ParsedAct":
@@ -85,6 +89,8 @@ class ParsedAct:
 
     def smallest_unit(self, start: int, end: int) -> str:
         touched = [c.path for c in self.chunks if c.start < end and c.end > start]
+        if any(is_annex_path(path) for path in touched):
+            return touched[0] if len(touched) == 1 else "outside the articles"
         unit = touched[0]
         while not all(in_unit(path, unit) for path in touched):
             unit = unit[: unit.rindex("(")]
@@ -164,7 +170,7 @@ def _explain_absence(act: ParsedAct, flat: str, citation: Citation, quote: str) 
     if at is not None:
         end = at + len(quote)
         touched = dict.fromkeys(c.article for c in act.chunks if c.start < end and c.end > at)
-        paths = tuple(f"article {article}" for article in touched)
+        paths = tuple(a if is_annex_path(a) else f"article {a}" for a in touched)
         if len(paths) > 1:
             return Rejected(citation, Reason.SPANS_ARTICLES, paths)
         return Rejected(citation, Reason.FOUND_ELSEWHERE, (*paths, "outside the articles"))
@@ -186,6 +192,33 @@ def unit_of(path: str) -> str | None:
     return f"article {named[1]}" if named else None
 
 
+def _verify_row(citation: Citation, act: ParsedAct) -> Verified | Rejected:
+    """A table row is quoted whole, exactly: a value alone is too short to be evidence and means
+    nothing without its row and column, and the whole row is a stricter test than any part of it.
+    A row of the named unit (an annex, a table or the row itself) must equal the quote."""
+    rows = [c for c in act.chunks if is_annex_path(c.path) and in_unit(c.path, citation.path)]
+    if not rows or not any(c.path.count(" row ") for c in rows):
+        return Rejected(citation, Reason.UNKNOWN_PATH)
+    quote = normalise_line(citation.quote)
+    if not quote:
+        return Rejected(citation, Reason.EMPTY_QUOTE)
+    if IMAGE in quote:
+        return Rejected(citation, Reason.CONTAINS_PLACEHOLDER)
+    for row in rows:
+        if normalise_line(row.text) == quote:
+            return Verified(citation, row.path, row.start, row.end, row.text)
+    if any(quote in normalise_line(row.text) for row in rows):
+        return Rejected(citation, Reason.PARTIAL_ROW)
+    elsewhere = tuple(
+        c.path
+        for c in act.chunks
+        if is_annex_path(c.path)
+        and not in_unit(c.path, citation.path)
+        and normalise_line(c.text) == quote
+    )
+    return Rejected(citation, Reason.FOUND_ELSEWHERE if elsewhere else Reason.NOT_FOUND, elsewhere)
+
+
 def verify(citation: Citation, acts: Mapping[str, ParsedAct]) -> Verified | Rejected:
     """Accept only a verbatim quote from the unit the citation names."""
     act = acts.get(citation.celex)
@@ -193,6 +226,8 @@ def verify(citation: Citation, acts: Mapping[str, ParsedAct]) -> Verified | Reje
         return Rejected(citation, Reason.UNKNOWN_ACT)
     if act.version != citation.version:
         return Rejected(citation, Reason.VERSION_MISMATCH)
+    if is_annex_path(citation.path):
+        return _verify_row(citation, act)
     unit = unit_of(citation.path)
     span = act.span(unit) if unit else None
     if span is None:

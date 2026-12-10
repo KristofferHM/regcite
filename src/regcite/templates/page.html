@@ -13,6 +13,7 @@ answers. Every value is escaped by Jinja; nothing here is marked safe. -#}
 <h1>RegCite</h1>
 {% if service is not none %}<p>Quotes from {{ service.profile.description }}, each checked verbatim
 against the pinned text, or a refusal. Not legal advice.</p>
+<p class="scope">{{ service.scope }}</p>
 {% else %}<p>Quotes from the pinned acts, each checked verbatim against the pinned text, or a refusal.
 Not legal advice.</p>{% endif %}
 
@@ -59,8 +60,9 @@ the sentences around them are the model's words.</p>
 <p class="where">[{{ claim.number }}] {{ claim.where }}</p>
 <blockquote class="quote">{{ claim.quote }}</blockquote>
 <p class="offsets">{{ claim.offsets }}</p>
+{% if claim.row %}<pre class="row">{{ claim.row }}</pre>{% endif %}
 <details>
-<summary>Read it in article {{ claim.article }}</summary>
+<summary>{% if claim.row %}Read it in the table, {{ claim.article }}{% else %}Read it in article {{ claim.article }}{% endif %}</summary>
 {% set before, quote, after = claim.context %}
 {% if before.strip() %}<p class="around">{{ before.strip() }}</p>{% endif %}
 <blockquote class="quote">{{ quote }}</blockquote>

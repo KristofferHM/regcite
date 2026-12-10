@@ -81,6 +81,58 @@ def raw_path(root: Path, act: Act) -> Path:
     return root / f"{act.celex}.txt"
 
 
+def xhtml_path(root: Path, act: Act) -> Path:
+    return root / f"{act.celex}.xhtml"
+
+
+def fetch_xhtml(acts: list[Act], root: Path, get: Download = download) -> list[str]:
+    """Keep each act's source XHTML, for its annex tables (RC-03), if it normalises to exactly the
+    pinned text: the manifest's digest pins it, so no second digest is needed."""
+    problems = []
+    for act in acts:
+        try:
+            body = get(act.source_url)
+            found = digest(normalise(body.decode("utf-8")))
+        except (OSError, UnicodeDecodeError, CorpusError) as error:
+            problems.append(f"{act.celex}: fetch failed: {error}")
+            continue
+        if found != act.sha256:
+            problems.append(
+                f"{act.celex}: XHTML does not normalise to the pinned text, not written"
+            )
+            continue
+        root.mkdir(parents=True, exist_ok=True)
+        partial = xhtml_path(root, act).with_suffix(".part")
+        partial.write_bytes(body)
+        partial.replace(xhtml_path(root, act))
+    return problems
+
+
+def read_xhtml(root: Path, act: Act) -> str:
+    """The act's source XHTML, if it normalises to the pinned text; else CorpusError."""
+    path = xhtml_path(root, act)
+    if not path.is_file():
+        raise CorpusError(f"{act.celex}: missing {path}")
+    try:
+        xhtml = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise CorpusError(f"{act.celex}: {path} is not UTF-8") from error
+    if digest(normalise(xhtml)) != act.sha256:
+        raise CorpusError(f"{act.celex}: {path} does not normalise to the pinned text")
+    return xhtml
+
+
+def check_xhtml(acts: list[Act], root: Path) -> list[str]:
+    """Whether every act's XHTML is there and normalises to the pinned text. No network."""
+    problems = []
+    for act in acts:
+        try:
+            read_xhtml(root, act)
+        except CorpusError as error:
+            problems.append(str(error))
+    return problems
+
+
 def fetch_text(act: Act, get: Download = download) -> str:
     return normalise(get(act.source_url).decode("utf-8"))
 

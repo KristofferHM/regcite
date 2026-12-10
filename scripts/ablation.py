@@ -2,6 +2,7 @@
 
     uv run python scripts/ablation.py            # rewrites the measured block of docs/ABLATION.md
     uv run python scripts/ablation.py --print    # prints it instead
+    uv run python scripts/ablation.py --include-annexes   # RC-03: off and on, and the annex items
 
 Offline; needs the corpus, the embedding model and the reranker (scripts/fetch_corpus.py,
 scripts/fetch_model.py, scripts/fetch_model.py --reranker). Changes nothing it measures: the golden
@@ -51,6 +52,9 @@ from regcite.verify import ParsedAct
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "ABLATION.md"
 BEGIN, END = "<!-- ablation:begin -->", "<!-- ablation:end -->"
+# RC-03: the same configurations with the annex tables indexed, in a block of its own.
+ANNEX_BEGIN, ANNEX_END = "<!-- ablation-annexes:begin -->", "<!-- ablation-annexes:end -->"
+ANNEX_GOLDEN = Path("corpus") / "golden-annex.yaml"
 NO_MODEL = "no model"
 
 Ranker = Callable[[str, str, Sequence[str]], list[str]]  # (question, query, scope) -> chunk ids
@@ -237,30 +241,23 @@ def block(retrievals: Sequence[Retrieval], full: Sequence[FullPath], items: int)
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--print", action="store_true", help="print the block, write nothing")
-    args = parser.parse_args(argv)
-
+def measure(
+    acts: dict[str, ParsedAct],
+    golden: Path,
+    vectors: Path,
+    embedder: OnnxEmbedder,
+    reranker: Reranker,
+) -> tuple[list[Retrieval], list[FullPath], int]:
+    """The five configurations, and the full path on each retrieval, on one corpus and one set."""
     chosen = PROFILES[DEFAULT]
-    if chosen.golden is None:
-        print(f"ERROR the {chosen.name} profile has no golden set", file=sys.stderr)
-        return 1
-    golden = ROOT / chosen.golden
-    acts = {act.celex: act for act in load_acts(ROOT, chosen)}
     items = load_golden(golden, acts)
     chunks: list[Chunk] = [c for act in acts.values() for c in act.chunks]
     by_id = {c.chunk_id: c for c in chunks}
     units = {c.chunk_id: Unit(c.celex, c.path) for c in chunks}
     everything = len(chunks)
-
-    cache = cache_dir()
-    embedder = OnnxEmbedder(model_dir(cache))
-    vectors = chosen.vectors(cache)
     lexical = LexicalIndex(chunks)
     dense = DenseIndex(chunks, embedder, vectors)
     hybrid = HybridIndex(chunks, embedder, vectors)
-    reranker: Reranker = load_reranker(cache)
 
     # The query each question is searched by: the answer path's own, so every row asks the same.
     planner = Answerer(acts.values(), naming=chosen.naming)
@@ -320,23 +317,168 @@ def main(argv: list[str] | None = None) -> int:
             acts,
         ),
     ]
-    for f in full:
-        if any(i.verified != i.displayed for i in f.run.items):
-            print(f"ERROR {f.name}: a displayed quote does not verify", file=sys.stderr)
-            return 1
-    text = block(retrievals, full, len(items))
+    return retrievals, full, len(items)
+
+
+def unverified(full: Sequence[FullPath]) -> list[str]:
+    return [f.name for f in full if any(i.verified != i.displayed for i in f.run.items)]
+
+
+def coverage(f: FullPath) -> str:
+    run = f.run
+    return (
+        f"{sum(i.passed for i in run.items)}/{len(run.items)} pass;"
+        f" citation coverage {metric(run, 'citation_coverage')}"
+    )
+
+
+def mrr4(f: FullPath) -> str:
+    """Four places: a change of one rank in one question must show."""
+    m = f.run.metrics["mrr"]
+    return "-" if m.value is None else f"{m.value:.4f}"
+
+
+def recall_10(row: Retrieval | FullPath) -> str:
+    if isinstance(row, Retrieval):
+        return f"{row.recall_10:.3f}"
+    value = row.run.metrics["recall@10"].value
+    return "-" if value is None else f"{value:.3f}"
+
+
+def annex_block(
+    off: tuple[list[Retrieval], list[FullPath], int],
+    on: tuple[list[Retrieval], list[FullPath], int],
+    annex: tuple[list[Retrieval], list[FullPath], int],
+    rows: int,
+) -> str:
+    """The same configurations with --include-annexes, beside the same run without it."""
+    names = [r.name for r in off[0]] + [off[1][-1].name]
+    lines = [
+        ANNEX_BEGIN,
+        "",
+        f"Measured {date.today().isoformat()} at commit `{commit()}` by `uv run python"
+        " scripts/ablation.py --include-annexes`. Embedding model"
+        f" `{MODEL_ID}`, reranker `{RERANKER_ID}`. Off and on are the same run: the committed"
+        f" golden set ({off[2]} questions) without and with the {rows} annex-table rows indexed;"
+        f" the annex section is corpus/golden-annex.yaml ({annex[2]} questions, scored with"
+        " annexes on only: without them the rows they cite do not exist).",
+        "",
+        "| configuration | recall@10, 14, off | recall@10, 14, on | answer coverage, 14, off"
+        " | answer coverage, 14, on | recall@10, annex 3 | answer coverage, annex 3 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for n, name in enumerate(names):
+        cells = []
+        for measured in (off, on, annex):
+            row: Retrieval | FullPath = measured[0][n] if n < len(measured[0]) else measured[1][-1]
+            cells.append(recall_10(row))
+            cells.append(coverage(row) if isinstance(row, FullPath) else "- (ranks only)")
+        ordered = [cells[0], cells[2], cells[1], cells[3], cells[4], cells[5]]
+        lines.append(f"| {name} | " + " | ".join(ordered) + " |")
+    lines += [
+        "",
+        "The full answer path on each retrieval:",
+        "",
+        "| answer path on | 14, off | 14, on | MRR 14, off | MRR 14, on | annex 3, on"
+        " | annex citation accuracy | verification rate, all on |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for f_off, f_on, f_annex in zip(off[1], on[1], annex[1], strict=True):
+        checked = (
+            f_on.run.metrics["verification_rate"].numerator
+            + f_annex.run.metrics["verification_rate"].numerator
+        )
+        shown = (
+            f_on.run.metrics["verification_rate"].denominator
+            + f_annex.run.metrics["verification_rate"].denominator
+        )
+        lines.append(
+            f"| {f_off.name} | {coverage(f_off)} | {coverage(f_on)}"
+            f" | {mrr4(f_off)} | {mrr4(f_on)} | {coverage(f_annex)}"
+            f" | {metric(f_annex.run, 'citation_accuracy')} | {checked:g}/{shown} |"
+        )
+    lines += ["", "Per question, annexes on (pass or fail, full path):", ""]
+    lines.append("| question | " + " | ".join(f.name for f in annex[1]) + " |")
+    lines.append("|---|" + "---|" * len(annex[1]))
+    for n, item in enumerate(annex[1][0].run.items):
+        cells = ["pass" if f.run.items[n].passed else "**fail**" for f in annex[1]]
+        lines.append(f"| {item.id} | " + " | ".join(cells) + " |")
+    changed = [
+        f"{a.id} ({f_off.name})"
+        for f_off, f_on in zip(off[1], on[1], strict=True)
+        for a, b in zip(f_off.run.items, f_on.run.items, strict=True)
+        if a.passed != b.passed
+    ]
+    lines += [
+        "",
+        "Questions of the 14 whose pass or fail changed with annexes on: "
+        + (", ".join(changed) if changed else "none")
+        + ".",
+        "",
+        ANNEX_END,
+    ]
+    return "\n".join(lines)
+
+
+def write_block(text: str, begin: str, end: str) -> str | None:
+    """Put the block between its markers in docs/ABLATION.md; the problem, if it cannot."""
+    if not DOC.is_file():
+        DOC.write_text(f"# Retrieval ablation\n\n{begin}\n{end}\n", encoding="utf-8")
+    current = DOC.read_text(encoding="utf-8")
+    if current.count(begin) == 0 and begin == ANNEX_BEGIN:
+        current = current.rstrip("\n") + f"\n\n{begin}\n{end}\n"
+    if current.count(begin) != 1 or current.count(end) != 1:
+        return f"{DOC} must hold each marker once"
+    head, rest = current.split(begin)
+    _, tail = rest.split(end)
+    DOC.write_bytes((head + text + tail).encode("utf-8"))
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--print", action="store_true", help="print the block, write nothing")
+    parser.add_argument(
+        "--include-annexes",
+        action="store_true",
+        help="measure again with the annex tables indexed (RC-03); writes its own block",
+    )
+    args = parser.parse_args(argv)
+
+    chosen = PROFILES[DEFAULT]
+    if chosen.golden is None:
+        print(f"ERROR the {chosen.name} profile has no golden set", file=sys.stderr)
+        return 1
+    golden = ROOT / chosen.golden
+    cache = cache_dir()
+    embedder = OnnxEmbedder(model_dir(cache))
+    vectors = chosen.vectors(cache)
+    reranker: Reranker = load_reranker(cache)
+    acts = {act.celex: act for act in load_acts(ROOT, chosen)}
+    off = measure(acts, golden, vectors, embedder, reranker)
+    if args.include_annexes:
+        with_tables = {act.celex: act for act in load_acts(ROOT, chosen, annexes=True)}
+        rows = sum(len(a.chunks) for a in with_tables.values()) - sum(
+            len(a.chunks) for a in acts.values()
+        )
+        on = measure(with_tables, golden, vectors, embedder, reranker)
+        annex = measure(with_tables, ROOT / ANNEX_GOLDEN, vectors, embedder, reranker)
+        bad = unverified(off[1]) + unverified(on[1]) + unverified(annex[1])
+        text = annex_block(off, on, annex, rows)
+        begin, end = ANNEX_BEGIN, ANNEX_END
+    else:
+        bad = unverified(off[1])
+        text = block(off[0], off[1], off[2])
+        begin, end = BEGIN, END
+    if bad:
+        print(f"ERROR {', '.join(bad)}: a displayed quote does not verify", file=sys.stderr)
+        return 1
     if args.print:
         print(text)
         return 0
-    if not DOC.is_file():
-        DOC.write_text(f"# Retrieval ablation\n\n{BEGIN}\n{END}\n", encoding="utf-8")
-    current = DOC.read_text(encoding="utf-8")
-    if current.count(BEGIN) != 1 or current.count(END) != 1:
-        print(f"ERROR {DOC} must hold each marker once", file=sys.stderr)
+    if problem := write_block(text, begin, end):
+        print(f"ERROR {problem}", file=sys.stderr)
         return 1
-    head, rest = current.split(BEGIN)
-    _, tail = rest.split(END)
-    DOC.write_bytes((head + text + tail).encode("utf-8"))
     print(text)
     print(f"\nWrote {DOC}.")
     return 0

@@ -46,6 +46,11 @@ class Profile:
     template: Path | None = None  # a golden set's fields, to be written by its owner
     generated_baseline: Path | None = None  # the golden set in generated mode: a record (E13)
 
+    @property
+    def xhtml(self) -> Path:
+        """The source XHTML of the acts, beside their text: read only for annex tables (RC-03)."""
+        return self.raw.parent / "xhtml"
+
     def vectors(self, cache: Path) -> Path:
         """This profile's vectors; never another profile's."""
         return cache / self.name / "vectors"

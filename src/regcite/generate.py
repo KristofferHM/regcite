@@ -48,6 +48,7 @@ from regcite.answer import (
     _content_terms,
     _stem,
     render,
+    searched_units,
 )
 from regcite.llm_providers import Completion, Generator, NullProvider
 from regcite.parse import Chunk
@@ -148,7 +149,8 @@ class Generation:
     sentences_unsupported: int = 0  # of those dropped: words not held by their own quotes
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
+        shown = asdict(self) | {"answer": self.answer.as_dict()}
+        return json.dumps(shown, ensure_ascii=False, indent=2) + "\n"
 
 
 def supported(text: str, quotes: Iterable[str]) -> bool:
@@ -280,7 +282,7 @@ def _check(cited: object, given: Mapping[str, Passage], acts: Mapping[str, Parse
 
 
 def _searched(answer: Answer) -> str:
-    return f"Searched: {', '.join(answer.search.acts)}, articles only."
+    return f"Searched: {', '.join(answer.search.acts)}, {searched_units(answer.coverage_note)}."
 
 
 class Retrieves(Protocol):

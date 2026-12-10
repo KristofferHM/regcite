@@ -104,6 +104,28 @@ def add_corpus(parser: argparse.ArgumentParser) -> None:
     )
 
 
+ANNEXES = (
+    "also index the kept rows of the annex tables (RC-03, docs/ANNEXES.md), one passage per row;"
+    " needs scripts/fetch_corpus.py --xhtml. Off by default, so that the committed numbers stay"
+    " reproducible"
+)
+
+
+def add_annexes(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--include-annexes", action="store_true", help=ANNEXES)
+
+
+def annexes_of(args: argparse.Namespace) -> bool:
+    return bool(getattr(args, "include_annexes", False))
+
+
+def acts_of(args: argparse.Namespace, chosen: Profile) -> list[ParsedAct]:
+    """The profile's acts, with their annex tables if asked; the call is as it always was if not."""
+    if annexes_of(args):
+        return load_acts(args.root, chosen, annexes=True)
+    return load_acts(args.root, chosen)
+
+
 def open_reranker() -> Reranker:
     return load_reranker(cache_dir())
 
@@ -159,7 +181,7 @@ def run_generated_evaluation(args: argparse.Namespace) -> int:
     except LLMProviderError as error:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
-    acts = {act.celex: act for act in load_acts(args.root, chosen)}
+    acts = {act.celex: act for act in acts_of(args, chosen)}
     golden = args.golden or args.root / chosen.golden
     reranker = open_reranker if args.rerank else None
     answerer = Answerer(acts.values(), hybrid_loader(chosen), reranker, chosen.naming)
@@ -205,7 +227,7 @@ def run_evaluation(args: argparse.Namespace) -> int:
     chosen: Profile = args.corpus
     if not (chosen.golden and chosen.eval_baseline):  # main refuses such a profile first
         raise ProfileError(chosen.unmeasured())
-    acts = {act.celex: act for act in load_acts(args.root, chosen)}
+    acts = {act.celex: act for act in acts_of(args, chosen)}
     golden = args.golden or args.root / chosen.golden
     # One hybrid index for both variants, opened before either is timed.
     opened: list[HybridIndex] = []
@@ -271,7 +293,7 @@ def run_agent_command(args: argparse.Namespace) -> int:
     from regcite.supervisor import PLANNING, run_supervisor
 
     try:
-        acts = load_acts(args.root, args.corpus)
+        acts = acts_of(args, args.corpus)
         library = Library(acts, hybrid_loader(args.corpus))
         answerer = Answerer(acts, naming=args.corpus.naming)
         if args.mode == "supervisor":
@@ -465,7 +487,10 @@ def run_server(args: argparse.Namespace) -> int:
         return 1
     print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
     try:
-        service = open_service(args.root, chosen=args.corpus)
+        if annexes_of(args):
+            service = open_service(args.root, chosen=args.corpus, annexes=True)
+        else:
+            service = open_service(args.root, chosen=args.corpus)
     except IndexProblem as error:
         print(f"ERROR index unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)
@@ -502,7 +527,7 @@ def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | N
     except LLMProviderError as error:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
-    acts = load_acts(args.root, args.corpus)
+    acts = acts_of(args, args.corpus)
     answerer = Answerer(acts, hybrid_loader(args.corpus), reranker, args.corpus.naming)
     try:
         made = GeneratedAnswerer(answerer, acts, model).generate(args.question)
@@ -521,6 +546,7 @@ def main(argv: list[str] | None = None) -> int:
     asking.add_argument("--json", action="store_true", help="print the full response as JSON")
     asking.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     add_corpus(asking)
+    add_annexes(asking)
     asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
     asking.add_argument("--mode", choices=ANSWER_MODES, default="extractive", help=GENERATE)
     agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
@@ -536,9 +562,11 @@ def main(argv: list[str] | None = None) -> int:
     searching.add_argument("--limit", type=int, choices=range(1, 101), default=10, metavar="1-100")
     searching.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     add_corpus(searching)
+    add_annexes(searching)
     evaluating = commands.add_parser("eval", help="run the golden set, report, gate; offline")
     evaluating.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     add_corpus(evaluating)
+    add_annexes(evaluating)
     evaluating.add_argument("--golden", type=Path, help="default: corpus/golden-set.yaml")
     evaluating.add_argument(
         "--baseline",
@@ -567,6 +595,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     serving.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
     add_corpus(serving)
+    add_annexes(serving)
     serving.add_argument(
         "--log-questions",
         action="store_true",
@@ -596,7 +625,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     try:
         if args.command == "search":
-            chunks = [chunk for act in load_acts(args.root, args.corpus) for chunk in act.chunks]
+            chunks = [chunk for act in acts_of(args, args.corpus) for chunk in act.chunks]
             hits = load_hybrid(chunks, profile=args.corpus).search(args.query, args.limit)
             sys.stdout.write(search_lines(hits))
             return 0
@@ -611,7 +640,10 @@ def main(argv: list[str] | None = None) -> int:
         reranker = open_reranker if args.rerank else None
         if args.mode == "generated":
             return run_generated(args, reranker)
-        answer = ask(args.question, args.root, reranker, args.corpus)
+        if annexes_of(args):
+            answer = ask(args.question, args.root, reranker, args.corpus, annexes=True)
+        else:
+            answer = ask(args.question, args.root, reranker, args.corpus)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)

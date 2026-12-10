@@ -38,6 +38,7 @@ from regcite.answer import (
     Status,
     assemble,
     render,
+    searched_units,
 )
 from regcite.library import MAX_HITS, Library, LibraryError
 from regcite.providers import Provider, ProviderError
@@ -85,7 +86,7 @@ class AgentResponse:
     bounds: tuple[str, ...] = ()  # the bounds the run hit: "turns", "tool calls", ...
 
     def to_json(self) -> str:
-        payload = asdict(self.answer)
+        payload = self.answer.as_dict()
         payload |= {
             "tool_calls": [asdict(t) for t in self.tool_calls],
             "turns": self.turns,
@@ -353,7 +354,9 @@ def respond(
     )
     refusal = answer.refusal
     if answer.status == Status.REFUSED:
-        searched = f"Searched: {', '.join(answer.search.acts)}, articles only"
+        searched = (
+            f"Searched: {', '.join(answer.search.acts)}, {searched_units(answer.coverage_note)}"
+        )
         queries = "; ".join(repr(q) for q in run.queries) or "none"
         audited = sum(d.reason == DOES_NOT_ANSWER for d in safe)
         if audited:

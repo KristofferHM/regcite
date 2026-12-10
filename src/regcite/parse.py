@@ -94,8 +94,11 @@ def same_label(path: str) -> str:
 
 
 def in_unit(path: str, unit: str) -> bool:
-    """True if ``path`` is ``unit`` or lies inside it ("article 1" never holds "article 11")."""
-    return path == unit or path.startswith(unit + "(")
+    """True if ``path`` is ``unit`` or lies inside it ("article 1" never holds "article 11").
+    An annex holds its tables and a table its rows: "annex I table 1 row 3" (RC-03)."""
+    if path == unit or path.startswith(unit + "("):
+        return True
+    return unit.startswith("annex ") and path.startswith(unit + " ")
 
 
 def _next_letter(point: str) -> str:

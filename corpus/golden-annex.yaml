@@ -1,0 +1,55 @@
+# The golden set's annex section (RC-03): questions that only an annex table answers.
+#
+# Kept in its own file so that corpus/golden-set.yaml, its 14 items and every baseline measured on
+# them stay exactly as they were: these items are scored on their own, and only with
+# --include-annexes, which is off by default.
+#
+# author:    drafted by the assistant from the pinned text of the ETS Directive's annex tables, as
+#            the RC-03 brief asked; NOT YET APPROVED by the owner. The same rule as the main set
+#            applies: nobody who works on retrieval may change an item's cites or expected answer
+#            without the owner saying so.
+# caveat:    the three questions were asked of the answer path while it was built, so their scores
+#            are optimistic, like those of the main set.
+#
+# cites entries: {act: <CELEX>, path: <annex row path>, grade: 2|1}, as in the main set. A row path
+# names one row of one table: "annex I table 1 row 19" (docs/ANNEXES.md lists them all). Every path
+# is resolved by scripts/check_golden_set.py against the rows --include-annexes indexes.
+
+version: 1
+
+items:
+  - id: annex-01
+    question: Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid?
+    answerable: true
+    cites:
+      - {act: "32003L0087", path: "annex I table 1 row 19", grade: 2}
+    expected: >-
+      Carbon dioxide and nitrous oxide: Annex I's table lists "Production of nitric acid" with the
+      greenhouse gases "Carbon dioxide and nitrous oxide".
+    notes: >-
+      The annex is named, the row is not. Rows 20 (adipic acid) and 21 (glyoxal and glyoxylic acid)
+      list the same gases and are near-misses, not answers.
+
+  - id: annex-02
+    question: What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?
+    answerable: true
+    cites:
+      - {act: "32003L0087", path: "annex IIb table 1 row 8", grade: 2}
+    expected: >-
+      43,41 %, under Part A (distribution of funds from the Modernisation Fund corresponding to
+      Article 10(1), third subparagraph).
+    notes: >-
+      The trap: Part B (Article 10(1), fourth subparagraph) gives Poland 34,2 % (annex IIb table 2
+      row 9). Citing Part B as well is not wrong in words, but it is not what was asked; it lowers
+      citation accuracy, not the pass.
+
+  - id: annex-03
+    question: Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?
+    answerable: true
+    cites:
+      - {act: "32003L0087", path: "annex I table 1 row 7", grade: 2}
+    expected: >-
+      Carbon dioxide and perfluorocarbons, for "Production of primary aluminium or alumina".
+    notes: >-
+      No annex is named: the row must be found by its words alone. Row 8 (secondary aluminium) lists
+      carbon dioxide only and is the near-miss.

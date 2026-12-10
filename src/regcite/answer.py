@@ -45,9 +45,11 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from regcite import observe
-from regcite.corpus import CorpusError, load_manifest, raw_path
+from regcite.annex import AnnexError, is_annex_path, parse_annexes
+from regcite.corpus import CorpusError, load_manifest, raw_path, read_xhtml
 from regcite.dense import passage_text
 from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.model import MODEL_ID, ModelError
@@ -70,6 +72,22 @@ COVERAGE_NOTE = (
     "Articles only: annexes and tables are not indexed. Pinned snapshot, not necessarily"
     " current law; only the Official Journal is authentic. Not legal advice."
 )
+# With --include-annexes (RC-03): what is indexed then, and that the snapshot is still not the law.
+COVERAGE_NOTE_ANNEXES = (
+    "Articles, and the annex tables listed in docs/ANNEXES.md, one passage per row, indexed from"
+    " the pinned snapshot; other annex text and the excluded tables are not indexed. Not"
+    " necessarily current law; only the Official Journal is authentic. Not legal advice."
+)
+
+
+def coverage_note(acts: Iterable[ParsedAct]) -> str:
+    return COVERAGE_NOTE_ANNEXES if any(a.annex_tables for a in acts) else COVERAGE_NOTE
+
+
+def searched_units(note: str) -> str:
+    """What was searched, as a refusal says it."""
+    return "articles and indexed annex tables" if note == COVERAGE_NOTE_ANNEXES else "articles only"
+
 
 # Words that frame a question without saying what it is about.
 _FRAMING = frozenset(
@@ -122,6 +140,7 @@ _OUTSIDE = re.compile(
     re.IGNORECASE,
 )
 _ANNEX = re.compile(r"\bannex(?:es)?\b", re.IGNORECASE)
+_NAMED_ANNEX = re.compile(r"\bannex\s+([IVXLC]+)([ab]?)\b", re.IGNORECASE)
 _DEFINING = frozenset("define defined definition mean means".split())
 _ACT_NUMBER = re.compile(r"\b([0-9]{1,4})/([0-9]{1,4})\b(?:/(?:EC|EEC|EU)\b)?", re.IGNORECASE)
 _JUDGEMENT = re.compile(
@@ -212,6 +231,9 @@ class Claim:
     quote: str
     start: int
     end: int
+    row: str = ""
+    """For a table row (RC-03): the annex, table, columns, units and row, as the chunk states
+    them; "" for an article. Not part of the quote, which is the row's text alone."""
 
 
 @dataclass(frozen=True)
@@ -252,8 +274,15 @@ class Answer:
     retrieval_reason: str = NOT_RANKED
     reranked: str = "off"  # "on (model, ms)", or "off" with why, when it was asked for
 
+    def as_dict(self) -> dict[str, Any]:
+        shown = asdict(self)
+        for claim in shown["claims"]:
+            if not claim["row"]:
+                del claim["row"]  # an article's claim keeps the shape it always had
+        return shown
+
     def to_json(self) -> str:
-        return json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n"
+        return json.dumps(self.as_dict(), ensure_ascii=False, indent=2) + "\n"
 
 
 def _stem(token: str) -> str:
@@ -334,6 +363,10 @@ def assemble(
             observe.Checked(candidate.celex, result.path, True, result.start, result.end)
         )
         article = result.path.removeprefix("article ").split("(", 1)[0]
+        row = ""
+        if is_annex_path(result.path):
+            row = next(c.heading for c in acts[candidate.celex].chunks if c.path == result.path)
+            article = result.path.rsplit(" row ", 1)[0]
         claim = Claim(
             candidate.celex,
             candidate.version,
@@ -342,6 +375,7 @@ def assemble(
             result.text,
             result.start,
             result.end,
+            row,
         )
         if claim not in claims:
             claims.append(claim)
@@ -360,11 +394,17 @@ def assemble(
         refusal,
         tuple(dropped),
         search,
-        COVERAGE_NOTE,
+        coverage_note(acts.values()),
     )
 
 
-def _refuse(question: str, reason: RefusalReason, explanation: str, search: SearchRecord) -> Answer:
+def _refuse(
+    question: str,
+    reason: RefusalReason,
+    explanation: str,
+    search: SearchRecord,
+    note: str = COVERAGE_NOTE,
+) -> Answer:
     return Answer(
         question,
         Status.REFUSED,
@@ -374,16 +414,19 @@ def _refuse(question: str, reason: RefusalReason, explanation: str, search: Sear
         Refusal(reason, explanation),
         (),
         search,
-        COVERAGE_NOTE,
+        note,
     )
 
 
-def load_acts(root: Path, chosen: Profile | None = None) -> list[ParsedAct]:
+def load_acts(root: Path, chosen: Profile | None = None, annexes: bool = False) -> list[ParsedAct]:
     """Read every act of the profile's manifest, or none: a missing or altered act is an error.
-    Offline. Only the profile's own files are read."""
+    Offline. Only the profile's own files are read. With ``annexes`` (``--include-annexes``,
+    RC-03), each act also gets a chunk per kept row of its annex tables, from its source XHTML,
+    which must normalise to the pinned text."""
     chosen = chosen or PROFILES[DEFAULT]
     texts, problems = [], []
-    for act in load_manifest(root / chosen.manifest):
+    pinned = load_manifest(root / chosen.manifest)
+    for act in pinned:
         path = raw_path(root / chosen.raw, act)
         if not path.is_file():
             problems.append(f"{act.celex}: missing {path}")
@@ -395,7 +438,18 @@ def load_acts(root: Path, chosen: Profile | None = None) -> list[ParsedAct]:
         texts.append((act, content.decode("utf-8")))
     if problems:
         raise CorpusError("; ".join(problems))
-    return [ParsedAct.from_text(text, act.celex, act.version) for act, text in texts]
+    parsed = [ParsedAct.from_text(text, act.celex, act.version) for act, text in texts]
+    if not annexes:
+        return parsed
+    with_tables = []
+    for act, articles in zip(pinned, parsed, strict=True):
+        xhtml = read_xhtml(root / chosen.xhtml, act)
+        try:
+            rows = parse_annexes(xhtml, articles.text, act.celex, act.version).chunks
+        except AnnexError as error:
+            raise CorpusError(str(error)) from error
+        with_tables.append(replace(articles, chunks=articles.chunks + rows, annex_tables=True))
+    return with_tables
 
 
 class Answerer:
@@ -421,7 +475,12 @@ class Answerer:
         self.rerankings: list[Reranking] = []  # one per reranked question, in order asked
         self.reranker_load_ms: float | None = None
         self._acts = by_celex(acts)
+        self._note = coverage_note(self._acts.values())
         chunks = [c for act in self._acts.values() for c in act.chunks]
+        # Annexes with an indexed table, by act: a question may name only these (RC-03).
+        self._annexes = {
+            (c.celex, c.path.split(" table ", 1)[0]) for c in chunks if is_annex_path(c.path)
+        }
         self._chunks = {c.chunk_id: c for c in chunks}
         self._order = {c.chunk_id: i for i, c in enumerate(chunks)}
         self._index = LexicalIndex(chunks)
@@ -434,7 +493,10 @@ class Answerer:
         for c in chunks:
             whole = self._by_article.setdefault((c.celex, c.article), set())
             whole |= self._stems[c.chunk_id]
-        self._subjects = set().union(*self._titles.values())
+        # A subject word is one an article's title uses; a table row's description is no title.
+        self._subjects = set().union(
+            *(t for n, t in self._titles.items() if not is_annex_path(self._chunks[n].path))
+        )
         self._defined: dict[tuple[str, ...], str] = {}  # a term's stems, and how it is written
         for c in chunks:
             for term in sorted(defined_terms(c)):
@@ -738,7 +800,7 @@ class Answerer:
         wanted: dict[str, Chunk] = {}
         for chunk in chunks:
             wanted[chunk.chunk_id] = chunk
-            if chunk.text.rstrip().endswith(":"):
+            if chunk.text.rstrip().endswith(":") and not is_annex_path(chunk.path):
                 for other in self._acts[chunk.celex].chunks:
                     if other.start <= chunk.start or not in_unit(other.path, chunk.path):
                         continue
@@ -765,7 +827,23 @@ class Answerer:
         if _PRICE.search(question):
             return "The question asks for a price or a cost, which RegCite does not give."
         if _ANNEX.search(question):
-            return "The question asks about an annex, and annexes are not indexed."
+            if not self._annexes:
+                return "The question asks about an annex, and annexes are not indexed."
+            for named in _NAMED_ANNEX.finditer(question):
+                name = f"annex {named[1].upper()}{named[2].lower()}"
+                if not any((celex, name) in self._annexes for celex in scope):
+                    return (
+                        f"The question asks about A{name[1:]}, and none of its tables is indexed"
+                        " in the acts searched; only the tables listed in docs/ANNEXES.md are."
+                    )
+            naming = {"annex", "annexes"} | {
+                m[0].split()[-1].lower() for m in _NAMED_ANNEX.finditer(question)
+            }
+            if terms and set(terms) <= naming:
+                return (
+                    "The question asks about an annex as a whole; only the rows of its tables"
+                    " are indexed, so a question must ask what a row states."
+                )
         vocabulary = set().union(*(self._vocabulary[celex] for celex in scope))
         unknown = [t for t in terms if _stem(t) not in vocabulary]
         known = len(terms) - len(unknown)
@@ -782,7 +860,7 @@ class Answerer:
             return None
         record = self._record((), (), 0, scope)
         explanation = self._explain(problem, scope)
-        return _refuse(question, RefusalReason.OUT_OF_SCOPE, explanation, record)
+        return _refuse(question, RefusalReason.OUT_OF_SCOPE, explanation, record, self._note)
 
     def ask(self, question: str) -> Answer:
         spelled = question
@@ -824,7 +902,11 @@ class Answerer:
             problem = "The indexed text has no " + ", ".join(missing) + "."
         if problem:
             return _refuse(
-                question, RefusalReason.OUT_OF_SCOPE, self._explain(problem, scope), record
+                question,
+                RefusalReason.OUT_OF_SCOPE,
+                self._explain(problem, scope),
+                record,
+                self._note,
             )
         if references and 1 < len(scope) < len(self._acts):
             problem = "Several acts are named beside an article number; ask about one at a time."
@@ -833,6 +915,7 @@ class Answerer:
                 RefusalReason.INSUFFICIENT_EVIDENCE,
                 self._explain(problem, scope),
                 record,
+                self._note,
             )
         if not terms and not references:
             return _refuse(
@@ -840,6 +923,7 @@ class Answerer:
                 RefusalReason.INSUFFICIENT_EVIDENCE,
                 self._explain("The question has no words to search for.", scope),
                 record,
+                self._note,
             )
 
         if references:
@@ -856,6 +940,7 @@ class Answerer:
                         "Only a defined term is left to search for, not its context.", scope
                     ),
                     record,
+                    self._note,
                 )
             evidence = self._own_meaning(definitions)
         else:
@@ -868,6 +953,7 @@ class Answerer:
                 RefusalReason.INSUFFICIENT_EVIDENCE,
                 self._explain(problem, scope),
                 record,
+                self._note,
             )
         return assemble(question, citations, self._acts, record)
 
@@ -907,14 +993,17 @@ class Answerer:
             answer = assemble(question, citations, self._acts, record)
         else:
             problem = self._explain(self._missing(considered, terms), scope)
-            answer = _refuse(question, RefusalReason.INSUFFICIENT_EVIDENCE, problem, record)
+            answer = _refuse(
+                question, RefusalReason.INSUFFICIENT_EVIDENCE, problem, record, self._note
+            )
         mode = "hybrid" if self._hybrid else "lexical"
         return replace(
             answer, retrieval=mode, retrieval_reason=self._retrieval_reason, reranked=reranked
         )
 
     def _explain(self, problem: str, scope: Iterable[str]) -> str:
-        return f"{problem} Searched: {', '.join(self._names(scope))}, articles only."
+        units = searched_units(self._note)
+        return f"{problem} Searched: {', '.join(self._names(scope))}, {units}."
 
 
 def ask(
@@ -922,10 +1011,11 @@ def ask(
     root: Path,
     reranker: Callable[[], Reranker] | None = None,
     chosen: Profile | None = None,
+    annexes: bool = False,
 ) -> Answer:
     """Load the profile's corpus under ``root`` and answer one question."""
     chosen = chosen or PROFILES[DEFAULT]
-    return answerer_for(chosen, load_acts(root, chosen), reranker).ask(question)
+    return answerer_for(chosen, load_acts(root, chosen, annexes), reranker).ask(question)
 
 
 def answerer_for(
@@ -955,6 +1045,7 @@ def render(answer: Answer) -> str:
             f"[{number}] {claim.celex} ({claim.version}), {claim.path},"
             f" characters {claim.start}-{claim.end}"
         )
+        lines += [f"    {line}" for line in claim.row.split("\n") if claim.row]
         lines += (
             [f'    "{claim.quote}"']
             if "\n" not in claim.quote

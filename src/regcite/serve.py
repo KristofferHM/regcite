@@ -215,7 +215,7 @@ class Server:
             "request_id": request_id,
             "mode": mode,
             "question_logged": log_questions,
-            "answer": asdict(answer),
+            "answer": answer.as_dict(),
             **extra,
             "trace": traced,
         }
@@ -367,6 +367,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
                 "quote": claim.quote,
                 "article": claim.article,
                 "context": service.context(claim),
+                "row": claim.row,
             }
             for number, claim in enumerate(answer.claims, 1)
         ]

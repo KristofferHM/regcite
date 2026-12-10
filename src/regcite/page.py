@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from regcite.answer import Answer, Answerer, Claim, load_acts
+from regcite.answer import Answer, Answerer, Claim, coverage_note, load_acts
 from regcite.corpus import load_manifest
 from regcite.generated_eval import SIDE_BY_SIDE
 from regcite.hybrid import HybridIndex, load_hybrid
@@ -66,6 +66,8 @@ class Service:
 
     def __post_init__(self) -> None:
         self.chunks = {c.chunk_id: c for act in self.acts.values() for c in act.chunks}
+        # What is indexed, said before anything is asked (RC-03).
+        self.scope = coverage_note(self.acts.values())
 
     def ask(self, question: str) -> Answer:
         with self.lock:  # sessions are threads, and the answerer opens its index on first use
@@ -205,6 +207,7 @@ def open_service(
     root: Path,
     load: Callable[[list[Chunk]], HybridIndex] | None = None,
     chosen: Profile | None = None,
+    annexes: bool = False,
 ) -> Service:
     """Load the profile's corpus and build its index now, or raise; nothing is left for the first
     visitor. Unlike ``ask``, which falls back to lexical search, the page does not start without
@@ -218,7 +221,7 @@ def open_service(
 
     manifest = root / chosen.manifest
     pinned = load_manifest(manifest)
-    acts = {act.celex: act for act in load_acts(root, chosen)}
+    acts = {act.celex: act for act in load_acts(root, chosen, annexes)}
     entries = yaml.safe_load(manifest.read_text(encoding="utf-8"))["acts"]
     names = {str(e["celex"]): str(e.get("name") or e["celex"]) for e in entries}
     chunks = [c for act in acts.values() for c in act.chunks]

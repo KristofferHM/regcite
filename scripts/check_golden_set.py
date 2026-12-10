@@ -9,6 +9,10 @@ build instead of quietly lowering a score.
 Run:
     uv run python scripts/check_golden_set.py            # uses corpus/golden-set.yaml
     uv run python scripts/check_golden_set.py PATH       # any other set
+    uv run python scripts/check_golden_set.py corpus/golden-annex.yaml   # the annex section
+
+A set that cites an annex row ("annex I table 1 row 19", RC-03) is resolved against the rows that
+--include-annexes indexes, so it needs the source XHTML (scripts/fetch_corpus.py --xhtml).
 """
 
 from __future__ import annotations
@@ -19,7 +23,8 @@ from typing import Any
 
 import yaml
 
-from regcite.corpus import load_manifest
+from regcite.annex import parse_annexes
+from regcite.corpus import CorpusError, load_manifest, read_xhtml
 from regcite.parse import parse_act
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,13 +41,27 @@ def load_set(path: Path) -> dict[str, Any]:
     return data
 
 
-def paths_by_act(root: Path) -> dict[str, set[str]]:
-    """Every parser path in every pinned act, keyed by CELEX."""
+def paths_by_act(root: Path, annexes: bool = False) -> dict[str, set[str]]:
+    """Every parser path in every pinned act, keyed by CELEX; with ``annexes``, every indexed
+    annex row too, and the tables and annexes that hold them."""
     known: dict[str, set[str]] = {}
     for act in load_manifest(root / "corpus" / "manifest.yaml"):
         text = (root / "data" / "raw" / f"{act.celex}.txt").read_text(encoding="utf-8")
         known[act.celex] = {chunk.path for chunk in parse_act(text, act.celex, act.version)}
+        if annexes:
+            xhtml = read_xhtml(root / "data" / "xhtml", act)
+            for chunk in parse_annexes(xhtml, text, act.celex, act.version).chunks:
+                table = chunk.path.rsplit(" row ", 1)[0]
+                known[act.celex] |= {chunk.path, table, table.split(" table ", 1)[0]}
     return known
+
+
+def cites_annexes(data: dict[str, Any]) -> bool:
+    return any(
+        isinstance(cite, dict) and str(cite.get("path", "")).startswith("annex ")
+        for item in items_of(data)
+        for cite in item.get("cites") or []
+    )
 
 
 def items_of(data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -113,8 +132,8 @@ def main(argv: list[str]) -> int:
     path = Path(argv[1]) if len(argv) > 1 else SET_PATH
     try:
         data = load_set(path)
-        known = paths_by_act(ROOT)
-    except (OSError, ValueError, yaml.YAMLError) as exc:
+        known = paths_by_act(ROOT, cites_annexes(data))
+    except (OSError, ValueError, yaml.YAMLError, CorpusError) as exc:
         print(f"golden set: {exc}")
         return 2
 
