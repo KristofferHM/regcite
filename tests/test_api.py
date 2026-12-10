@@ -208,6 +208,25 @@ def test_healthz_states_the_index_the_acts_and_their_digests(service: Service) -
     assert health["traces"]["bound"] == RING_SIZE
 
 
+def test_every_response_names_the_commit_it_was_built_from(
+    service: Service, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sha = "28b5d15" + "0" * 33
+    monkeypatch.setenv("REGCITE_COMMIT", sha)
+    monkeypatch.setenv("CONTAINER_APP_REVISION", "regcite--abc123")
+    with app_client(service) as client:
+        health = client.get("/healthz")
+        assert health.headers["X-RegCite-Commit"] == sha
+        assert health.json()["commit"] == sha
+        assert health.json()["revision"] == "regcite--abc123"
+        assert client.get("/no-such-page").headers["X-RegCite-Commit"] == sha
+    # Not a full sha (unset, or anything injected): "unknown", never echoed.
+    for value in ("", "main", "abc\r\nSet-Cookie: x=1"):
+        monkeypatch.setenv("REGCITE_COMMIT", value)
+        with app_client(service) as client:
+            assert client.get("/healthz").headers["X-RegCite-Commit"] == "unknown"
+
+
 # The trace.
 
 

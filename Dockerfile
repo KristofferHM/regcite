@@ -33,7 +33,11 @@ RUN python -m pip uninstall --yes --root-user-action=ignore pip \
 WORKDIR /app
 # Owned by root: the running user can read it and change nothing.
 COPY --from=build /app /app
-ENV PATH=/app/.venv/bin:$PATH \
+# The commit this image is built from; the deploy workflow passes it (the build has no .git).
+# Shown as X-RegCite-Commit and in /healthz, so the live app can be tied to a commit.
+ARG REGCITE_COMMIT=unknown
+ENV REGCITE_COMMIT=$REGCITE_COMMIT \
+    PATH=/app/.venv/bin:$PATH \
     PYTHONPATH=/app/src \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

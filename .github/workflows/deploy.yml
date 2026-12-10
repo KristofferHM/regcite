@@ -80,7 +80,7 @@ jobs:
       - name: Build the image in the registry
         env:
           ACR_NAME: ${{ vars.ACR_NAME }}
-        run: az acr build --registry "$ACR_NAME" --image "$IMAGE:$GITHUB_SHA" .
+        run: az acr build --registry "$ACR_NAME" --image "$IMAGE:$GITHUB_SHA" --build-arg "REGCITE_COMMIT=$GITHUB_SHA" .
 
       # By the tag this run just pushed, which no other run writes: newest-first listing could
       # pick up another build. A tag can be moved; the digest found here cannot.

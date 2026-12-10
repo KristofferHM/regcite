@@ -2,7 +2,8 @@
 
     POST /ask              {"question": "...", "mode": "extractive" | "agent" | "generated"}
                            -> answer and trace
-    GET  /healthz          the profile, its index, acts, passage count and digests; 503 without
+    GET  /healthz          the build's commit, the profile, its index, acts, passage count and
+                           digests; 503 without
     GET  /                 the page, rendered here: a form and the answer, no JavaScript
     GET  /trace/{id}       the trace of a recent request, from a bounded ring in memory
     GET  /metrics          counts, stage times, refusal and verification rates, tokens; JSON
@@ -11,6 +12,8 @@ The index is loaded before the port is opened, so a server that answers has one.
 carries a policy that lets the browser run no script and send nothing elsewhere.
 """
 
+import os
+import re
 import threading
 import time
 import uuid
@@ -56,6 +59,16 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 FOLDER = Path(__file__).with_name("templates")
+_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+def build_commit() -> str:
+    """The commit the image was built from: REGCITE_COMMIT, set at build time by the deploy
+    workflow (the image holds no .git). Anything but a full sha reads "unknown"."""
+    value = os.environ.get("REGCITE_COMMIT", "")
+    return value if _SHA.fullmatch(value) else "unknown"
+
+
 MODES = ("extractive", "agent", "generated")
 
 
@@ -241,6 +254,9 @@ class Server:
             counts[chunk.celex] = counts.get(chunk.celex, 0) + 1
         return 200, {
             "status": "ok",
+            "commit": build_commit(),
+            # Set by Azure Container Apps; None anywhere else.
+            "revision": os.environ.get("CONTAINER_APP_REVISION") or None,
             "profile": service.profile.name,
             "acts": sorted(service.acts),
             "passages": len(service.chunks),
@@ -275,11 +291,13 @@ class Policy:
             await self.app(scope, receive, send)
             return
 
+        commit = {"X-RegCite-Commit": build_commit()}  # which build answered, on every response
+
         async def with_policy(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = [(k, v) for k, v in message.get("headers", [])]
                 present = {k.lower() for k, _ in headers}
-                for name, value in HEADERS.items():
+                for name, value in (HEADERS | commit).items():
                     if name.lower().encode("latin-1") not in present:
                         headers.append((name.lower().encode("latin-1"), value.encode("latin-1")))
                 message["headers"] = headers
