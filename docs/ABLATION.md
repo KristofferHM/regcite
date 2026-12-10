@@ -104,3 +104,53 @@ times its latency.
 Nothing in this slice: an ablation measures what exists. For slice B, the evidence says keep
 hybrid, keep the reranker off by default, and spend effort on the top-3 choice of the composer (the
 reranker's failure is a near-duplicate across acts), not on recall.
+
+## With the annex tables (RC-03)
+
+The same configurations again with `--include-annexes`, which indexes the 53 rows of the three
+annex tables that can be read ([ANNEXES.md](ANNEXES.md)), beside the same run without it, and on the
+three annex-only questions of `corpus/golden-annex.yaml`. Rerun with
+`uv run python scripts/ablation.py --include-annexes`; only the block below is rewritten.
+
+<!-- ablation-annexes:begin -->
+
+Measured 2026-12-10 at commit `28b5d1572822` by `uv run python scripts/ablation.py --include-annexes`. Embedding model `BAAI/bge-small-en-v1.5`, reranker `Xenova/ms-marco-MiniLM-L-6-v2`. Off and on are the same run: the committed golden set (14 questions) without and with the 53 annex-table rows indexed; the annex section is corpus/golden-annex.yaml (3 questions, scored with annexes on only: without them the rows they cite do not exist).
+
+| configuration | recall@10, 14, off | recall@10, 14, on | answer coverage, 14, off | answer coverage, 14, on | recall@10, annex 3 | answer coverage, annex 3 |
+|---|---|---|---|---|---|---|
+| 1. dense only | 0.639 | 0.639 | - (ranks only) | - (ranks only) | 1.000 | - (ranks only) |
+| 2. bm25 only | 0.667 | 0.667 | - (ranks only) | - (ranks only) | 1.000 | - (ranks only) |
+| 3. hybrid (RRF) | 0.681 | 0.681 | - (ranks only) | - (ranks only) | 1.000 | - (ranks only) |
+| 4. hybrid + rerank | 0.750 | 0.750 | - (ranks only) | - (ranks only) | 1.000 | - (ranks only) |
+| 5. hybrid + rerank + verifier | 0.750 | 0.750 | 12/14 pass; citation coverage 0.846 (11/13) | 12/14 pass; citation coverage 0.846 (11/13) | 1.000 | 3/3 pass; citation coverage 1.000 (3/3) |
+
+The full answer path on each retrieval:
+
+| answer path on | 14, off | 14, on | MRR 14, off | MRR 14, on | annex 3, on | annex citation accuracy | verification rate, all on |
+|---|---|---|---|---|---|---|---|
+| bm25 + answer + verifier | 12/14 pass; citation coverage 0.846 (11/13) | 12/14 pass; citation coverage 0.846 (11/13) | 0.6389 | 0.6389 | 3/3 pass; citation coverage 1.000 (3/3) | 0.750 (3/4) | 95/95 |
+| hybrid + answer + verifier (shipped) | 13/14 pass; citation coverage 0.923 (12/13) | 13/14 pass; citation coverage 0.923 (12/13) | 0.6032 | 0.6028 | 3/3 pass; citation coverage 1.000 (3/3) | 0.750 (3/4) | 94/94 |
+| 5. hybrid + rerank + verifier | 12/14 pass; citation coverage 0.846 (11/13) | 12/14 pass; citation coverage 0.846 (11/13) | 0.6319 | 0.6319 | 3/3 pass; citation coverage 1.000 (3/3) | 0.750 (3/4) | 95/95 |
+
+Per question, annexes on (pass or fail, full path):
+
+| question | bm25 + answer + verifier | hybrid + answer + verifier (shipped) | 5. hybrid + rerank + verifier |
+|---|---|---|---|
+| annex-01 | pass | pass | pass |
+| annex-02 | pass | pass | pass |
+| annex-03 | pass | pass | pass |
+
+Questions of the 14 whose pass or fail changed with annexes on: none.
+
+<!-- ablation-annexes:end -->
+
+**The annexes add a capability and almost no noise.** On the 14, nothing moves that the table
+rounds to: recall@10 and answer coverage are identical in every configuration, and no question
+changes between pass and fail. The one change is below the third decimal: the shipped path's MRR
+goes from 0.6032 to 0.6028, because 53 more passages shift BM25's collection statistics and two
+article passages of mrv-07 swap ranks 14 and 15; no annex row is among them. That is enough to fail
+the gate, which is why the flag is off by default. The three annex questions pass on every
+retrieval, with the required row first; the one weakness is annex-02, which also quotes the Part B
+row for Poland (citation accuracy 3/4). Three questions drafted by the party being measured are a
+smoke test of the capability, not evidence of its quality.
+

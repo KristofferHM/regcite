@@ -23,6 +23,7 @@ As asker I want values that live in annex tables.
 - Given a table row, when chunked, then it keeps annex id, headers and units.
 - Given an unparseable table, when indexing, then it is reported and excluded, never flattened into nonsense.
 - Given RC-03 is not built, when indexing, then annexes are excluded and listed, and answers and refusals say so.
+- Status: built behind `--include-annexes`, off by default. 3 tables kept (53 rows), 69 excluded and listed in `docs/ANNEXES.md`; measured in EVALUATION.md ("Annex tables").
 
 ## B Retrieval
 
