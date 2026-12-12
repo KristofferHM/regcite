@@ -1,5 +1,7 @@
 # Five-minute demo
 
+> The rehearsed, timed five-minute script is [DEMO.md](../DEMO.md) at the root. This page is the earlier plan, kept for its blanks the owner fills.
+
 Run locally with Wi-Fi off; show Azure only if it is live. Expected articles are deliberately absent here: before rehearsal the owner fills the blanks from their own golden set, not from system output.
 
 ## 0:00 Opening (30 s)

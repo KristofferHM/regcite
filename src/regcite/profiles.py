@@ -45,6 +45,8 @@ class Profile:
     agent_baseline: Path | None = None
     template: Path | None = None  # a golden set's fields, to be written by its owner
     generated_baseline: Path | None = None  # the golden set in generated mode: a record (E13)
+    # Every committed generated-mode record the page shows, one column each (E13, FDE-B).
+    generated_records: tuple[Path, ...] = ()
 
     @property
     def xhtml(self) -> Path:
@@ -102,6 +104,10 @@ PROFILES = {
         scenarios=Path("corpus/agent-scenarios"),
         agent_baseline=Path("corpus/agent-eval-baseline.json"),
         generated_baseline=Path("corpus/eval-generated-baseline.json"),
+        generated_records=(
+            Path("corpus/eval-generated-baseline.json"),
+            Path("corpus/eval-generated-azure.json"),
+        ),
     ),
     "reach": Profile(
         "reach",

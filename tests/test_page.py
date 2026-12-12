@@ -25,8 +25,17 @@ from regcite.answer import Answer, Dropped
 from regcite.cli import main
 from regcite.hybrid import HybridIndex
 from regcite.model import ModelError, Vectors
-from regcite.page import IndexProblem, Service, agent_figures, eval_figures, open_service
+from regcite.page import (
+    PROVIDERS,
+    IndexProblem,
+    Service,
+    agent_figures,
+    eval_figures,
+    mode_figures,
+    open_service,
+)
 from regcite.parse import Chunk
+from regcite.profiles import PROFILES
 from regcite.verify import ParsedAct
 from tests.conftest import MRV, ROOT
 
@@ -333,6 +342,53 @@ def test_numbers_on_the_page_are_those_of_the_committed_files(client: TestClient
         assert (name in text) == (not ok)
 
 
+def test_every_committed_generated_record_is_on_the_page() -> None:
+    """A record committed but not listed would leave the page showing an older run (FDE-B)."""
+    committed = {p.name for p in (ROOT / "corpus").glob("eval-generated*.json")}
+    listed = {p.name for p in PROFILES["maritime"].generated_records}
+    assert committed == listed
+
+
+def test_the_mode_table_shows_each_generated_record_dated_and_labelled(
+    client: TestClient,
+) -> None:
+    """Read each committed record here, independently of the page code: if a report changes and
+    the page does not, or the page shows only one of them, this fails."""
+    page = Page(client.get("/").text)
+    modes = next(t for t in page.tables if t[0][1].startswith("Extractive: "))
+    header, rows = modes[0], {row[0]: row for row in modes[1:]}
+    records = [
+        json.loads((ROOT / path).read_text("utf-8"))
+        for path in PROFILES["maritime"].generated_records
+    ]
+    records.sort(key=lambda r: r["measured_on"], reverse=True)
+    assert len(header) == 2 + len(records)
+    for column, record in enumerate(records, start=2):
+        label = header[column]
+        assert PROVIDERS[record["inputs"]["provider"]] in label
+        assert f"model {record['model']}" in label
+        assert f"measured {record['measured_on']} at commit {record['commit']}" in label
+        items = record["items"]
+        assert rows["items passed"][column] == f"{sum(items.values())}/{len(items)}"
+        for name in ("verification_rate", "refusal_accuracy", "citation_coverage"):
+            m = record["metrics"][name]
+            assert rows[name][column] == (
+                f"{m['value']:.4f} ({m['numerator']:g}/{m['denominator']:g})"
+            )
+    # The newest record leads: the deployed app's provider, not the older run.
+    assert "Azure OpenAI" in header[2]
+
+
+def test_a_broken_generated_record_does_not_hide_the_others(tmp_path: Path) -> None:
+    good = ROOT / "corpus" / "eval-generated-azure.json"
+    broken = tmp_path / "eval-generated-baseline.json"
+    broken.write_text(json.dumps({"model": "", "measured_on": "2026-12-08"}), "utf-8")
+    figures = mode_figures(ROOT / "corpus" / "eval-baseline.json", [broken, good], {})
+    assert len(figures.columns) == 3
+    assert figures.columns[2].startswith("Generated, Azure OpenAI: model azure:chat;")
+    assert "eval-generated-baseline.json does not name its model" in figures.problem
+
+
 def test_no_number_is_typed_into_the_page() -> None:
     sources = (TEMPLATE, ROOT / "src" / "regcite" / "page.py", Path(serve.__file__))
     for source in sources:
@@ -615,6 +671,15 @@ def test_the_dockerfile_keeps_its_promises() -> None:
     assert not any(re.match(r"(COPY|ADD) \. ", line) for line in lines)
     for name in re.findall(r"^COPY (?!--from)(.+) \S+$", text, re.MULTILINE):
         assert all((ROOT / source).exists() for source in name.split()), name
+
+
+def test_the_image_holds_every_record_the_page_shows() -> None:
+    """A record left out of the image is a column missing from the deployed page."""
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8").replace("\\\n", " ")
+    copied = {s for line in text.splitlines() if line.startswith("COPY ") for s in line.split()}
+    chosen = PROFILES["maritime"]
+    shown = [chosen.eval_baseline, chosen.agent_baseline, *chosen.generated_records]
+    assert [p.as_posix() for p in shown if p and p.as_posix() not in copied] == []
 
 
 def test_the_image_installs_no_streamlit() -> None:

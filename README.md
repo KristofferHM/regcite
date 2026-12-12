@@ -2,11 +2,12 @@
 
 - **What:** cited answers about EU maritime emissions law (ETS, MRV, FuelEU): every claim a quote checked verbatim against the pinned act, or a refusal that says why.
 - **Caveat:** a [reference engagement](docs/ENGAGEMENT.md), built alone as if for a client; the client is synthetic, the system and its numbers are real.
-- **Evaluate it in one command:** `uv run regcite eval` (after the one-time `uv sync`, `scripts/fetch_corpus.py` and `scripts/fetch_model.py`); no key, no network.
+- **Evaluate it in one command:** `uv run regcite eval` (after the one-time `uv sync`, `scripts/fetch_corpus.py` and `scripts/fetch_model.py`, which need the network); then no key, no network. The first run embeds every passage, about 2.5 minutes on a laptop CPU; later runs take under a minute. Its reranking comparison is skipped, and says so, until `scripts/fetch_model.py --reranker` has run. A fresh-clone run of every command below, timed: [STRANGER-TEST.md](docs/STRANGER-TEST.md).
 - **Start with** [docs/ENGAGEMENT.md](docs/ENGAGEMENT.md), then [the ablation](docs/ABLATION.md) and [the field notes](docs/FIELD-NOTES.md).
 
 **Live:** <https://regcite.thankfulgrass-0c0dbf29.swedencentral.azurecontainerapps.io> — Azure Container Apps, one replica
-maximum, scaled to zero when idle, so the first request after a quiet spell takes about 25 seconds. Verified on the
+maximum, scaled to zero when idle, so the first request after a quiet spell takes about 30 seconds (30.7 s measured on
+12 Dec 2026; 0.25 s warm). Verified on the
 deployed instance on 4 Dec 2026: `/healthz` reported 1,132 passages across the three acts; "What must the monitoring
 plan contain?" returned 35 quotes each with its CELEX, article path and character offsets; "How much does an EU
 allowance cost in 2026?" was refused as out of scope, naming what was searched; `POST /ask` returned the same answer
@@ -15,7 +16,7 @@ no question text in the trace) and `GET /trace/{id}` served it back. The page is
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are to be measured against an owner-written golden set that gates CI.
 
-**Status, evening E11:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one; with `--include-annexes` (RC-03, off by default) the 53 rows of the three annex tables that can be read are indexed and quoted row by row, and the 69 tables that cannot are listed with their reasons ([ANNEXES.md](docs/ANNEXES.md)). `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and `regcite agent-eval` scores it on scripted scenarios ([results](docs/AGENT-EVAL.md)); no real model has been measured. `--mode supervisor` runs the same tools through a LangGraph graph that plans sub-questions, researches each and audits every verified quote for relevance; on the scripted scenarios it removed two irrelevant answers and refused ten correct ones, so the single agent stays the default ([comparison](docs/AGENT-EVAL.md#single-agent-or-supervisor), [ADR 0011](docs/adr/0011-supervisor-graph.md)). `regcite serve` is one FastAPI process: `POST /ask` returns the answer with a JSON trace of the request (stage timings, ranks and scores, verifier results; no question text unless `--log-questions`), `GET /healthz` the loaded index and its digests, and `GET /` a server-rendered page that works with JavaScript off and shows each quote with its act, article path and offsets, refusals with their reasons, and the committed numbers. Traces of the last 100 requests are held in memory only. A cross-encoder reranker (`--rerank on`) is built and measured, and ships off: on the golden set it made the answers worse and slower ([evaluation](docs/EVALUATION.md#reranking-rc-05)). **By default, no command but `agent` uses a language model.** E13 adds `--mode generated` to `ask`, `eval`, `POST /ask` and the page: a language model (NVIDIA's `nemotron-3.5-lightning-30b-a3b`, selected by `REGCITE_LLM_PROVIDER=nvidia`) writes sentences over the retrieved passages, and a sentence is shown only if it rests on a quote that verifies and holds its words. Measured on the golden set it passes 10/14 items against extractive's 13/14, so extractive stays the default ([both modes](docs/EVALUATION.md#generated-mode-e13)).
+**Status, evening E11:** what runs is the pinned corpus fetch, the leak check, CI, and `regcite ask` over the articles of three acts (ETS Directive, MRV, FuelEU Maritime): lexical search, quoted passages checked verbatim, or a refusal, with no language model. Annexes are not indexed, and it refuses questions that name one; with `--include-annexes` (RC-03, off by default) the 53 rows of the three annex tables that can be read are indexed and quoted row by row, and the 69 tables that cannot are listed with their reasons ([ANNEXES.md](docs/ANNEXES.md)). `regcite search` lists passages by hybrid search: BM25 and a small local neural embedding model (bge-small-en-v1.5, ONNX, CPU), fused by reciprocal rank fusion; `regcite ask` ranks by it too when the model is there, and says so when it is not. `regcite eval` runs the golden set and fails on a drop below `corpus/eval-baseline.json`; the set is small and its failures were used to write the rules, so its numbers are optimistic. `regcite agent` lets a chat model choose what to look up and quote, through three read-only tools; every quote is verified, the model's own words are never shown, and `regcite agent-eval` scores it on scripted scenarios ([results](docs/AGENT-EVAL.md)); no real model has been measured. `--mode supervisor` runs the same tools through a LangGraph graph that plans sub-questions, researches each and audits every verified quote for relevance; on the scripted scenarios it removed two irrelevant answers and refused ten correct ones, so the single agent stays the default ([comparison](docs/AGENT-EVAL.md#single-agent-or-supervisor), [ADR 0011](docs/adr/0011-supervisor-graph.md)). `regcite serve` is one FastAPI process: `POST /ask` returns the answer with a JSON trace of the request (stage timings, ranks and scores, verifier results; no question text unless `--log-questions`), `GET /healthz` the loaded index and its digests, and `GET /` a server-rendered page that works with JavaScript off and shows each quote with its act, article path and offsets, refusals with their reasons, and the committed numbers. Traces of the last 100 requests are held in memory only. A cross-encoder reranker (`--rerank on`) is built and measured, and ships off: on the golden set it made the answers worse and slower ([evaluation](docs/EVALUATION.md#reranking-rc-05)). **By default, no command but `agent` uses a language model.** E13 adds `--mode generated` to `ask`, `eval`, `POST /ask` and the page: a language model (NVIDIA's `nemotron-3.5-lightning-30b-a3b`, selected by `REGCITE_LLM_PROVIDER=nvidia`) writes sentences over the retrieved passages, and a sentence is shown only if it rests on a quote that verifies and holds its words. Measured on the golden set it passes 10/14 items against extractive's 13/14, so extractive stays the default ([both modes](docs/EVALUATION.md#generated-mode-e13)). The same run through Azure OpenAI (`REGCITE_LLM_PROVIDER=azure`, deployment `chat`, 10 Dec 2026) also passes 10/14 ([record](corpus/eval-generated-azure.json)); the page shows both records side by side, each with its provider, model, date and commit.
 
 Works today:
 
@@ -26,17 +27,21 @@ uv run python scripts/fetch_corpus.py --check  # verify them, no network
 uv run python scripts/fetch_model.py           # pinned embedding model, 67 MB, into the user cache folder
 uv run regcite search "fine for a vessel that missed its target"   # hybrid, both ranks shown
 uv run regcite ask "What must the monitoring plan contain?"   # --json for the full response
-uv run regcite agent "..." --provider scripted --script replies.json   # or openai, with REGCITE_OPENAI_* set
+uv run regcite agent "Who issues the MRV document of compliance?" --provider scripted --script examples/agent-replies.json   # or openai, with REGCITE_OPENAI_* set
 uv run regcite agent-eval                       # agent scenarios, scripted replies, gate
 uv run regcite serve                            # API and page on http://127.0.0.1:8501, --port N
 uv run regcite eval                             # golden set, report in out/eval, gate
 uv run python scripts/check_leaks.py
-uv run pytest
+uv run python scripts/fetch_corpus.py --xhtml           # the tests also need these three, as CI fetches them:
+uv run python scripts/fetch_corpus.py --corpus reach    #   the source XHTML (annex tables), the REACH texts,
+uv run python scripts/fetch_model.py --reranker         #   and the reranker (88 MB); without them, tests error
+                                                        #   and name the command to run
+uv run pytest                                           # about 3.5 minutes on a laptop
 ```
 
 ## Run with no cloud account (articles only)
 
-Needs Python, [uv](https://docs.astral.sh/uv/) and one online setup. No key or account; offline afterwards.
+Needs [uv](https://docs.astral.sh/uv/) and one online setup; `uv sync` fetches Python 3.12 itself if the machine has another version. No key or account; offline afterwards.
 
 ```
 uv sync
@@ -48,7 +53,9 @@ uv run regcite serve     # API and page; the first start embeds every passage
 
 `ask` and `serve` return quoted passages without a language model and say so. Without development tools: `uv sync --no-dev --extra serve`.
 
-Generated mode needs a key from build.nvidia.com, read from the environment only:
+Generated mode needs a language model, read from the environment only: a key from build.nvidia.com as below, or
+an Azure OpenAI deployment with `REGCITE_LLM_PROVIDER=azure` and `REGCITE_AZURE_ENDPOINT`, `REGCITE_AZURE_API_KEY`,
+`REGCITE_AZURE_DEPLOYMENT`, `REGCITE_AZURE_API_VERSION`. Without either it stops with a message naming them.
 
 ```
 export REGCITE_LLM_PROVIDER=nvidia NVIDIA_API_KEY=...   # never committed, never printed
@@ -79,7 +86,7 @@ uv run regcite serve --corpus reach                      # GET /healthz names th
 
 ## Read the plan
 
-[Vision](docs/VISION.md) · [Roadmap](docs/ROADMAP.md) · [Backlog](docs/BACKLOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Delivery](docs/DELIVERY.md) · [Risks](docs/RISKS.md) · [Done](docs/DEFINITION-OF-DONE.md) · [Demo](docs/DEMO.md) · [Decisions](docs/adr/)
+[Vision](docs/VISION.md) · [Roadmap](docs/ROADMAP.md) · [Backlog](docs/BACKLOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Delivery](docs/DELIVERY.md) · [Risks](docs/RISKS.md) · [Done](docs/DEFINITION-OF-DONE.md) · [Demo](DEMO.md) · [Decisions](docs/adr/)
 
 ## Licence
 

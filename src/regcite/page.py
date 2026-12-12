@@ -157,8 +157,38 @@ def _passed(baseline: Mapping[str, Any]) -> str:
     return f"{sum(items.values())}/{len(items)}"
 
 
-def mode_figures(extractive: Path, generated: Path, corpus: Mapping[str, str]) -> ModeFigures:
-    """The two records as one table. No generated number without its model, date and commit."""
+# Who served the model, as the page names it. An unknown provider is shown as recorded.
+PROVIDERS = {"nvidia": "NVIDIA (build.nvidia.com)", "azure": "Azure OpenAI"}
+
+
+def _provider(made: Mapping[str, Any]) -> str:
+    inputs = made.get("inputs")
+    named = inputs.get("provider") if isinstance(inputs, Mapping) else None
+    if not (isinstance(named, str) and named):
+        named = str(made["model"]).partition(":")[0]
+    return PROVIDERS.get(named, named)
+
+
+def _generated(made: Mapping[str, Any]) -> tuple[str, list[str]]:
+    """One generated record's column: its header and its values, row by row."""
+    cost = made["generation"]
+    header = f"Generated, {_provider(made)}: model {made['model']}; {_when(made)}"
+    values = [_passed(made)] + [_metric(made, name) for name in SIDE_BY_SIDE]
+    values += [
+        f"{cost['sentences_dropped']}/{cost['sentences_proposed']}",
+        str(cost["refusals"]),
+        f"{cost['prompt_tokens_per_question']}/{cost['completion_tokens_per_question']}",
+        str(cost["seconds_per_question_median"]),
+    ]
+    return header, values
+
+
+def mode_figures(
+    extractive: Path, generated: Path | Sequence[Path], corpus: Mapping[str, str]
+) -> ModeFigures:
+    """The records as one table: extractive, then every generated record, newest first. No
+    generated number without its model, date and commit; a record that cannot be shown is named
+    and the others still are."""
     try:
         was = _read(extractive)
         first = f"Extractive: no language model; {_when(was)}"
@@ -167,40 +197,50 @@ def mode_figures(extractive: Path, generated: Path, corpus: Mapping[str, str]) -
         stale = was["inputs"]["corpus"] != dict(corpus)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         return ModeFigures(problem=f"corpus/{extractive.name} cannot be read: {error!r}")
-    source = f"corpus/{generated.name}"
-    try:
-        made = _read(generated)
-    except FileNotFoundError:
-        return ModeFigures(
-            ("Metric", first), tuple(rows), f"No generated run is recorded in {source}."
-        )
-    except (OSError, ValueError) as error:
-        return ModeFigures(("Metric", first), tuple(rows), f"{source} cannot be read: {error!r}")
-    named = [made.get(key) for key in ("model", "measured_on", "commit")]
-    if not all(isinstance(value, str) and value.strip() for value in named):
-        problem = (
-            f"Generated numbers are not shown: {source} does not name its model, date and commit."
-        )
-        return ModeFigures(("Metric", first), tuple(rows), problem, stale)
-    try:
-        cost = made["generation"]
-        second = f"Generated: model {made['model']}; {_when(made)}"
-        both = [(rows[0][0], rows[0][1], _passed(made))]
-        both += [(name, value, _metric(made, name)) for name, value in rows[1:]]
-        both += [
-            ("sentences dropped", "-", f"{cost['sentences_dropped']}/{cost['sentences_proposed']}"),
-            ("refusals", "-", str(cost["refusals"])),
-            (
-                "tokens per question, in/out",
-                "no model",
-                f"{cost['prompt_tokens_per_question']}/{cost['completion_tokens_per_question']}",
-            ),
-            ("seconds per question, median", "-", str(cost["seconds_per_question_median"])),
+    paths = [generated] if isinstance(generated, Path) else list(generated)
+    problems: list[str] = []
+    shown: list[tuple[str, str, list[str]]] = []  # date, header, values
+    for path in paths:
+        source = f"corpus/{path.name}"
+        try:
+            made = _read(path)
+        except FileNotFoundError:
+            problems.append(f"No generated run is recorded in {source}.")
+            continue
+        except (OSError, ValueError) as error:
+            problems.append(f"{source} cannot be read: {error!r}")
+            continue
+        named = [made.get(key) for key in ("model", "measured_on", "commit")]
+        if not all(isinstance(value, str) and value.strip() for value in named):
+            problems.append(
+                f"Generated numbers are not shown: {source} does not name its model, date and"
+                " commit."
+            )
+            continue
+        try:
+            header, values = _generated(made)
+            stale = stale or made["inputs"]["corpus"] != dict(corpus)
+        except (KeyError, TypeError, AttributeError) as error:
+            problems.append(f"{source} cannot be read: {error!r}")
+            continue
+        shown.append((str(made["measured_on"]), header, values))
+    shown.sort(key=lambda column: column[0], reverse=True)
+    columns = ("Metric", first, *(header for _, header, _ in shown))
+    if shown:
+        names = [name for name, _ in rows] + [
+            "sentences dropped",
+            "refusals",
+            "tokens per question, in/out",
+            "seconds per question, median",
         ]
-        stale = stale or made["inputs"]["corpus"] != dict(corpus)
-    except (KeyError, TypeError, AttributeError) as error:
-        return ModeFigures(("Metric", first), tuple(rows), f"{source} cannot be read: {error!r}")
-    return ModeFigures(("Metric", first, second), tuple(both), "", stale)
+        mine = [value for _, value in rows] + ["-", "-", "no model", "-"]
+        table = tuple(
+            (name, own, *(values[i] for _, _, values in shown))
+            for i, (name, own) in enumerate(zip(names, mine, strict=True))
+        )
+    else:
+        table = tuple(rows)
+    return ModeFigures(columns, table, " ".join(problems), stale)
 
 
 def open_service(
@@ -241,8 +281,11 @@ def open_service(
     if chosen.agent_baseline:
         figures.append(agent_figures(root / chosen.agent_baseline, corpus))
     modes = None
-    if chosen.eval_baseline and chosen.generated_baseline:
-        modes = mode_figures(root / chosen.eval_baseline, root / chosen.generated_baseline, corpus)
+    records = chosen.generated_records or (
+        (chosen.generated_baseline,) if chosen.generated_baseline else ()
+    )
+    if chosen.eval_baseline and records:
+        modes = mode_figures(root / chosen.eval_baseline, [root / r for r in records], corpus)
     return Service(
         Answerer(acts.values(), lambda _: hybrid, naming=chosen.naming),
         acts,

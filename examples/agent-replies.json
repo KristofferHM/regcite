@@ -1,0 +1,48 @@
+[
+  {
+    "tool_calls": [
+      {
+        "name": "search_regulation",
+        "args": {
+          "query": "verifier issues document of compliance",
+          "act": "32015R0757",
+          "limit": 5
+        }
+      }
+    ]
+  },
+  {
+    "tool_calls": [
+      {
+        "name": "read_unit",
+        "args": {
+          "act": "32015R0757",
+          "path": "article 17(1)"
+        }
+      }
+    ]
+  },
+  {
+    "tool_calls": [
+      {
+        "name": "verify_quote",
+        "args": {
+          "act": "32015R0757",
+          "path": "article 17(1)",
+          "quote": "the verifier shall issue, on the basis of the verification report, a document of compliance for the ship concerned"
+        }
+      }
+    ]
+  },
+  {
+    "final": {
+      "claims": [
+        {
+          "act": "32015R0757",
+          "path": "article 17(1)",
+          "quote": "the verifier shall issue, on the basis of the verification report, a document of compliance for the ship concerned"
+        }
+      ]
+    }
+  }
+]

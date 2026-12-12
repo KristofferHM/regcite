@@ -603,7 +603,8 @@ def test_both_modes_side_by_side_name_model_date_and_commit(tmp_path: Path) -> N
     figures = mode_figures(ROOT / "corpus" / "eval-baseline.json", record(tmp_path), {})
     assert figures.columns[1].startswith("Extractive: no language model; measured ")
     assert figures.columns[2] == (
-        "Generated: model nvidia:some/model; measured 2026-12-08 at commit 0123456789ab"
+        "Generated, NVIDIA (build.nvidia.com): model nvidia:some/model;"
+        " measured 2026-12-08 at commit 0123456789ab"
     )
     assert ("items passed", "13/14", "1/2") in figures.rows
     assert ("sentences dropped", "-", "3/9") in figures.rows

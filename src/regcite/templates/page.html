@@ -146,8 +146,8 @@ last {{ ring_size }} held in memory.</p>
 {% endif %}
 {% if service.modes.problem %}<p>{{ service.modes.problem }}</p>{% endif %}
 {% if service.modes.stale %}<p>These were measured on another corpus than the one being served.</p>{% endif %}
-<p class="caption">The same golden-set items and the same judge in both modes. A generated answer shows
-only quotes that verify; the numbers say how often the model found them.</p>
+<p class="caption">The same golden-set items and the same judge in every column. A generated answer shows
+only quotes that verify; the numbers say how often the model found them. Each generated column names its provider, model, date and commit.</p>
 </section>
 {% endif %}
 {% endif %}
