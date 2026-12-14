@@ -49,6 +49,7 @@ A profile (`src/regcite/profiles.py`) is a manifest, the folder of the text it p
 | Profile | Manifest | Text | Vectors | Golden set |
 |---|---|---|---|---|
 | `maritime` (default) | `corpus/manifest.yaml` | `data/raw` | `<cache>/maritime/vectors` | `corpus/golden-set.yaml`, baselines |
+| `maritime-wide` | `corpus/maritime-wide.yaml` (the three acts and 45 more, [CORPUS-EXPANSION](CORPUS-EXPANSION.md)) | `data/maritime-wide/raw` | `<cache>/maritime-wide/vectors` | `corpus/golden-set.yaml`, its own baselines (`*-wide.json`) |
 | `reach` | `corpus/reach.yaml` | `data/reach/raw` | `<cache>/reach/vectors` | none: `corpus/reach-set.template.yaml` |
 
 The embedding and reranking models are shared under `<cache>/models`; they are not corpus data. Act names ("the MRV Regulation", "REACH") are per profile, so a chemicals name can never change how a maritime question is scoped. The service loads one profile per process; `GET /healthz` names it.

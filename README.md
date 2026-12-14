@@ -72,7 +72,7 @@ curl -s http://127.0.0.1:8501/healthz
 
 ## A second corpus: REACH and CLP
 
-The pipeline knows no subject; a *corpus profile* is a manifest plus the files it pins. `maritime` (`corpus/manifest.yaml`, the three acts above) is the default and is unchanged. `reach` (`corpus/reach.yaml`) pins the consolidated English texts of REACH (EC) No 1907/2006 and CLP (EC) No 1272/2008, articles only. Every command takes `--corpus maritime|reach`. Each profile has its own text under `data/` and its own vectors under the cache folder (`<cache>/<profile>/vectors`), so they never share a file.
+The pipeline knows no subject; a *corpus profile* is a manifest plus the files it pins. `maritime` (`corpus/manifest.yaml`, the three acts above) is the default and is unchanged. `reach` (`corpus/reach.yaml`) pins the consolidated English texts of REACH (EC) No 1907/2006 and CLP (EC) No 1272/2008, articles only. Every command takes `--corpus maritime|maritime-wide|reach`. Each profile has its own text under `data/` and its own vectors under the cache folder (`<cache>/<profile>/vectors`), so they never share a file.
 
 ```
 uv run python scripts/fetch_corpus.py --corpus reach     # into data/reach/raw (ignored)
@@ -81,6 +81,10 @@ uv run regcite serve --corpus reach                      # GET /healthz names th
 ```
 
 **The reach profile has no quality numbers at all.** It has no golden set and no baseline, so `regcite eval --corpus reach` refuses to run. The set is the owner's to write; `corpus/reach-set.template.yaml` holds its fields and four unapproved candidate questions. The answering rules were written against the maritime acts and have not been tuned on chemicals.
+
+### A wider maritime corpus: measured, not the default
+
+`maritime-wide` (`corpus/maritime-wide.yaml`) holds the three maritime acts, unchanged, and 45 more EU maritime instruments: sulphur, port reception facilities, ship-source pollution, port State control, flag State, vessel traffic monitoring, alternative fuels infrastructure and the MRV and FuelEU implementing acts. That is 48 acts and 4,192 passages, each CELEX verified in Cellar and each text parsed whole. It answers questions the three acts must refuse, but on the same golden set it does worse: 10/14 against 13/14, citation coverage 0.615 against 0.923, at about 2.6 times the median latency. Every quote it shows still verifies. So `maritime` stays the default and the live app. [docs/CORPUS-EXPANSION.md](docs/CORPUS-EXPANSION.md) has the method, the 14 rejected candidates and the before/after tables.
 
 `mode: "agent"` is off unless the server is started with `--agent-provider scripted|openai`. There is no separate `page` command: `serve` was the Streamlit page and is now the API and its page (Streamlit is gone). `--trace-file PATH` also appends each trace to a file; traces always go to standard output.
 
