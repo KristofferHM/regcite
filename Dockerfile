@@ -12,11 +12,13 @@ ENV UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
 # The project itself is not installed, so its build backend, which no lockfile pins, is not needed.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --extra serve --no-install-project
+RUN uv sync --locked --no-dev --extra serve --extra openai --no-install-project
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONPATH=/app/src \
     REGCITE_CACHE=/app/cache
 COPY src src
+# Fails the build, not the first generated request, if a provider's extra is missing from the image.
+RUN python -c "import langchain_openai; print('provider import ok')"
 COPY scripts/fetch_corpus.py scripts/fetch_model.py scripts/
 # The committed records the page shows: extractive, the agent, and generated mode (E13, and Azure).
 COPY corpus/manifest.yaml corpus/eval-baseline.json corpus/agent-eval-baseline.json \
