@@ -93,6 +93,7 @@ def searched_units(note: str) -> str:
 _FRAMING = frozenset(
     """a about according act all an and any apply applies are article articles as at be by can
     cite contain contained contains content contents cover define defined definition describe
+    directive
     did do does eu explain for from give has have how i if in include included includes is it
     kind list many may me mean means mentioned mrv much must need needed needs not of on or our
     paragraph paragraphs point points

@@ -83,6 +83,40 @@ MARITIME_NAMES = Naming(
     },
     frozenset("ets eu fueleu maritime mrv trading".split()),
 )
+# maritime-wide (2026-12-14) holds many Directives, so "Directive" alone names none of them;
+# each principal act has the names a reader would use for it. An act named by its number
+# ("Directive 2009/16/EC") is found by that number, without these.
+_ACT_NAMES = {
+    "32003L0087": r"\b(?:eu\s+)?ets(?:\s+directive)?\b|\bemissions?\s+trading\s+directive\b",
+    "32015R0757": r"\bmrv(?:\s+maritime)?(?:\s+regulation)?\b",
+    "32023R1805": r"\bfueleu(?:\s+maritime)?(?:\s+regulation)?\b",
+    "32016L0802": r"\bsulphur(?:\s+content)?\s+directive\b",
+    "32019L0883": r"\bport\s+reception\s+facilities(?:\s+directive)?\b|\bprf\s+directive\b",
+    "32005L0035": r"\bship-source\s+pollution(?:\s+directive)?\b",
+    "32009L0016": r"\bport\s+state\s+control(?:\s+directive)?\b",
+    "32009L0021": r"\bflag\s+state(?:\s+requirements)?\s+directive\b",
+    "32002L0059": r"\bvessel\s+traffic\s+monitoring(?:\s+directive)?\b|\bvtmis?(?:\s+directive)?\b",
+    "32023R1804": (
+        r"\bafir\b(?:\s+regulation)?|\balternative\s+fuels?\s+infrastructure\s+regulation\b"
+    ),
+    "32009L0018": r"\baccident\s+investigation\s+directive\b",
+    "32009L0015": r"\brecognised\s+organisations?\s+directive\b",
+    "32003R0782": r"\b(?:organotin|tbt|anti-fouling)\s+regulation\b",
+    "32013R1257": r"\bship\s+recycling(?:\s+regulation)?\b",
+    "32014L0090": r"\bmarine\s+equipment\s+directive\b",
+    "32019R1239": r"\bemswe\b(?:\s+regulation)?|\bmaritime\s+single\s+window(?:\s+regulation)?\b",
+    "32004R0725": r"\b(?:ship\s+and\s+port\s+facility|maritime)\s+security\s+regulation\b",
+    "32022L0993": r"\b(?:seafarers?\s+)?training\s+directive\b|\bstcw\s+directive\b",
+}
+MARITIME_WIDE_NAMES = Naming(
+    {celex: re.compile(pattern, re.IGNORECASE) for celex, pattern in _ACT_NAMES.items()},
+    frozenset(
+        """ets eu fueleu maritime mrv trading sulphur content facilities prf pollution control
+        state requirements monitoring vtmis vtmi afir infrastructure investigation organisations
+        organisation organotin tbt anti-fouling recycling equipment emswe window security
+        training stcw""".split()
+    ),
+)
 # "REACH" only in capitals: "when does a substance reach 1 tonne" names no act.
 REACH_NAMES = Naming(
     {
@@ -108,6 +142,17 @@ PROFILES = {
             Path("corpus/eval-generated-baseline.json"),
             Path("corpus/eval-generated-azure.json"),
         ),
+    ),
+    "maritime-wide": Profile(
+        "maritime-wide",
+        "48 EU maritime instruments: the three maritime acts and 45 more",
+        Path("corpus/maritime-wide.yaml"),
+        Path("data/maritime-wide/raw"),
+        MARITIME_WIDE_NAMES,
+        golden=Path("corpus/golden-set.yaml"),
+        eval_baseline=Path("corpus/eval-baseline-wide.json"),
+        scenarios=Path("corpus/agent-scenarios"),
+        agent_baseline=Path("corpus/agent-eval-baseline-wide.json"),
     ),
     "reach": Profile(
         "reach",

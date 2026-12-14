@@ -58,7 +58,11 @@ _FIRST = frozenset({"a", "i", "1"})  # how a list can start
 # What can follow an article without belonging to it.
 _AFTER_ARTICLE = re.compile(
     r"^(?:(?:C(?:HAPTER|hapter)|S(?:ECTION|ection)|T(?:ITLE|itle)|ANNEX) [IVXLC0-9]+[a-z]*$"
-    r"|ANNEX$|This (?:Regulation|Directive) shall be binding in its entirety)",
+    r"|ANNEX$|This (?:Regulation|Directive) shall be binding in its entirety"
+    # An act with no annex and no binding-effect sentence: its signature block, then footnotes.
+    r"|Done at [A-Z][a-z]+, [0-9]{1,2} [A-Z][a-z]+ [0-9]{4}\.$"
+    # A consolidation's first footnote, where nothing above has ended the body.
+    r"|\( 1 \) )",
     re.MULTILINE,
 )
 _ROMAN = (
@@ -195,7 +199,13 @@ class _Labeller:
     def _enter_point(self, label: str) -> None:
         """Tell the letter (i) from the roman (i): sequence first, then whether a list opened."""
         if self._point.isdigit() and not label.isdigit():
-            raise ValueError(f"{self._path()}: ({label}) under a numeric point is not handled")
+            # A lettered list under a numbered point, as in a list of definitions: (1) ... (a),
+            # (b). The letters must run in sequence from (a); anything else is still refused.
+            expected = _next_letter(self._sub) if self._sub else "a"
+            if label != expected:
+                raise ValueError(f"{self._path()}: ({label}) under a numeric point is not handled")
+            self._sub = label
+            return
         continues_sub = (
             label in _ROMAN
             and bool(self._sub)

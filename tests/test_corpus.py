@@ -1,6 +1,8 @@
+import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from regcite.corpus import Act, CorpusError, check, digest, fetch, load_manifest
 from regcite.normalise import normalise
@@ -55,9 +57,51 @@ def test_check_reports_missing_and_unexpected(tmp_path: Path) -> None:
     assert problems[1] == "stray.txt: not in the manifest"
 
 
+# The three acts pinned on 2026-12-02, exactly as pinned: every older run is of these texts.
+ORIGINAL = {
+    "32003L0087": (
+        "02003L0087-20240301",
+        "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
+    ),
+    "32015R0757": (
+        "02015R0757-20250101",
+        "4f0c5382c92852b4170b1fdf8ea075b716927c8cf500fc19ea0ab771cfde18b0",
+    ),
+    "32023R1805": (
+        "original",
+        "e8a0a63297f4e014d094e010c3ccf97207b4684c31866f478d5d3993d80f7b2e",
+    ),
+}
+
+
 def test_committed_manifest_holds_the_three_acts() -> None:
     acts = load_manifest(ROOT / "corpus" / "manifest.yaml")
-    assert [a.celex for a in acts] == ["32003L0087", "32015R0757", "32023R1805"]
+    assert [a.celex for a in acts] == list(ORIGINAL)
+    for act in acts:
+        assert (act.version, act.sha256, act.fetched_on) == (*ORIGINAL[act.celex], "2026-12-02")
+
+
+def test_the_wide_manifest_opens_with_the_three_acts_unchanged() -> None:
+    """maritime-wide (2026-12-14, docs/CORPUS-EXPANSION.md): additions only."""
+    acts = load_manifest(ROOT / "corpus" / "maritime-wide.yaml")
+    assert acts[:3] == load_manifest(ROOT / "corpus" / "manifest.yaml")
+    assert len(acts) >= 25
+
+
+@pytest.mark.parametrize("manifest", ["manifest.yaml", "maritime-wide.yaml"])
+def test_every_act_in_the_manifest_names_its_source_in_full(manifest: str) -> None:
+    """Read without the loader: a CELEX, a version, an https source on the Publications Office,
+    a sha256 and the date it was fetched, for every act."""
+    document = yaml.safe_load((ROOT / "corpus" / manifest).read_text(encoding="utf-8"))
+    for entry in document["acts"]:
+        assert re.fullmatch(r"3[0-9]{4}[LR][0-9]{4}", entry["celex"]), entry
+        assert entry["version"] == "original" or re.fullmatch(
+            rf"0{entry['celex'][1:]}-20[0-9]{{6}}", entry["version"]
+        ), entry
+        assert entry["source_url"].startswith("https://publications.europa.eu/resource/cellar/")
+        assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]), entry
+        assert re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}", entry["fetched_on"]), entry
+        assert entry["name"], entry
 
 
 @pytest.mark.parametrize(

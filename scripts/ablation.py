@@ -3,6 +3,7 @@
     uv run python scripts/ablation.py            # rewrites the measured block of docs/ABLATION.md
     uv run python scripts/ablation.py --print    # prints it instead
     uv run python scripts/ablation.py --include-annexes   # RC-03: off and on, and the annex items
+    uv run python scripts/ablation.py --print --corpus maritime-wide   # another profile, printed
 
 Offline; needs the corpus, the embedding model and the reranker (scripts/fetch_corpus.py,
 scripts/fetch_model.py, scripts/fetch_model.py --reranker). Changes nothing it measures: the golden
@@ -44,7 +45,7 @@ from regcite.evaluate import Item, Run, Unit, evaluate, load_golden, recall_at, 
 from regcite.hybrid import HybridIndex
 from regcite.model import MODEL_ID, OnnxEmbedder, cache_dir, model_dir
 from regcite.parse import Chunk
-from regcite.profiles import DEFAULT, PROFILES
+from regcite.profiles import DEFAULT, PROFILES, Profile
 from regcite.rerank import RERANKER_ID, Reranker, load_reranker, rerank
 from regcite.search import LexicalIndex
 from regcite.verify import ParsedAct
@@ -247,9 +248,9 @@ def measure(
     vectors: Path,
     embedder: OnnxEmbedder,
     reranker: Reranker,
+    chosen: Profile = PROFILES[DEFAULT],
 ) -> tuple[list[Retrieval], list[FullPath], int]:
     """The five configurations, and the full path on each retrieval, on one corpus and one set."""
-    chosen = PROFILES[DEFAULT]
     items = load_golden(golden, acts)
     chunks: list[Chunk] = [c for act in acts.values() for c in act.chunks]
     by_id = {c.chunk_id: c for c in chunks}
@@ -443,9 +444,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="measure again with the annex tables indexed (RC-03); writes its own block",
     )
+    parser.add_argument(
+        "--corpus",
+        choices=list(PROFILES),
+        default=DEFAULT,
+        help="the profile; only the default one's block is written to the document",
+    )
     args = parser.parse_args(argv)
 
-    chosen = PROFILES[DEFAULT]
+    chosen = PROFILES[args.corpus]
+    if args.corpus != DEFAULT and not args.print:
+        print(
+            f"ERROR {args.corpus}: use --print; {DOC} holds the {DEFAULT} profile", file=sys.stderr
+        )
+        return 2
     if chosen.golden is None:
         print(f"ERROR the {chosen.name} profile has no golden set", file=sys.stderr)
         return 1
@@ -455,14 +467,14 @@ def main(argv: list[str] | None = None) -> int:
     vectors = chosen.vectors(cache)
     reranker: Reranker = load_reranker(cache)
     acts = {act.celex: act for act in load_acts(ROOT, chosen)}
-    off = measure(acts, golden, vectors, embedder, reranker)
+    off = measure(acts, golden, vectors, embedder, reranker, chosen)
     if args.include_annexes:
         with_tables = {act.celex: act for act in load_acts(ROOT, chosen, annexes=True)}
         rows = sum(len(a.chunks) for a in with_tables.values()) - sum(
             len(a.chunks) for a in acts.values()
         )
-        on = measure(with_tables, golden, vectors, embedder, reranker)
-        annex = measure(with_tables, ROOT / ANNEX_GOLDEN, vectors, embedder, reranker)
+        on = measure(with_tables, golden, vectors, embedder, reranker, chosen)
+        annex = measure(with_tables, ROOT / ANNEX_GOLDEN, vectors, embedder, reranker, chosen)
         bad = unverified(off[1]) + unverified(on[1]) + unverified(annex[1])
         text = annex_block(off, on, annex, rows)
         begin, end = ANNEX_BEGIN, ANNEX_END

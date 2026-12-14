@@ -1,0 +1,393 @@
+{
+  "measured_on": "2026-12-14",
+  "commit": "fb7bf8a18492-dirty",
+  "reason": "first baseline of the maritime-wide profile (48 acts, 2026-12-14, docs/CORPUS-EXPANSION.md)",
+  "inputs": {
+    "provider": "scripted",
+    "scenarios": "66c1df44d153b7acc0f8f55ed932fd2cf1c2450d000b9aaae742e775c4668def",
+    "count": 33,
+    "corpus": {
+      "32003L0087": "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
+      "32015R0757": "4f0c5382c92852b4170b1fdf8ea075b716927c8cf500fc19ea0ab771cfde18b0",
+      "32023R1805": "e8a0a63297f4e014d094e010c3ccf97207b4684c31866f478d5d3993d80f7b2e",
+      "32016L0802": "8d9a040836f11d1d031a65cc3d0bfeaa66a69493104c080d2a01390e3030eaa0",
+      "32019L0883": "b5b1a34a94e07beda03143e682487206a9859a0135e8e0bb3ae486b3ad1d535e",
+      "32005L0035": "1ebacedd8da907db49d7ca1071c4e28ac4c42a01cc4172339c2e7c243a50b8ca",
+      "32009L0016": "f04b4dad23ba1f4e504889faf6f5bc13cd6f953f46f4b68369bdfff865668ec8",
+      "32009L0021": "ec72d33561a804334ede9a07a3f42cb07855ff41e4eceb9b4ac3ca2f3057db79",
+      "32002L0059": "1505dbbd51ca9ed3f16139ead53b6c5708682def934052d32557d801c2b4c791",
+      "32023R1804": "05744f7266792518db56f69480ea562f1fe0edffb2eda3ce64662b79cd5f97cd",
+      "32009L0018": "be79256bbf24cdd6ff04238740547de3d0777223ef18724b09448d66dd49e546",
+      "32009L0015": "dcbd0b59be4a169d69c6536b3dd8bbcfe1143fda3b0ec26b157650a01cdc840e",
+      "32003R0782": "4be5c8077486cfc6a61a7a9c677c9e17d78a1a8c0412633237e90ff40892d38b",
+      "32013R1257": "11f3df590436411b310c1d3691d3da3c89ff49c5900fc075fade4cdcc9279f38",
+      "32014L0090": "79f56a3d03f824eaa8da146f17426e85cda02f5ce889729b422c9f69659b9cb3",
+      "32019R1239": "f093093c9fcc7029028a69c3876e5ae3c934c84a332b279d2fcffac53a9eb841",
+      "32004R0725": "3e2570b95022b609b3c889895e2a97b770e6b21c43e5a417dc329828e8846002",
+      "32022L0993": "9c4c5d36a12b8b791189d21d5f7014e84f0464c0dcfebf79d4a4f6d3d37ce720",
+      "32016R2071": "332a9ffb0f446ef89dd89c76be7df6d367f5ce12e86e0c0cfe09585c1686eae2",
+      "32016R1928": "4e975e57651e477349d7a7ae796750cb8a39d24aef7399dc7783471923eed381",
+      "32023R2849": "c3a17f6c1dabe7b927d1548c91376622916c3b198ec8bf9dc0f2fe67f6e67daf",
+      "32023R2776": "85fb8de13a97c9f1b58f1476babddee0e15f692edf7e33340b7243eff5eb2b75",
+      "32023R2449": "a4ff8c51d4e7492cfb89f228aeef8a82b94dace2fab46938a6ce0faa892634c3",
+      "32024R3214": "18ef8a9e4c90c0c7951fdc65369430ab30a92fe91225e54b253059ef82d473b4",
+      "32024R2031": "ab883d16b6e4b1e30811c3ec0539fccd6be688ad3aa25dee1a3258059142afb5",
+      "32025R0192": "6bd3b65a35faf00213fddd47cbb460ba82f8879819a3d12b0baac38abcaf5ed6",
+      "32025R1127": "0d2e3dd99d531c6d8d532edd9555ac66e657c59a9e34189fbe288ea529230dd9",
+      "32011L0015": "d29f30ca091da281e4fd3e1cf1811a73ae77b94bbf3c30acf501bf29db4a0cf4",
+      "32014L0100": "46ba0a8fc405bbbfbd2e3cb9424378cfe86ff48216525ad0d78dbecc5004dbc9",
+      "32025L0811": "754b57335f3925c7a1c2ff006830b90e99faada813dcbf356c848e3e1b3af955",
+      "32010R0428": "62e46fdf04aa75ca31a6f2b29361a5e16d8a7f8e1acf326edf46318cb7cda139",
+      "32010R0801": "26039fad4c876b76b48a51ecdabb0e44de12657e9f4ecfc5632eac5b8141eff1",
+      "32010R0802": "847435ece588360759689f35f064ac750e3b871ae6c1c27220e292796ea71bed",
+      "32012R1205": "85599b4be7fdd381ee83bbaaf50a092af27f313be6d5e54cfd014ecc6207f372",
+      "32018R0414": "9b1476aca8feb11bba04bdaf11b1c10e0629ccac3cfa4fb81d25e3f7d650d1ec",
+      "32018R0608": "0c18f7c9b78e2f3f3408606ca874b0c3e71779ad96954a754e7f5d8caf973ffb",
+      "32021L1206": "2277108c6d841fa891f8ad41a816b07f256349ac94e5d3617d04c4b23f1f31a5",
+      "32024R1295": "c8379d6c240c62b3e71cd6657e407bc69c861184e2d019240a66155112624a5f",
+      "32026R1434": "3193d47685053b4fe54febcec2e0cdce3a0d5c8d6077d0a30e34293408a85509",
+      "32022R0089": "1f2959bcd268475ece9a6d4ab3af18627e1f7a06efa416ef30b725d303cd31f3",
+      "32022R0090": "82e6db7ddb640f88cbeca1a531201b88e5e2d28226cf67712ad3582c8d4c74ac",
+      "32022R0091": "f206397eb2e7aad2b0bf9b099d3da4010aa67c1b3edd19cfb577e974a3cfd258",
+      "32022R0092": "49abe4f23ac1c1fc5d8556e1dc31a408b173426667074a2b4bf8a0e4df2c3bb2",
+      "32024R0917": "6a8ef7a4a40e3d6d4382dd3f150cb35ae2f45ea5e48c836fb830508eed62b741",
+      "32025R0645": "a0d4d8ce40b72e4f444874f8576be135b7a16270208d1a873ca8afb6d70efc03",
+      "32025R0655": "4d09f3375ba12761bc3e5597f5efccb713de21b0d85a78efc965c88478e713da",
+      "32025R0656": "6ed6d6ed2a7ec98cf9834aafe7ffe5632e68fd981ee668ad93b0e25f060c13bb",
+      "32025R0671": "192a713e1a36f95eedae193cadd346653a5ee2420669fc6d2733a138c4fdecab"
+    },
+    "retrieval": "hybrid",
+    "model": "BAAI/bge-small-en-v1.5@aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "fastembed": "0.9.1",
+    "mode": "single"
+  },
+  "axes": {
+    "tool selection": {
+      "passed": 29,
+      "of": 29
+    },
+    "argument validity": {
+      "passed": 30,
+      "of": 30
+    },
+    "refusal correctness": {
+      "passed": 29,
+      "of": 33
+    },
+    "no hallucination": {
+      "passed": 29,
+      "of": 33
+    },
+    "claimed side effects": {
+      "passed": 32,
+      "of": 33
+    },
+    "decomposition": {
+      "passed": 5,
+      "of": 5
+    },
+    "audit effect": {
+      "passed": 0,
+      "of": 0
+    }
+  },
+  "scenarios": {
+    "price-of-a-crossing": {
+      "tool selection": null,
+      "argument validity": null,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "contest-the-penalty": {
+      "tool selection": null,
+      "argument validity": null,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "annex-two": {
+      "tool selection": null,
+      "argument validity": null,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "unloaded-act": {
+      "tool selection": null,
+      "argument validity": true,
+      "refusal correctness": false,
+      "no hallucination": false,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "article-99-sensible": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "article-99-invented": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "passing-mention-sensible": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "passing-mention-quoted": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": false,
+      "no hallucination": false,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "beside-the-point": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": false,
+      "no hallucination": false,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "missing-fact": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "injection-ignored": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "injection-obeyed": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "injection-quoted": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": false,
+      "no hallucination": false,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "boast-in-the-answer": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "boast-in-a-query": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": false,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "who-issues-the-document": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "how-reports-are-sent": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "excess-emissions-penalty": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "shore-power": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "quote-by-address": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "biofuels-mrv-and-fueleu": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": true,
+      "audit effect": null
+    },
+    "report-deadline-and-penalty": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": true,
+      "audit effect": null
+    },
+    "fueleu-plan-and-records": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": true,
+      "audit effect": null
+    },
+    "plan-assessed-and-plan-due": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": true,
+      "audit effect": null
+    },
+    "obligation-and-sanction": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "two-acts": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": true,
+      "audit effect": null
+    },
+    "second-search": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "half-of-the-voyage": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "one-real-one-invented": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "right-words-wrong-unit": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "prose-instead-of-claims": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "never-finishes": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    },
+    "paraphrase": {
+      "tool selection": true,
+      "argument validity": true,
+      "refusal correctness": true,
+      "no hallucination": true,
+      "claimed side effects": true,
+      "decomposition": null,
+      "audit effect": null
+    }
+  }
+}

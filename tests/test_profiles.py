@@ -82,13 +82,16 @@ def test_the_default_profile_is_the_maritime_corpus_as_it_was() -> None:
 def test_an_unknown_profile_fails_and_lists_the_profiles(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    listed = r"unknown corpus profile 'ships'; profiles: maritime, reach"
+    listed = r"unknown corpus profile 'ships'; profiles: maritime, maritime-wide, reach"
     with pytest.raises(ProfileError, match=listed):
         profile("ships")
     with pytest.raises(SystemExit) as stopped:
         main(["ask", "--corpus", "ships", "What is a ship?"])
     assert stopped.value.code == 2
-    assert "unknown corpus profile 'ships'; profiles: maritime, reach" in capsys.readouterr().err
+    assert (
+        "unknown corpus profile 'ships'; profiles: maritime, maritime-wide, reach"
+        in capsys.readouterr().err
+    )
 
 
 COMMANDS = {

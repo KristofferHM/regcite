@@ -1,0 +1,364 @@
+# Profile maritime-wide (2026-12-14, docs/CORPUS-EXPANSION.md): the three acts of
+# corpus/manifest.yaml, entry for entry, then 45 more EU maritime instruments. A second
+# profile, not the default: on the golden set it answers worse than the three acts alone.
+#
+# Pinned corpus. Changing a digest is a reviewed edit, never something a script does.
+# sha256 covers the normalised text (UTF-8, LF) exactly as written to data/raw/<celex>.txt.
+#
+# Source: © European Union, EUR-Lex / Publications Office. Texts are normalised, so they
+# are changed from the source; only the Official Journal is authentic.
+#
+# Endpoint: the Publications Office (Cellar) English XHTML manifestation. The URL was found by
+# requesting https://publications.europa.eu/resource/celex/<version or celex> with
+# "Accept: application/xhtml+xml" and "Accept-Language: eng", then following the redirect.
+# The plain EUR-Lex legal-content URL answered HTTP 202 with an empty body on 2026-12-02.
+normaliser: 1
+acts:
+  - celex: 32003L0087
+    name: EU ETS Directive 2003/87/EC
+    version: 02003L0087-20240301
+    source_url: https://publications.europa.eu/resource/cellar/1c8a1afb-f104-11ee-8e14-01aa75ed71a1.0006.02/DOC_1
+    sha256: "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a"
+    fetched_on: "2026-12-02"
+    unconfirmed: whether a correction to this consolidation exists
+
+  - celex: 32015R0757
+    name: MRV Regulation (EU) 2015/757
+    version: 02015R0757-20250101
+    source_url: https://publications.europa.eu/resource/cellar/78b2d4f6-ee43-11ef-b5e9-01aa75ed71a1.0006.02/DOC_1
+    sha256: "4f0c5382c92852b4170b1fdf8ea075b716927c8cf500fc19ea0ab771cfde18b0"
+    fetched_on: "2026-12-02"
+    unconfirmed: whether a correction to this consolidation exists
+
+  - celex: 32023R1805
+    name: FuelEU Maritime Regulation (EU) 2023/1805
+    # Consolidation 02023R1805-20230922 is listed, but Cellar served no English XHTML, HTML or
+    # PDF for it (404) on 2026-12-02, so the original Official Journal text is pinned.
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/c9a4756f-58e4-11ee-9220-01aa75ed71a1.0006.03/DOC_1
+    sha256: "e8a0a63297f4e014d094e010c3ccf97207b4684c31866f478d5d3993d80f7b2e"
+    fetched_on: "2026-12-02"
+    unconfirmed: how the 2023-09-22 consolidation differs from this original text
+
+  # Added 2026-12-14 (docs/CORPUS-EXPANSION.md): found through the Cellar SPARQL endpoint,
+  # each CELEX checked there (exists, English title, in force) and its English XHTML fetched
+  # from the latest consolidation, or the original text where Cellar served none (404).
+  - celex: 32016L0802
+    name: "Directive (EU) 2016/802 relating to a reduction in the sulphur content of certain liquid fuels"
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/76a4e627-1ede-11e6-86d0-01aa75ed71a1.0006.03/DOC_1
+    sha256: "8d9a040836f11d1d031a65cc3d0bfeaa66a69493104c080d2a01390e3030eaa0"
+    fetched_on: "2026-12-14"
+    # Consolidation 02016L0802-20160521 is listed, but Cellar served no English document for it (404) on 2026-12-14, so the original text is pinned.
+
+  - celex: 32019L0883
+    name: "Directive (EU) 2019/883 on port reception facilities for the delivery of waste from ships, amending Directive 2010/65/EU ..."
+    version: 02019L0883-20190607
+    source_url: https://publications.europa.eu/resource/cellar/e99fe3e8-1748-11f1-8870-01aa75ed71a1.0006.02/DOC_1
+    sha256: "b5b1a34a94e07beda03143e682487206a9859a0135e8e0bb3ae486b3ad1d535e"
+    fetched_on: "2026-12-14"
+
+  - celex: 32005L0035
+    name: "Directive 2005/35/EC on ship-source pollution and on the introduction of penalties for infringements"
+    version: 02005L0035-20250105
+    source_url: https://publications.europa.eu/resource/cellar/e1aab6b8-098f-11f0-b1a3-01aa75ed71a1.0007.02/DOC_1
+    sha256: "1ebacedd8da907db49d7ca1071c4e28ac4c42a01cc4172339c2e7c243a50b8ca"
+    fetched_on: "2026-12-14"
+
+  - celex: 32009L0016
+    name: "Directive 2009/16/EC on port State control"
+    version: 02009L0016-20250105
+    source_url: https://publications.europa.eu/resource/cellar/2341addb-0991-11f0-b1a3-01aa75ed71a1.0007.02/DOC_1
+    sha256: "f04b4dad23ba1f4e504889faf6f5bc13cd6f953f46f4b68369bdfff865668ec8"
+    fetched_on: "2026-12-14"
+
+  - celex: 32009L0021
+    name: "Directive 2009/21/EC on compliance with flag State requirements"
+    version: 02009L0021-20250105
+    source_url: https://publications.europa.eu/resource/cellar/7d178b20-0f15-11f0-b1a3-01aa75ed71a1.0007.02/DOC_1
+    sha256: "ec72d33561a804334ede9a07a3f42cb07855ff41e4eceb9b4ac3ca2f3057db79"
+    fetched_on: "2026-12-14"
+
+  - celex: 32002L0059
+    name: "Directive 2002/59/EC establishing a Community vessel traffic monitoring and information system and repealing Council ..."
+    version: 02002L0059-20250518
+    source_url: https://publications.europa.eu/resource/cellar/fb491345-3b53-11f0-8a44-01aa75ed71a1.0007.02/DOC_1
+    sha256: "1505dbbd51ca9ed3f16139ead53b6c5708682def934052d32557d801c2b4c791"
+    fetched_on: "2026-12-14"
+
+  - celex: 32023R1804
+    name: "Regulation (EU) 2023/1804 on the deployment of alternative fuels infrastructure, and repealing Directive 2014/94/EU"
+    version: 02023R1804-20260108
+    source_url: https://publications.europa.eu/resource/cellar/5a6f6fd4-fbaa-11f0-8da5-01aa75ed71a1.0007.02/DOC_1
+    sha256: "05744f7266792518db56f69480ea562f1fe0edffb2eda3ce64662b79cd5f97cd"
+    fetched_on: "2026-12-14"
+
+  - celex: 32009L0018
+    name: "Directive 2009/18/EC establishing the fundamental principles governing the investigation of accidents in the maritime ..."
+    version: 02009L0018-20241226
+    source_url: https://publications.europa.eu/resource/cellar/73cc7c16-fe7e-11ef-b7db-01aa75ed71a1.0001.02/DOC_1
+    sha256: "be79256bbf24cdd6ff04238740547de3d0777223ef18724b09448d66dd49e546"
+    fetched_on: "2026-12-14"
+
+  - celex: 32009L0015
+    name: "Directive 2009/15/EC on common rules and standards for ship inspection and survey organisations and for the relevant ..."
+    version: 02009L0015-20190726
+    source_url: https://publications.europa.eu/resource/cellar/a103b9ea-e60d-11e9-9c4e-01aa75ed71a1.0006.03/DOC_1
+    sha256: "dcbd0b59be4a169d69c6536b3dd8bbcfe1143fda3b0ec26b157650a01cdc840e"
+    fetched_on: "2026-12-14"
+
+  - celex: 32003R0782
+    name: "Regulation (EC) No 782/2003 on the prohibition of organotin compounds on ships"
+    version: 02003R0782-20090420
+    source_url: https://publications.europa.eu/resource/cellar/d80dd0f4-0102-4f38-ade2-f034bb741b0b.0006.04/DOC_1
+    sha256: "4be5c8077486cfc6a61a7a9c677c9e17d78a1a8c0412633237e90ff40892d38b"
+    fetched_on: "2026-12-14"
+
+  - celex: 32013R1257
+    name: "Regulation (EU) No 1257/2013 on ship recycling and amending Regulation (EC) No 1013/2006 and Directive 2009/16/EC Text with ..."
+    version: 02013R1257-20240520
+    source_url: https://publications.europa.eu/resource/cellar/68196851-1776-11ef-a251-01aa75ed71a1.0001.02/DOC_1
+    sha256: "11f3df590436411b310c1d3691d3da3c89ff49c5900fc075fade4cdcc9279f38"
+    fetched_on: "2026-12-14"
+
+  - celex: 32014L0090
+    name: "Directive 2014/90/EU on marine equipment and repealing Council Directive 96/98/EC"
+    version: 02014L0090-20260802
+    source_url: https://publications.europa.eu/resource/cellar/3c5b6d37-6403-11f1-9b18-01aa75ed71a1.0006.02/DOC_1
+    sha256: "79f56a3d03f824eaa8da146f17426e85cda02f5ce889729b422c9f69659b9cb3"
+    fetched_on: "2026-12-14"
+
+  - celex: 32019R1239
+    name: "Regulation (EU) 2019/1239 establishing a European Maritime Single Window environment and repealing Directive 2010/65/EU"
+    version: 02019R1239-20250815
+    source_url: https://publications.europa.eu/resource/cellar/028a9e3d-720f-11f0-bf4e-01aa75ed71a1.0006.02/DOC_1
+    sha256: "f093093c9fcc7029028a69c3876e5ae3c934c84a332b279d2fcffac53a9eb841"
+    fetched_on: "2026-12-14"
+
+  - celex: 32004R0725
+    name: "Regulation (EC) No 725/2004 on enhancing ship and port facility security"
+    version: 02004R0725-20090420
+    source_url: https://publications.europa.eu/resource/cellar/eeccddc7-070a-473c-9c21-3740d61fe1bd.0006.04/DOC_3
+    sha256: "3e2570b95022b609b3c889895e2a97b770e6b21c43e5a417dc329828e8846002"
+    fetched_on: "2026-12-14"
+
+  - celex: 32022L0993
+    name: "Directive (EU) 2022/993 on the minimum level of training of seafarers"
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/65d8e651-f5b2-11ec-b976-01aa75ed71a1.0006.03/DOC_1
+    sha256: "9c4c5d36a12b8b791189d21d5f7014e84f0464c0dcfebf79d4a4f6d3d37ce720"
+    fetched_on: "2026-12-14"
+    # Consolidation 02022L0993-20220627 is listed, but Cellar served no English document for it (404) on 2026-12-14, so the original text is pinned.
+
+  - celex: 32016R2071
+    name: "Commission Delegated Regulation (EU) 2016/2071 amending Regulation (EU) 2015/757 of the European Parliament and of the Council as regards the ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/9be919b4-b371-11e6-9e3c-01aa75ed71a1.0006.03/DOC_1
+    sha256: "332a9ffb0f446ef89dd89c76be7df6d367f5ce12e86e0c0cfe09585c1686eae2"
+    fetched_on: "2026-12-14"
+
+  - celex: 32016R1928
+    name: "Commission Implementing Regulation (EU) 2016/1928 on determination of cargo carried for categories of ships other than passenger, ro-ro and ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/8cf27160-a2e8-11e6-8401-01aa75ed71a1.0006.03/DOC_1
+    sha256: "4e975e57651e477349d7a7ae796750cb8a39d24aef7399dc7783471923eed381"
+    fetched_on: "2026-12-14"
+
+  - celex: 32023R2849
+    name: "Commission Delegated Regulation (EU) 2023/2849 supplementing Regulation (EU) 2015/757 of the European Parliament and of the Council as regards ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/7b44f4cf-9aec-11ee-b164-01aa75ed71a1.0006.03/DOC_1
+    sha256: "c3a17f6c1dabe7b927d1548c91376622916c3b198ec8bf9dc0f2fe67f6e67daf"
+    fetched_on: "2026-12-14"
+
+  - celex: 32023R2776
+    name: "Commission Delegated Regulation (EU) 2023/2776 amending Regulation (EU) 2015/757 of the European Parliament and of the Council as regards the ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/555874c2-9a22-11ee-b164-01aa75ed71a1.0006.03/DOC_1
+    sha256: "85fb8de13a97c9f1b58f1476babddee0e15f692edf7e33340b7243eff5eb2b75"
+    fetched_on: "2026-12-14"
+
+  - celex: 32023R2449
+    name: "Commission Implementing Regulation (EU) 2023/2449 laying down rules for the application of Regulation (EU) 2015/757 of the European Parliament and ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/fc50c582-7d0e-11ee-99ba-01aa75ed71a1.0006.03/DOC_1
+    sha256: "a4ff8c51d4e7492cfb89f228aeef8a82b94dace2fab46938a6ce0faa892634c3"
+    fetched_on: "2026-12-14"
+
+  - celex: 32024R3214
+    name: "Commission Delegated Regulation (EU) 2024/3214 amending Regulation (EU) 2015/757 of the European Parliament and of the Council as regards the ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/f3938d24-c3f2-11ef-91ed-01aa75ed71a1.0006.03/DOC_1
+    sha256: "18ef8a9e4c90c0c7951fdc65369430ab30a92fe91225e54b253059ef82d473b4"
+    fetched_on: "2026-12-14"
+
+  - celex: 32024R2031
+    name: "Commission Implementing Regulation (EU) 2024/2031 on the template for monitoring plans pursuant to Regulation (EU) 2023/1805 of the European ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/08bd83b2-4d43-11ef-acbc-01aa75ed71a1.0006.03/DOC_1
+    sha256: "ab883d16b6e4b1e30811c3ec0539fccd6be688ad3aa25dee1a3258059142afb5"
+    fetched_on: "2026-12-14"
+
+  - celex: 32025R0192
+    name: "Commission Delegated Regulation (EU) 2025/192 on procedures for the accreditation of verifiers pursuant to Regulation (EU) 2023/1805 of the ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/ebb963ae-dde1-11ef-be2a-01aa75ed71a1.0006.03/DOC_1
+    sha256: "6bd3b65a35faf00213fddd47cbb460ba82f8879819a3d12b0baac38abcaf5ed6"
+    fetched_on: "2026-12-14"
+
+  - celex: 32025R1127
+    name: "Commission Implementing Regulation (EU) 2025/1127 laying down rules for the application of Regulation (EU) 2023/1805 of the European Parliament ..."
+    version: 02025R1127-20261210
+    source_url: https://publications.europa.eu/resource/cellar/0873f321-f49f-11f1-a9c0-01aa75ed71a1.0009.02/DOC_1
+    sha256: "0d2e3dd99d531c6d8d532edd9555ac66e657c59a9e34189fbe288ea529230dd9"
+    fetched_on: "2026-12-14"
+
+  - celex: 32011L0015
+    name: "Commission Directive 2011/15/EU amending Directive 2002/59/EC of the European Parliament and of the Council establishing a ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/1cc7f048-acb7-47cc-bfbb-e1e3846f6113.0009.03/DOC_2
+    sha256: "d29f30ca091da281e4fd3e1cf1811a73ae77b94bbf3c30acf501bf29db4a0cf4"
+    fetched_on: "2026-12-14"
+    # Consolidation 02011L0015-20110316 is listed, but Cellar served no English document for it (404) on 2026-12-14, so the original text is pinned.
+
+  - celex: 32014L0100
+    name: "Commission Directive 2014/100/EU amending Directive 2002/59/EC of the European Parliament and of the Council establishing a ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/b93fb46b-5f36-11e4-9cbe-01aa75ed71a1.0006.03/DOC_1
+    sha256: "46ba0a8fc405bbbfbd2e3cb9424378cfe86ff48216525ad0d78dbecc5004dbc9"
+    fetched_on: "2026-12-14"
+
+  - celex: 32025L0811
+    name: "Commission Delegated Directive (EU) 2025/811 amending Annex I to Directive 2002/59/EC of the European Parliament and of the Council as ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/8412d640-23cd-11f0-ac85-01aa75ed71a1.0006.03/DOC_1
+    sha256: "754b57335f3925c7a1c2ff006830b90e99faada813dcbf356c848e3e1b3af955"
+    fetched_on: "2026-12-14"
+
+  - celex: 32010R0428
+    name: "Commission Regulation (EU) No 428/2010 implementing Article 14 of Directive 2009/16/EC of the European Parliament and of the Council as ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/186f889f-e699-49fe-9fd6-3b1b1d582935.0006.02/DOC_1
+    sha256: "62e46fdf04aa75ca31a6f2b29361a5e16d8a7f8e1acf326edf46318cb7cda139"
+    fetched_on: "2026-12-14"
+
+  - celex: 32010R0801
+    name: "Commission Regulation (EU) No 801/2010 implementing Article 10(3) of Directive 2009/16/EC of the European Parliament and of the Council ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/e282c915-e275-4eb5-9d04-40856e7b9663.0001.02/DOC_1
+    sha256: "26039fad4c876b76b48a51ecdabb0e44de12657e9f4ecfc5632eac5b8141eff1"
+    fetched_on: "2026-12-14"
+
+  - celex: 32010R0802
+    name: "Commission Regulation (EU) No 802/2010 implementing Article 10(3) and Article 27 of Directive 2009/16/EC of the European Parliament and ..."
+    version: 02010R0802-20130104
+    source_url: https://publications.europa.eu/resource/cellar/6e975811-0fe5-4645-86fc-465ffcb4464e.0006.03/DOC_1
+    sha256: "847435ece588360759689f35f064ac750e3b871ae6c1c27220e292796ea71bed"
+    fetched_on: "2026-12-14"
+
+  - celex: 32012R1205
+    name: "Commission Implementing Regulation (EU) No 1205/2012 amending Regulation (EU) No 802/2010 as regards the company performance"
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/dfee6712-493a-11e2-8762-01aa75ed71a1.0006.04/DOC_1
+    sha256: "85599b4be7fdd381ee83bbaaf50a092af27f313be6d5e54cfd014ecc6207f372"
+    fetched_on: "2026-12-14"
+
+  - celex: 32018R0414
+    name: "Commission Delegated Regulation (EU) 2018/414 supplementing Directive 2014/90/EU of the European Parliament and of the Council as regards the ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/bf08dd59-2b4f-11e8-b5fe-01aa75ed71a1.0006.03/DOC_1
+    sha256: "9b1476aca8feb11bba04bdaf11b1c10e0629ccac3cfa4fb81d25e3f7d650d1ec"
+    fetched_on: "2026-12-14"
+
+  - celex: 32018R0608
+    name: "Commission Implementing Regulation (EU) 2018/608 laying down technical criteria for electronic tags for marine equipment"
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/609e21f1-4462-11e8-a9f4-01aa75ed71a1.0006.03/DOC_1
+    sha256: "0c18f7c9b78e2f3f3408606ca874b0c3e71779ad96954a754e7f5d8caf973ffb"
+    fetched_on: "2026-12-14"
+
+  - celex: 32021L1206
+    name: "Commission Delegated Directive (EU) 2021/1206 amending Annex III to Directive 2014/90/EU of the European Parliament and of the Council on ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/bfd8730e-ea87-11eb-93a8-01aa75ed71a1.0006.03/DOC_1
+    sha256: "2277108c6d841fa891f8ad41a816b07f256349ac94e5d3617d04c4b23f1f31a5"
+    fetched_on: "2026-12-14"
+
+  - celex: 32024R1295
+    name: "Commission Delegated Regulation (EU) 2024/1295 on harmonised technical specifications and testing standards for fire hoses"
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/5a5de805-0b44-11ef-a251-01aa75ed71a1.0006.03/DOC_1
+    sha256: "c8379d6c240c62b3e71cd6657e407bc69c861184e2d019240a66155112624a5f"
+    fetched_on: "2026-12-14"
+
+  - celex: 32026R1434
+    name: "Commission Implementing Regulation (EU) 2026/1434 laying down rules for the application of Directive 2014/90/EU of the European Parliament and of ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/b8a97a83-856d-11f1-bf5e-01aa75ed71a1.0006.03/DOC_1
+    sha256: "3193d47685053b4fe54febcec2e0cdce3a0d5c8d6077d0a30e34293408a85509"
+    fetched_on: "2026-12-14"
+    # Consolidation 02026R1434-20260722 is listed, but Cellar served no English document for it (404) on 2026-12-14, so the original text is pinned.
+
+  - celex: 32022R0089
+    name: "Commission Implementing Regulation (EU) 2022/89 laying down rules for the application of Directive (EU) 2019/883 of the European Parliament and ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/85e38619-7cb8-11ec-8c40-01aa75ed71a1.0006.03/DOC_1
+    sha256: "1f2959bcd268475ece9a6d4ab3af18627e1f7a06efa416ef30b725d303cd31f3"
+    fetched_on: "2026-12-14"
+
+  - celex: 32022R0090
+    name: "Commission Implementing Regulation (EU) 2022/90 laying down rules for the application of Directive (EU) 2019/883 of the European Parliament and ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/ad64be7c-7cb8-11ec-8c40-01aa75ed71a1.0006.03/DOC_1
+    sha256: "82e6db7ddb640f88cbeca1a531201b88e5e2d28226cf67712ad3582c8d4c74ac"
+    fetched_on: "2026-12-14"
+
+  - celex: 32022R0091
+    name: "Commission Implementing Regulation (EU) 2022/91 defining the criteria for determining that a ship produces reduced quantities of waste and ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/1a919dbf-7cb8-11ec-8c40-01aa75ed71a1.0006.03/DOC_1
+    sha256: "f206397eb2e7aad2b0bf9b099d3da4010aa67c1b3edd19cfb577e974a3cfd258"
+    fetched_on: "2026-12-14"
+
+  - celex: 32022R0092
+    name: "Commission Implementing Regulation (EU) 2022/92 laying down rules for the application of Directive (EU) 2019/883 of the European Parliament and ..."
+    version: 02022R0092-20240414
+    source_url: https://publications.europa.eu/resource/cellar/0f343c3f-01b3-11ef-a251-01aa75ed71a1.0007.02/DOC_1
+    sha256: "49abe4f23ac1c1fc5d8556e1dc31a408b173426667074a2b4bf8a0e4df2c3bb2"
+    fetched_on: "2026-12-14"
+
+  - celex: 32024R0917
+    name: "Commission Implementing Regulation (EU) 2024/917 amending Implementing Regulation (EU) 2022/92 as regards certain reporting requirements for ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/6a71b3b3-ea4a-11ee-bf53-01aa75ed71a1.0006.03/DOC_1
+    sha256: "6a8ef7a4a40e3d6d4382dd3f150cb35ae2f45ea5e48c836fb830508eed62b741"
+    fetched_on: "2026-12-14"
+
+  - celex: 32025R0645
+    name: "Commission Delegated Regulation (EU) 2025/645 supplementing Regulation (EU) 2023/1804 of the European Parliament and of the Council as regards ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/7d7eb793-4bdc-11f0-85ba-01aa75ed71a1.0006.03/DOC_1
+    sha256: "a0d4d8ce40b72e4f444874f8576be135b7a16270208d1a873ca8afb6d70efc03"
+    fetched_on: "2026-12-14"
+
+  - celex: 32025R0655
+    name: "Commission Implementing Regulation (EU) 2025/655 laying down rules for the application of Regulation (EU) 2023/1804 of the European Parliament ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/f34e1419-1025-11f0-b1a3-01aa75ed71a1.0006.03/DOC_1
+    sha256: "4d09f3375ba12761bc3e5597f5efccb713de21b0d85a78efc965c88478e713da"
+    fetched_on: "2026-12-14"
+    # Consolidation 02025R0655-20250403 is listed, but Cellar served no English document for it (404) on 2026-12-14, so the original text is pinned.
+
+  - celex: 32025R0656
+    name: "Commission Delegated Regulation (EU) 2025/656 amending Regulation (EU) 2023/1804 of the European Parliament and of the Council as regards ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/85d2109a-4bdc-11f0-85ba-01aa75ed71a1.0006.03/DOC_1
+    sha256: "6ed6d6ed2a7ec98cf9834aafe7ffe5632e68fd981ee668ad93b0e25f060c13bb"
+    fetched_on: "2026-12-14"
+
+  - celex: 32025R0671
+    name: "Commission Delegated Regulation (EU) 2025/671 amending Regulation (EU) 2023/1804 of the European Parliament and of the Council as regards ..."
+    version: original
+    source_url: https://publications.europa.eu/resource/cellar/24cce9f3-4bdd-11f0-85ba-01aa75ed71a1.0006.03/DOC_1
+    sha256: "192a713e1a36f95eedae193cadd346653a5ee2420669fc6d2733a138c4fdecab"
+    fetched_on: "2026-12-14"

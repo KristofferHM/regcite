@@ -20,9 +20,11 @@ COPY src src
 # Fails the build, not the first generated request, if a provider's extra is missing from the image.
 RUN python -c "import langchain_openai; print('provider import ok')"
 COPY scripts/fetch_corpus.py scripts/fetch_model.py scripts/
-# The committed records the page shows: extractive, the agent, and generated mode (E13, and Azure).
+# The committed records the page shows: extractive, the agent, and generated mode (E13, and Azure);
+# and maritime-wide's two, which the image records but does not index (the app serves maritime).
 COPY corpus/manifest.yaml corpus/eval-baseline.json corpus/agent-eval-baseline.json \
-     corpus/eval-generated-baseline.json corpus/eval-generated-azure.json corpus/
+     corpus/eval-generated-baseline.json corpus/eval-generated-azure.json \
+     corpus/eval-baseline-wide.json corpus/agent-eval-baseline-wide.json corpus/
 # Fetched by digest and checked; a source that changed fails the build.
 RUN python scripts/fetch_corpus.py && python scripts/fetch_model.py
 # Embeds every passage, so that the container starts with its vectors and without network.

@@ -1,4 +1,5 @@
-"""All three acts: the corpus is what the manifest says, and each act is parsed whole."""
+"""Every act: the corpus is what the manifest says, and each act is parsed whole. The three acts of
+the maritime profile, and every act of maritime-wide (2026-12-14), which holds them unchanged."""
 
 import hashlib
 import importlib.util
@@ -13,7 +14,9 @@ import regcite.answer as answering
 from regcite.answer import _ORDINARY, Answer, Answerer, RefusalReason, Status, _stem, load_acts
 from regcite.corpus import CorpusError, load_manifest
 from regcite.parse import gaps, parse_act, rejoin
+from regcite.profiles import MARITIME_WIDE_NAMES, PROFILES
 from regcite.verify import Citation, ParsedAct, Reason, Rejected, Verified, by_celex, verify
+from tests import added_acts
 from tests.conftest import MRV, ROOT
 
 ETS = "32003L0087"
@@ -36,8 +39,22 @@ WHERE_BODY_ENDS = {
     MRV: "This Regulation shall be",
     FUELEU: "This Regulation shall be",
 }
+# The three acts above open their body with CHAPTER I; the acts maritime-wide adds (2026-12-14)
+# are written down, line for line, in tests/added_acts.py.
+ARTICLES |= added_acts.ARTICLES
+FLOOR |= added_acts.FLOOR
+WHERE_BODY_ENDS |= {celex: line + "\n" for celex, line in added_acts.BODY_ENDS.items()}
 
 each_act = pytest.mark.parametrize("celex", list(ARTICLES))
+
+
+WIDE = PROFILES["maritime-wide"]
+
+
+@pytest.fixture(scope="module")
+def every() -> dict[str, ParsedAct]:
+    """Every act of maritime-wide: the three maritime acts and the 45 added on 2026-12-14."""
+    return {act.celex: act for act in load_acts(ROOT, WIDE)}
 
 
 @pytest.fixture(scope="module")
@@ -45,23 +62,35 @@ def answerer(acts: dict[str, ParsedAct]) -> Answerer:
     return Answerer(acts.values())
 
 
+@pytest.fixture(scope="module")
+def whole(every: dict[str, ParsedAct]) -> Answerer:
+    """The answerer over maritime-wide, as ``regcite ask --corpus maritime-wide`` loads it."""
+    return Answerer(every.values(), naming=MARITIME_WIDE_NAMES)
+
+
 # RC-01b: the corpus is what the manifest says.
 
 
-def test_manifest_acts_are_exactly_what_the_answerer_indexes(answerer: Answerer) -> None:
+def test_manifest_acts_are_exactly_what_the_answerer_indexes(
+    answerer: Answerer, whole: Answerer
+) -> None:
     # Read without our own loader, so that a fault in it cannot hide an act.
     document = yaml.safe_load((ROOT / "corpus" / "manifest.yaml").read_text(encoding="utf-8"))
     pinned = [entry["celex"] for entry in document["acts"]]
-    assert answerer.acts() == pinned
+    assert answerer.acts() == pinned == [ETS, MRV, FUELEU]
+    wide = yaml.safe_load((ROOT / WIDE.manifest).read_text(encoding="utf-8"))
+    widely = [entry["celex"] for entry in wide["acts"]]
+    assert whole.acts() == widely
+    assert wide["acts"][:3] == document["acts"]
     # A new act needs its articles written down here before this passes.
-    assert set(pinned) == set(ARTICLES) == set(FLOOR) == set(WHERE_BODY_ENDS)
+    assert set(widely) == set(ARTICLES) == set(FLOOR) == set(WHERE_BODY_ENDS)
 
 
 @each_act
-def test_loaded_text_is_the_pinned_text(acts: dict[str, ParsedAct], celex: str) -> None:
-    pinned = {a.celex: a for a in load_manifest(ROOT / "corpus" / "manifest.yaml")}[celex]
-    assert acts[celex].version == pinned.version
-    assert hashlib.sha256(acts[celex].text.encode("utf-8")).hexdigest() == pinned.sha256
+def test_loaded_text_is_the_pinned_text(every: dict[str, ParsedAct], celex: str) -> None:
+    pinned = {a.celex: a for a in load_manifest(ROOT / WIDE.manifest)}[celex]
+    assert every[celex].version == pinned.version
+    assert hashlib.sha256(every[celex].text.encode("utf-8")).hexdigest() == pinned.sha256
 
 
 def test_one_lost_act_stops_the_load(tmp_path: Path) -> None:
@@ -100,8 +129,8 @@ def test_fetch_that_silently_loses_an_act_fails(
 
 
 @each_act
-def test_no_article_is_missing_or_invented(acts: dict[str, ParsedAct], celex: str) -> None:
-    act = acts[celex]
+def test_no_article_is_missing_or_invented(every: dict[str, ParsedAct], celex: str) -> None:
+    act = every[celex]
     assert act.articles() == ARTICLES[celex]
     articles, chunks = FLOOR[celex]
     assert len(act.articles()) >= articles
@@ -109,26 +138,31 @@ def test_no_article_is_missing_or_invented(acts: dict[str, ParsedAct], celex: st
 
 
 @each_act
-def test_lossless_byte_for_byte(acts: dict[str, ParsedAct], celex: str) -> None:
-    act = acts[celex]
+def test_lossless_byte_for_byte(every: dict[str, ParsedAct], celex: str) -> None:
+    act = every[celex]
     between = gaps(act.text, act.chunks)
     pieces = [(c.start, c.text) for c in act.chunks]
     pieces += [(start, act.text[start:end]) for start, end in between]
-    raw = (ROOT / "data" / "raw" / f"{celex}.txt").read_bytes()
+    raw = (ROOT / WIDE.raw / f"{celex}.txt").read_bytes()
     assert "".join(text for _, text in sorted(pieces)).encode("utf-8") == raw
     # What may stand outside the chunks: front matter, headings, and everything after the body.
     front, *headings, back = [act.text[start:end] for start, end in between]
-    assert re.search(r"CHAPTER I\n.+\n$", front, re.IGNORECASE)
+    if celex in added_acts.FRONT_ENDS:
+        assert front.endswith(f"\n{added_acts.FRONT_ENDS[celex]}\n")
+    else:
+        assert re.search(r"CHAPTER I\n.+\n$", front, re.IGNORECASE)
     assert back.startswith(WHERE_BODY_ENDS[celex])
     for heading in headings:
         lines = heading.splitlines()
         assert len(lines) in {2, 4}
-        assert all(re.fullmatch(r"(CHAPTER|SECTION) [IVX0-9]+[a-z]?", x, re.I) for x in lines[::2])
+        # TITLE: 2002/59/EC and 1257/2013 are divided into Titles, not Chapters.
+        kinds = r"(CHAPTER|SECTION|TITLE) [IVX0-9]+[a-z]?"
+        assert all(re.fullmatch(kinds, x, re.I) for x in lines[::2])
 
 
 @each_act
-def test_chunk_metadata(acts: dict[str, ParsedAct], celex: str) -> None:
-    act = acts[celex]
+def test_chunk_metadata(every: dict[str, ParsedAct], celex: str) -> None:
+    act = every[celex]
     assert len({c.chunk_id for c in act.chunks}) == len(act.chunks)
     for chunk in act.chunks:
         assert act.text[chunk.start : chunk.end] == chunk.text
@@ -136,26 +170,32 @@ def test_chunk_metadata(acts: dict[str, ParsedAct], celex: str) -> None:
         assert f"Article {chunk.article}\n{chunk.heading}\n" in act.text
         paragraph, point = r"(\([0-9]+(-?[a-z]+)?\))?", r"\(([a-z]+|[0-9]+)\)(\.[0-9]+)?"
         sub = r"(\([ivx]+\))?"
-        assert re.fullmatch(rf"article {chunk.article}{paragraph}({point}{sub})?", chunk.path)
+        # A lettered list under a numbered point, (2)(a), as in lists of definitions.
+        lettered = r"\([0-9]+\)(\.[0-9]+)?\([a-z]\)"
+        assert re.fullmatch(
+            rf"article {chunk.article}{paragraph}({point}{sub}|{lettered})?", chunk.path
+        )
 
 
 @each_act
-def test_no_labelled_unit_has_two_openings(acts: dict[str, ParsedAct], celex: str) -> None:
+def test_no_labelled_unit_has_two_openings(every: dict[str, ParsedAct], celex: str) -> None:
     """A path may come back for unlabelled text, never for a second unit with a label."""
     opened = [
         chunk.path
-        for chunk in acts[celex].chunks
+        for chunk in every[celex].chunks
         if re.match(r"\(([a-z]+|[0-9]+)\) |[0-9]+(-?[a-z]+)?\. ", chunk.text)
     ]
     assert len(opened) == len(set(opened))
 
 
 @each_act
-def test_every_chunk_is_quotable_under_its_own_path(acts: dict[str, ParsedAct], celex: str) -> None:
-    act = acts[celex]
+def test_every_chunk_is_quotable_under_its_own_path(
+    every: dict[str, ParsedAct], celex: str
+) -> None:
+    act = every[celex]
     for chunk in act.chunks:
         quote = chunk.text.strip()
-        result = verify(Citation(celex, act.version, chunk.path, quote), acts)
+        result = verify(Citation(celex, act.version, chunk.path, quote), every)
         if isinstance(result, Verified):
             assert act.text[result.start : result.end] == quote
         else:
@@ -244,8 +284,18 @@ def test_inserted_paragraphs_before_and_after(acts: dict[str, ParsedAct]) -> Non
 def test_numeric_points(acts: dict[str, ParsedAct]) -> None:
     found = [c.path for c in acts[FUELEU].chunks if c.article == "3"]
     assert found == ["article 3", *(f"article 3({n})" for n in range(1, 43))]
+    # Since 2026-12-14 a lettered list under a numbered point is read, in sequence from (a)
+    # (2013/1257, 2023/1804 and others define terms this way); any other letter still stops it.
+    assert paths("(1) x:\n(a) y\n(b) z\n(2) w\n") == [
+        "article 1(1)",
+        "article 1(1)(a)",
+        "article 1(1)(b)",
+        "article 1(2)",
+    ]
     with pytest.raises(ValueError, match="numeric point"):
-        paths("(1) x:\n(a) y\n")
+        paths("(1) x:\n(b) y\n")
+    with pytest.raises(ValueError, match="numeric point"):
+        paths("(1) x:\n(a) y\n(c) z\n")
 
 
 # Questions reach the right act.
@@ -628,3 +678,67 @@ def test_answerer_does_not_know_the_golden_set() -> None:
     for item in golden["items"]:
         assert item["id"] not in source
         assert item["question"] not in source
+
+
+# maritime-wide (2026-12-14): what the added acts change, asserted from their texts.
+
+
+def test_whole_reference_without_an_act_quotes_every_act_that_has_it(
+    whole: Answerer, every: dict[str, ParsedAct]
+) -> None:
+    having = {
+        (c.celex, c.path) for a in every.values() for c in a.chunks if c.path == "article 6(1)"
+    }
+    assert len(having) > 3
+    answer = whole.ask("Article 6(1)")
+    assert {(c.celex, c.path) for c in answer.claims if c.path == "article 6(1)"} == having
+
+
+@pytest.mark.parametrize(
+    ("question", "celex"),
+    [
+        ("What must the port State control directive require of an inspection?", "32009L0016"),
+        ("What does the ship recycling regulation say about hazardous materials?", "32013R1257"),
+        ("What does AFIR require for shore-side electricity in maritime ports?", "32023R1804"),
+        ("What does Directive 2005/35/EC say about penalties?", "32005L0035"),
+        ("What does the MRV Regulation say about the monitoring plan?", MRV),
+    ],
+)
+def test_whole_a_named_act_is_the_act_searched(
+    whole: Answerer, every: dict[str, ParsedAct], question: str, celex: str
+) -> None:
+    answer = whole.ask(question)
+    check_claims(answer, every, celex)
+    assert {c.celex for c in answer.claims} == {celex}
+
+
+def test_whole_an_act_not_loaded_is_still_out_of_scope(whole: Answerer) -> None:
+    answer = whole.ask("What does the Waste Directive require?")
+    assert answer.refusal is not None
+    assert answer.refusal.reason == RefusalReason.OUT_OF_SCOPE
+    assert "another act" in answer.refusal.explanation
+
+
+def test_whole_a_term_defined_in_many_acts_is_quoted_from_their_definitions(
+    whole: Answerer, every: dict[str, ParsedAct]
+) -> None:
+    """MRV and FuelEU still answer "company"; the acts added since that define it answer too,
+    and nothing that is not a definition of it does."""
+    claims = whole.ask("What is a company?").claims
+    found = {(c.celex, c.path) for c in claims}
+    assert {(MRV, "article 3(d)"), (FUELEU, "article 3(13)")} <= found
+    for claim in claims:
+        opening, closing = "\u2018'", "\u2019'"
+        defines = rf"[{opening}]compan(y|ies)[{closing}]\s+means"
+        assert re.search(defines, claim.quote, re.IGNORECASE), claim.path
+
+
+def test_whole_hydrogen_is_answered_from_the_alternative_fuels_regulation(
+    whole: Answerer, every: dict[str, ParsedAct]
+) -> None:
+    """On the three acts "hydrogen" was a passing mention and refused; AFIR has whole articles
+    on hydrogen refuelling stations."""
+    answer = whole.ask("Tell me about hydrogen")
+    assert answer.status == Status.ANSWERED
+    assert "32023R1804" in {c.celex for c in answer.claims}
+    assert all("hydrogen" in c.quote.lower() for c in answer.claims)
