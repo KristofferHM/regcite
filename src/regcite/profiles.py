@@ -47,6 +47,8 @@ class Profile:
     generated_baseline: Path | None = None  # the golden set in generated mode: a record (E13)
     # Every committed generated-mode record the page shows, one column each (E13, FDE-B).
     generated_records: tuple[Path, ...] = ()
+    # The lie detector's record (A1): plain RAG beside generated mode; the page shows its example.
+    comparison: Path | None = None
 
     @property
     def xhtml(self) -> Path:

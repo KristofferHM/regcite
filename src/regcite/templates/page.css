@@ -16,6 +16,7 @@ fieldset { border: 1px solid #ccc; }
 .around { white-space: pre-wrap; color: #333; }
 .error { color: #8b0000; font-weight: bold; }
 .notice { background: #fff4d6; padding: 0.5rem 0.75rem; }
+.fabricated { color: #8b0000; font-weight: bold; }
 table { border-collapse: collapse; }
 th, td { border: 1px solid #ccc; padding: 0.2rem 0.6rem; text-align: left; }
 details { margin: 0.75rem 0; }

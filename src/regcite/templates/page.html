@@ -150,6 +150,32 @@ last {{ ring_size }} held in memory.</p>
 only quotes that verify; the numbers say how often the model found them. Each generated column names its provider, model, date and commit.</p>
 </section>
 {% endif %}
+{% if service.lie %}
+<section class="figures" id="lie-detector">
+<h2>Plain RAG beside RegCite: one recorded example</h2>
+{% set run = service.lie.run %}
+{% if run %}
+<p class="notice"><strong>A record, not a live call.</strong> Recorded {{ run.measured_on }} at commit {{ run.commit }}, provider {{ run.provider }}, model {{ run.model }}. Both answers came from that model, over the same {{ run.passages }} retrieved passages.</p>
+<p class="question">Question{% if not run.answerable %} (not answerable from the corpus){% endif %}: {{ run.question }}</p>
+{% for title, result in [("Plain RAG: the same model and passages, no verifier", run.plain), ("RegCite generated mode: only what verifies is shown", run.regcite)] %}
+<h3>{{ title }}</h3>
+{% if result.answered %}
+<ol>
+{% for sentence in result.sentences %}<li>{{ sentence.text }}
+<ul>{% for c in sentence.citations %}<li>cites <code>{{ c.cited }}</code>: {% if c.found == "nonexistent" %}<span class="fabricated">fabricated: the pinned act has no such unit</span>{% else %}{{ c.found | replace("_", " ") }}{% endif %}</li>{% endfor %}
+<li>sentence: {% if sentence.verdict == "verified" %}verified{% else %}<span class="fabricated">{{ sentence.verdict | replace("_", " ") }}</span>{% endif %}</li></ul></li>
+{% endfor %}
+</ol>
+{% else %}
+<p>Refused: {{ result.refusal | replace("_", " ") }}.</p>
+{% endif %}
+{% if result.dropped %}<p class="caption">Rejected by the verifier before display: {% for d in result.dropped %}{{ d[0] }} {{ d[1] }} ({{ d[2] | replace("_", " ") }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+{% endfor %}
+{% endif %}
+{% if service.lie.problem %}<p>{{ service.lie.problem }}</p>{% endif %}
+<p class="caption">Read from {{ service.lie.source }}. A plain citation is checked against the pinned text: does the unit exist, and does its text hold the sentence's words. docs/LIE-DETECTOR.md counts every run.</p>
+</section>
+{% endif %}
 {% endif %}
 
 <footer>

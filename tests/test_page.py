@@ -699,3 +699,71 @@ def test_the_image_uses_the_uv_that_ci_uses() -> None:
     pinned = re.search(r'UV_VERSION: "([^"]+)"', workflow)
     assert pinned
     assert f"astral-sh/uv:{pinned[1]}@" in (ROOT / "Dockerfile").read_text(encoding="utf-8")
+
+
+# The lie detector (A1): one recorded example, rendered from its record.
+
+
+def lie_record(acts: dict[str, ParsedAct], path: Path) -> Path:
+    """A record made by a fake model that invents MRV Article 99(3), written to ``path``."""
+    from regcite.answer import Answerer
+    from regcite.compare import Comparer, Question, run_record
+    from regcite.llm_providers import ScriptedProvider
+    from tests.test_compare import QUESTION as ASKED
+    from tests.test_compare import liar
+
+    naming = PROFILES["maritime"].naming
+    fake = ScriptedProvider([liar] * 4, name="fake", model="liar-1")
+    comparer = Comparer(Answerer(acts.values(), naming=naming), acts, fake, naming)
+    header = {
+        "measured_on": "2026-12-14",
+        "commit": "abc1234",
+        "provider": "fake",
+        "model": "liar-1",
+        "temperature": 0.0,
+        "plain_prompt": "p",
+        "regcite_prompt": "r",
+    }
+    record = run_record(
+        [Question("mrv-x", ASKED, True, False)], {False: comparer, True: comparer}, 1, header
+    )
+    path.write_text(json.dumps(record), encoding="utf-8")
+    return path
+
+
+def test_the_page_shows_a_recorded_comparison_without_asking_a_model(
+    acts: dict[str, ParsedAct], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record = lie_record(acts, tmp_path / "lie-detector.json")
+    attempts = no_network(monkeypatch)
+
+    def no_model(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("the page asked for a language model")
+
+    monkeypatch.setattr("regcite.llm_providers.llm_provider", no_model)
+    chosen = replace(PROFILES["maritime"], comparison=record)
+    service = open_service(ROOT, toy, chosen=chosen)
+    with TestClient(serve.web_app(service)) as client:
+        page = Page(client.get("/").text)
+    words = page.words()
+    assert "A record, not a live call." in words
+    assert "Recorded 2026-12-14 at commit abc1234, provider fake, model liar-1." in words
+    assert "cites 32015R0757 article 99(3): fabricated: the pinned act has no such unit" in words
+    assert "Refused: no verified claim." in words
+    assert "32015R0757 article 99(3) (unknown id)" in words
+    assert "Read from lie-detector.json." in words
+    assert attempts == []
+
+
+@pytest.mark.parametrize("content", [None, "{}", '{"runs": [], "example": null}'])
+def test_a_missing_or_empty_comparison_record_shows_no_example(
+    tmp_path: Path, content: str | None
+) -> None:
+    from regcite.page import lie_example
+
+    path = tmp_path / "lie-detector.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    shown = lie_example(path)
+    assert shown.run is None
+    assert shown.problem

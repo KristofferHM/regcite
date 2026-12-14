@@ -49,6 +49,32 @@ class ModeFigures:
     stale: bool = False
 
 
+@dataclass(frozen=True)
+class LieExample:
+    """One recorded run of the lie detector (A1) for the page, or why there is none. The page
+    shows a record, never a live model call."""
+
+    run: Mapping[str, Any] | None
+    problem: str = ""
+    source: str = ""
+
+
+def lie_example(path: Path) -> LieExample:
+    """The example a committed comparison record names, with its date, commit and provider."""
+    from regcite.compare import example_of
+
+    source = path.name
+    try:
+        run = example_of(_read(path))
+    except (OSError, ValueError, KeyError, TypeError):
+        return LieExample(None, f"No comparison could be read from {source}.", source)
+    if run is None:
+        return LieExample(None, f"{source} names no example.", source)
+    if not all(run.get(k) for k in ("measured_on", "commit", "provider", "model")):
+        return LieExample(None, f"{source} does not name its date, commit and model.", source)
+    return LieExample(run, "", source)
+
+
 @dataclass
 class Service:
     """Everything a request needs, held in memory."""
@@ -63,6 +89,7 @@ class Service:
     corpus: Mapping[str, str] = field(default_factory=dict)  # CELEX -> sha256 of its text
     profile: Profile = PROFILES[DEFAULT]
     modes: ModeFigures | None = None  # extractive and generated, side by side
+    lie: LieExample | None = None  # one recorded run of the lie detector (A1)
 
     def __post_init__(self) -> None:
         self.chunks = {c.chunk_id: c for act in self.acts.values() for c in act.chunks}
@@ -286,6 +313,7 @@ def open_service(
     )
     if chosen.eval_baseline and records:
         modes = mode_figures(root / chosen.eval_baseline, [root / r for r in records], corpus)
+    lie = lie_example(root / chosen.comparison) if chosen.comparison else None
     return Service(
         Answerer(acts.values(), lambda _: hybrid, naming=chosen.naming),
         acts,
@@ -296,6 +324,7 @@ def open_service(
         corpus=corpus,
         profile=chosen,
         modes=modes,
+        lie=lie,
     )
 
 

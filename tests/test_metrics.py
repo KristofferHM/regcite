@@ -211,7 +211,8 @@ def test_the_image_carries_every_record_the_page_reads() -> None:
         if line.startswith("COPY ")
     )
     for chosen in PROFILES.values():
-        for record in (chosen.eval_baseline, chosen.agent_baseline, chosen.generated_baseline):
+        records = (chosen.eval_baseline, chosen.agent_baseline, chosen.generated_baseline)
+        for record in (*records, *chosen.generated_records, chosen.comparison):
             if record is not None:
                 assert record.as_posix() in copied, record
 

@@ -538,6 +538,34 @@ def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | N
     return 0
 
 
+def run_compare(args: argparse.Namespace) -> int:
+    """``compare``: the plain RAG answer and the generated one, over one retrieval (A1)."""
+    from regcite.compare import Comparer, render_compared
+
+    try:
+        model = generator_for()
+    except LLMProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    acts = {act.celex: act for act in acts_of(args, args.corpus)}
+    retriever = Answerer(acts.values(), hybrid_loader(args.corpus), None, args.corpus.naming)
+    compared = Comparer(retriever, acts, model, args.corpus.naming).compare(args.question)
+    label = f"{model.name}:{model.model}" if model.model else model.name
+    label += f", {date.today().isoformat()}, commit {current_commit(args.root)}"
+    if args.json:
+        shown = {
+            "question": compared.question,
+            "passages": compared.passages,
+            "label": label,
+            "plain": compared.plain.as_dict(),
+            "regcite": compared.regcite.as_dict(),
+        }
+        sys.stdout.write(json.dumps(shown, ensure_ascii=False, indent=2) + "\n")
+    else:
+        sys.stdout.write(render_compared(compared, label))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="regcite", description="Cited answers, or a refusal.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -549,6 +577,14 @@ def main(argv: list[str] | None = None) -> int:
     add_annexes(asking)
     asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
     asking.add_argument("--mode", choices=ANSWER_MODES, default="extractive", help=GENERATE)
+    comparing = commands.add_parser(
+        "compare", help="plain RAG beside generated mode: same passages, same model (A1)"
+    )
+    comparing.add_argument("question")
+    comparing.add_argument("--json", action="store_true", help="print both answers as JSON")
+    comparing.add_argument("--root", type=Path, default=ROOT, help="folder with corpus/ and data/")
+    add_corpus(comparing)
+    add_annexes(comparing)
     agent = commands.add_parser("agent", help="let a model choose quotes; each is verified")
     agent.add_argument("question")
     agent.add_argument("--provider", help="scripted (offline, with --script), openai or azure")
@@ -637,6 +673,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_agent_command(args)
         if args.command == "serve":
             return run_server(args)
+        if args.command == "compare":
+            return run_compare(args)
         reranker = open_reranker if args.rerank else None
         if args.mode == "generated":
             return run_generated(args, reranker)
