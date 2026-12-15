@@ -76,6 +76,11 @@ As asker I want cross-references followed.
 **RC-12 Lightweight page · Must · 1 · S2** (the ad requires a front-end)
 - Given an answer, when shown, then each citation opens its article with the quote highlighted; refusals look different from errors.
 
+**RC-28 Generated mode cites annex rows · Should · 1** (found by the lie detector, 2026-12-15)
+As asker I want generated mode to answer annex questions that extractive mode answers.
+- Given `--include-annexes` and a model citing an annex row it was given, when checked, then it reaches the row verifier instead of being dropped as `unknown_id` (`generate._check` resolves ids through `verify.unit_of`, which reads only `article …` paths).
+- Status: open. On annex-01 to annex-03 the plain path answered correctly 9 times of 9 and generated mode refused 9 of 9 ([LIE-DETECTOR.md](LIE-DETECTOR.md#the-annex-defect)). Not live: annexes are off there.
+
 ## D Evaluation
 
 **RC-13a Seed golden set · Must · 2 owner-only · S1 (starts E3)** and **RC-13b Full golden set · Must · 3 owner-only · S1**

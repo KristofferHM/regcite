@@ -1,7 +1,9 @@
 """The lie detector (A1): plain RAG beside generated mode, with a fake model. No network."""
 
+import importlib.util
 import json
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -167,3 +169,15 @@ def test_the_record_counts_and_picks_the_fabricated_example(
     )
     assert "| u-1 #2 (unanswerable) | 0 / 2 / 0 / 0 | refused (out_of_scope) |" not in text
     assert "| u-1 #2 (unanswerable) | 0 / 1 / 0 / 0 | refused (out_of_scope) |" in text
+
+
+def test_the_committed_doc_is_the_committed_record() -> None:
+    """docs/LIE-DETECTOR.md's tables are written from corpus/lie-detector.json, never by hand."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "compare.py"
+    spec = importlib.util.spec_from_file_location("compare_script", path)
+    assert spec is not None
+    assert spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    found, wanted = script.current_block()
+    assert found == wanted

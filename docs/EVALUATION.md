@@ -133,6 +133,13 @@ On 2026-12-10, at `0f09216`, the full golden set ran in generated mode through `
 
 The same harness, the same judge, the same retrieval. Azure passes as many items, writes fewer and shorter sentences, and half as many tokens out, at half the latency. It also loses mrv-09 the way the reranker does, citing FuelEU Article 11(1) for an MRV question. Neither model reaches extractive mode's 11/12. One run each, and a real model drifts, so a one-item difference is not a finding.
 
+### Plain RAG beside generated mode (A1)
+
+The same model given the same passages without RegCite's checks: on Azure `chat` on 2026-12-15 it
+invented no citations (0/221), refused both unanswerable questions as RegCite did, and showed 14
+sentences of 127 that its citations do not hold, all of them true on reading. It also exposed a
+defect: generated mode cannot cite an annex row (RC-28). [LIE-DETECTOR.md](LIE-DETECTOR.md).
+
 ## Reranking (RC-05)
 
 **Reranking ships off.** It is built (`src/regcite/rerank.py`), switchable with `--rerank on|off` on `regcite ask` and `regcite eval`, and every `regcite eval` answers the golden set both ways and writes the comparison into `out/eval/report.md`. The gate runs on the chosen variant only (`--rerank`, default off); the other is evidence. A run with reranking has `reranker` in its inputs, so it is reported as stale against a baseline measured without it, not compared.
