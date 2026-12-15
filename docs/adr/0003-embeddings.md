@@ -23,3 +23,14 @@ Measured (RC-05, 2026-12-04, docs/EVALUATION.md): the reranker fits in memory (p
 
 ## Revisit when
 Dense adds nothing over lexical on `dev`, or the owner wants a measured Azure comparison.
+
+## Addendum, A2 (2026-12-15): a multilingual model for questions, measured
+
+The corpus is still English; the question was whether Swedish *questions* need a multilingual model.
+Two that fastembed 0.9.1 offers were pinned as this one is (repository commit, every file by SHA-256,
+`DenseModel` in `src/regcite/model.py`) and measured on the golden set asked in Swedish:
+`paraphrase-multilingual-MiniLM-L12-v2` (0.25 GB, 128 tokens) and
+`paraphrase-multilingual-mpnet-base-v2` (1.1 GB, too large for the image). Both rank Swedish questions
+better than this model and worse than this model ranks English ones, and the answer path refuses
+every Swedish question whatever ranks it. The decision stands: `bge-small-en-v1.5` in every profile,
+no multilingual path. Measured in [SWEDISH.md](../SWEDISH.md).

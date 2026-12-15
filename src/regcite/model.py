@@ -1,13 +1,19 @@
-"""The pinned embedding model: where it lives, and the one place that loads it.
+"""The pinned embedding models: where they live, and the one place that loads them.
 
 The files are named by commit and checked by SHA-256, at download and again at every load.
 Loading never downloads: fastembed is given a folder, which is its path without a hub lookup.
+
+``ENGLISH`` (bge-small-en-v1.5) is the default everywhere and is exactly the model that was here
+before A2: its constants, its folder and its identity are unchanged, so its vectors are too.
+``MULTILINGUAL`` (paraphrase-multilingual-MiniLM-L12-v2) is A2's, for questions asked in another
+language than the acts' (docs/SWEDISH.md); it is used only where it is asked for.
 """
 
 import hashlib
 import os
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from importlib.metadata import version
 from pathlib import Path
 from typing import Protocol
@@ -33,6 +39,74 @@ FILES = {
     "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
     "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
 }
+
+
+# A2: the multilingual model, the quantized ONNX export fastembed 0.9.1 lists for it (Apache-2.0).
+# 384 dimensions, as the English one; it reads at most 128 tokens of a passage (English: 512),
+# so a long passage is embedded by its opening alone. No prefixes: the model card sets none.
+MULTILINGUAL_ID = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+MULTILINGUAL_REPO = "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q"
+MULTILINGUAL_REVISION = "faf4aa4225822f3bc6376869cb1164e8e3feedd0"
+MULTILINGUAL_FILES = {
+    "config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f",
+    "model_optimized.onnx": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+    "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+    "tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+    "tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f",
+}
+
+
+@dataclass(frozen=True)
+class DenseModel:
+    """One pinned embedding model: what fastembed calls it, where it comes from, how it is asked."""
+
+    key: str  # what a flag names it by
+    model_id: str
+    repo: str
+    revision: str
+    dimension: int
+    files: Mapping[str, str] = field(repr=False)
+    query_prefix: str
+    max_tokens: int  # of a passage, as fastembed truncates it
+
+
+ENGLISH = DenseModel(
+    "english", MODEL_ID, MODEL_REPO, MODEL_REVISION, DIMENSION, FILES, QUERY_PREFIX, 512
+)
+MULTILINGUAL = DenseModel(
+    "multilingual",
+    MULTILINGUAL_ID,
+    MULTILINGUAL_REPO,
+    MULTILINGUAL_REVISION,
+    384,
+    MULTILINGUAL_FILES,
+    "",
+    128,
+)
+# A2, measured and not shipped: the larger multilingual model fastembed 0.9.1 lists, which reads
+# 512 tokens of a passage. 1.1 GB on disk, too large for the 1 GiB container beside the rest; it is
+# here so that "would a bigger model close the gap?" has a measured answer (docs/SWEDISH.md).
+MULTILINGUAL_LARGE = DenseModel(
+    "multilingual-large",
+    "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+    "Xenova/paraphrase-multilingual-mpnet-base-v2",  # ONNX export of the Apache-2.0 model
+    "e5d116277351513fd260955ece953ecddde7046e",
+    768,
+    {
+        "config.json": "14533f158fb2476510b3a83256386b983daa8cfa799ea35217c89947be63835e",
+        "onnx/model.onnx": "92f682c55d39e728187c6bffd488f17462d4e05e3c5fe86ef9ba6f38d66122ed",
+        "special_tokens_map.json": (
+            "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f"
+        ),
+        "tokenizer.json": "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441",
+        "tokenizer_config.json": (
+            "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15"
+        ),
+    },
+    "",
+    512,
+)
+DENSE_MODELS = {m.key: m for m in (ENGLISH, MULTILINGUAL, MULTILINGUAL_LARGE)}
 
 
 class ModelError(Exception):
@@ -64,8 +138,8 @@ def cache_dir() -> Path:
     return base / "regcite"
 
 
-def model_dir(cache: Path) -> Path:
-    return cache / "models" / MODEL_REPO.replace("/", "--") / MODEL_REVISION
+def model_dir(cache: Path, model: DenseModel = ENGLISH) -> Path:
+    return cache / "models" / model.repo.replace("/", "--") / model.revision
 
 
 def check_model(folder: Path, files: Mapping[str, str] = FILES) -> list[str]:
@@ -110,16 +184,17 @@ def fetch_model(
 
 
 class OnnxEmbedder:
-    """The pinned model on CPU, from files that are already there."""
+    """A pinned model on CPU, from files that are already there; the English one unless told."""
 
-    def __init__(self, folder: Path) -> None:
-        if problems := check_model(folder):
+    def __init__(self, folder: Path, model: DenseModel = ENGLISH) -> None:
+        if problems := check_model(folder, model.files):
             raise ModelError("; ".join(problems))
         # Imported here so that lexical search does not pay for loading onnxruntime.
         from fastembed import TextEmbedding
 
+        self.model = model
         self._model = TextEmbedding(
-            MODEL_ID,
+            model.model_id,
             specific_model_path=str(folder),
             local_files_only=True,
             providers=["CPUExecutionProvider"],
@@ -128,14 +203,14 @@ class OnnxEmbedder:
     @property
     def identity(self) -> str:
         return (
-            f"{MODEL_REPO}@{MODEL_REVISION} fastembed {version('fastembed')}"
+            f"{self.model.repo}@{self.model.revision} fastembed {version('fastembed')}"
             f" onnxruntime {version('onnxruntime')}"
         )
 
     def passages(self, texts: Sequence[str]) -> Vectors:
         # One at a time, so that a vector never depends on what else was in its batch.
         rows = list(self._model.embed(list(texts), batch_size=1))
-        return np.array(rows, dtype=np.float32).reshape(len(texts), DIMENSION)
+        return np.array(rows, dtype=np.float32).reshape(len(texts), self.model.dimension)
 
     def query(self, text: str) -> Vectors:
-        return self.passages([QUERY_PREFIX + text])
+        return self.passages([self.model.query_prefix + text])

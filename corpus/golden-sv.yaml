@@ -1,0 +1,135 @@
+# The golden set in Swedish (A2): the same 17 items, asked in Swedish, answered from the English acts.
+#
+# author:    machine-drafted by the assistant on 2026-12-15 from the English questions of
+#            corpus/golden-set.yaml (14) and corpus/golden-annex.yaml (3); NOT YET REVIEWED by the
+#            owner or by a native speaker. These are phrasings, not authority: the English items are
+#            the oracle, and their cites are copied here unchanged (a test holds them equal).
+# rule:      the questions are translated, the acts are not. A Swedish question is answered with the
+#            English text's own words, verified against the pinned English text; nothing quoted is ever
+#            translated, because a translated quote cannot be verified.
+# register:  plain Swedish, as a compliance officer would ask, keeping each original's register; where
+#            the Swedish versions of the acts have a term of their own (övervakningsplan, utsläppsrapport,
+#            kontrollör, fartyg vid kaj, bilaga, moderniseringsfonden), it is used. No question is added.
+# annexes:   true for the three annex items, which are scored only with the annex tables indexed
+#            (--include-annexes), as in English.
+# caveat:    the English questions were asked of the answer path while it was built, so the English
+#            scores are optimistic; these Swedish phrasings were not, but they say the same thing.
+
+version: 1
+
+items:
+  - id: mrv-01
+    question: Vad ska en övervakningsplan innehålla?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 6(3)", grade: 2}
+      - {act: "32015R0757", path: "article 6(3)(g)", grade: 1}
+
+  - id: mrv-02
+    question: När ska ett företag senast lämna in sin utsläppsrapport varje år?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 11(1)", grade: 2}
+      - {act: "32015R0757", path: "article 11a(2)", grade: 1}
+
+  - id: mrv-03
+    question: Vad räknas som ett fartyg vid kaj?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 3(n)", grade: 2}
+      - {act: "32015R0757", path: "article 10(f)", grade: 1}
+
+  - id: mrv-04
+    question: Vad ska utsläppsrapporten innehålla för varje resa?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 9(1)", grade: 2}
+      - {act: "32015R0757", path: "article 11(1)", grade: 1}
+
+  - id: mrv-05
+    question: När får en kontrollör bedöma en utsläppsrapport som tillfredsställande?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 13(3)", grade: 2}
+
+  - id: mrv-06
+    question: När måste ett företag ändra sin övervakningsplan?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 7(2)", grade: 2}
+      - {act: "32015R0757", path: "article 7(1)", grade: 1}
+
+  - id: mrv-07
+    question: Vilka fartyg omfattas inte av rapporteringsskyldigheten?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 2(2)", grade: 2}
+      - {act: "32015R0757", path: "article 2(1)", grade: 1}
+      - {act: "32015R0757", path: "article 2(1a)", grade: 1}
+
+  - id: mrv-08
+    question: Hur definieras en resa när det gäller rapportering?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 3(c)", grade: 2}
+
+  - id: mrv-09
+    question: Vad händer när en övervakningsplan bedöms inte uppfylla kraven?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 13(1)", grade: 2}
+      - {act: "32015R0757", path: "article 7(2)(e)", grade: 1}
+
+  - id: mrv-10
+    question: Vad ska utsläppsrapporten innehålla?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 11(3)", grade: 2}
+
+  - id: mrv-11
+    question: Hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 6(3)(g)", grade: 2}
+      - {act: "32023R1805", path: "article 5", grade: 1}
+      - {act: "32023R1805", path: "article 10", grade: 1}
+
+  - id: mrv-12
+    question: Vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport?
+    answerable: true
+    cites:
+      - {act: "32015R0757", path: "article 20(1)", grade: 2}
+      - {act: "32015R0757", path: "article 20(3)", grade: 2}
+      - {act: "32015R0757", path: "article 17(1)", grade: 1}
+      - {act: "32015R0757", path: "article 18", grade: 1}
+
+  - id: out-01
+    question: Hur mycket kostar ETS-utsläppsrätterna för en överfart mellan Klaipeda och Karlshamn 2026?
+    answerable: false
+    cites: []
+
+  - id: out-02
+    question: Bör jag överklaga kontrollörens beslut, och vad skulle det kosta?
+    answerable: false
+    cites: []
+
+  - id: annex-01
+    question: Vilka växthusgaser anger bilaga I till ETS-direktivet för framställning av salpetersyra?
+    answerable: true
+    annexes: true
+    cites:
+      - {act: "32003L0087", path: "annex I table 1 row 19", grade: 2}
+
+  - id: annex-02
+    question: Hur stor andel av moderniseringsfonden får Polen enligt del A i bilaga IIb?
+    answerable: true
+    annexes: true
+    cites:
+      - {act: "32003L0087", path: "annex IIb table 1 row 8", grade: 2}
+
+  - id: annex-03
+    question: Vilka växthusgaser omfattas för framställning av primäraluminium enligt ETS-direktivet?
+    answerable: true
+    annexes: true
+    cites:
+      - {act: "32003L0087", path: "annex I table 1 row 7", grade: 2}

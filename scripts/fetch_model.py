@@ -3,11 +3,14 @@
 (no flag)    the embedding model: download what is missing, write only what matches its digest
 --reranker   the reranker instead (RC-05), the same way
 --entailment the larger cross-encoder E10c measured as the auditor, the same way
+--multilingual the multilingual embedding model of A2 (docs/SWEDISH.md), the same way
+--multilingual-large  the larger one A2 measured and does not ship (1.1 GB), the same way
 --check      verify the files, no network
 """
 
 import argparse
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 from regcite.entailment import (
@@ -21,6 +24,8 @@ from regcite.model import (
     MODEL_ID,
     MODEL_REPO,
     MODEL_REVISION,
+    MULTILINGUAL,
+    MULTILINGUAL_LARGE,
     cache_dir,
     check_model,
     fetch_model,
@@ -35,12 +40,20 @@ def main(argv: list[str] | None = None) -> int:
     which = parser.add_mutually_exclusive_group()
     which.add_argument("--reranker", action="store_true", help="the reranker, not the embedder")
     which.add_argument("--entailment", action="store_true", help="the E10c cross-encoder")
+    which.add_argument("--multilingual", action="store_true", help="the A2 multilingual embedder")
+    which.add_argument("--multilingual-large", action="store_true", help="A2's measured-only one")
     parser.add_argument("--cache", type=Path, default=cache_dir(), help="cache folder")
     args = parser.parse_args(argv)
+    files: Mapping[str, str]
     if args.entailment:
         name, revision, files = ENTAILMENT_ID, ENTAILMENT_REVISION, ENTAILMENT_FILES
         folder = entailment_dir(args.cache)
         source = f"{ENTAILMENT_ID}/resolve/{ENTAILMENT_REVISION}"
+    elif args.multilingual or args.multilingual_large:
+        model = MULTILINGUAL if args.multilingual else MULTILINGUAL_LARGE
+        name, revision, files = model.model_id, model.revision, model.files
+        folder = model_dir(args.cache, model)
+        source = f"{model.repo}/resolve/{model.revision}"
     elif args.reranker:
         name, revision, files = RERANKER_ID, RERANKER_REVISION, RERANKER_FILES
         folder, source = reranker_dir(args.cache), f"{RERANKER_ID}/resolve/{RERANKER_REVISION}"

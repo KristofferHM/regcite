@@ -226,3 +226,11 @@ rows they cite do not exist, and `regcite eval` refuses such a set rather than s
 units, row label. The verifier still rejects a quote with one digit changed, a value without its
 row, or the right row cited under the wrong table (`tests/test_annex.py`).
 
+## Swedish questions (A2)
+
+The 17 items asked in Swedish ([`corpus/golden-sv.yaml`](../corpus/golden-sv.yaml), machine-drafted,
+not yet reviewed, cites unchanged) on the English embedding model and on two multilingual ones:
+retrieval improves but does not reach English (hybrid recall@10 0.300 with the small model, 0.567 with
+a larger one, against 0.744), and the extractive answer path refuses all 15 answerable Swedish
+questions with every model, because its scope check is on English words. Nothing ships; the English
+numbers above are unchanged. [SWEDISH.md](SWEDISH.md).
