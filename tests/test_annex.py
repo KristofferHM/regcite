@@ -3,9 +3,11 @@ excluded and listed, the flag that keeps the old behaviour by default, and a ver
 relax for a table. Needs the source XHTML: run 'uv run python scripts/fetch_corpus.py --xhtml'."""
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from regcite.annex import Reason, describe, parse_annexes
 from regcite.answer import (
@@ -19,11 +21,14 @@ from regcite.answer import (
 )
 from regcite.corpus import CorpusError
 from regcite.evaluate import evaluate
+from regcite.generate import GeneratedAnswerer, _check, _unit
+from regcite.generated_eval import evaluate_generated
+from regcite.llm_providers import ScriptedProvider
 from regcite.normalise import normalise
 from regcite.parse import in_unit
 from regcite.profiles import PROFILES
 from regcite.search import LexicalIndex
-from regcite.verify import Citation, ParsedAct, Rejected, Verified, verify
+from regcite.verify import Citation, ParsedAct, Rejected, Verified, unit_of, verify
 from regcite.verify import Reason as Why
 from tests.conftest import ROOT
 
@@ -348,3 +353,92 @@ def test_the_committed_ablation_has_an_annex_block_beside_the_original() -> None
     assert "| 5. hybrid + rerank + verifier |" in block
     for item in ("annex-01", "annex-02", "annex-03"):
         assert f"| {item} |" in block
+
+
+# Generated mode cites a row (RC-28): an id resolves as the row verifier reads it.
+
+ANNEX_ROWS = {
+    "annex-01": "annex I table 1 row 19",
+    "annex-02": POLAND_A,
+    "annex-03": "annex I table 1 row 7",
+}
+
+
+def _row_model(tables: dict[str, ParsedAct]) -> ScriptedProvider:
+    """A model that answers each annex golden question with its expected row, quoted whole as the
+    pinned text has it, whether or not that row was among the passages it was given."""
+    items = yaml.safe_load(ANNEX_GOLDEN.read_text(encoding="utf-8"))["items"]
+    rows = {item["question"]: ANNEX_ROWS[item["id"]] for item in items}
+
+    def reply(_system: str, user: str) -> str:
+        question = user.split("\n", 1)[0].removeprefix("Question: ")
+        row = rows[question]
+        text = _row(tables, row)
+        cited = {"id": f"{ETS} {row}", "quote": text}
+        return json.dumps({"refuse": False, "sentences": [{"text": text, "citations": [cited]}]})
+
+    return ScriptedProvider([reply] * 10)
+
+
+def test_generated_mode_answers_the_annex_items_with_annexes_on(
+    with_tables: dict[str, ParsedAct],
+) -> None:
+    model = _row_model(with_tables)
+    generator = GeneratedAnswerer(Answerer(with_tables.values()), with_tables, model)
+    scored = evaluate_generated(ANNEX_GOLDEN, with_tables, generator).run
+    assert scored is not None
+    assert [(r.id, r.passed) for r in scored.items] == [(i, True) for i in ANNEX_ROWS]
+    assert all(r.verified == r.displayed for r in scored.items)
+    assert len(model.asked) == 3
+
+
+def test_a_generated_row_claim_is_named_as_the_extractive_one(
+    with_tables: dict[str, ParsedAct],
+) -> None:
+    question = "What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?"
+    generator = GeneratedAnswerer(
+        Answerer(with_tables.values()), with_tables, _row_model(with_tables)
+    )
+    answer = generator.ask(question)
+    assert answer.status is Status.ANSWERED
+    (claim,) = answer.claims
+    assert (claim.path, claim.quote, claim.article) == (
+        POLAND_A,
+        "Poland 43,41 %",
+        "annex IIb table 1",
+    )
+    extractive = Answerer(with_tables.values()).ask(question)
+    assert claim.row == next(c.row for c in extractive.claims if c.path == POLAND_A)
+
+
+def test_with_annexes_off_generated_mode_still_refuses_the_annex_items(
+    acts: dict[str, ParsedAct], with_tables: dict[str, ParsedAct]
+) -> None:
+    generator = GeneratedAnswerer(Answerer(acts.values()), acts, _row_model(with_tables))
+    for item in yaml.safe_load(ANNEX_GOLDEN.read_text(encoding="utf-8"))["items"]:
+        answer = generator.ask(item["question"])
+        assert answer.status is Status.REFUSED, item["id"]
+        assert not answer.claims
+        # Refused before the model when the question names an annex; else the row is unknown.
+        assert answer.refusal is not None
+        reasons = {d.reason for d in answer.dropped}
+        assert answer.refusal.reason is RefusalReason.OUT_OF_SCOPE or reasons == {"unknown_id"}
+
+
+def test_article_ids_resolve_as_before(acts: dict[str, ParsedAct]) -> None:
+    """Nothing but an annex path changes: every article path resolves as ``unit_of`` reads it."""
+    paths = {c.path for act in acts.values() for c in act.chunks}
+    assert paths
+    assert all(_unit(p) == unit_of(p) for p in paths)
+    assert _unit("annex I table 1 row 19") == "annex I table 1 row 19"
+    assert unit_of("annex I table 1 row 19") is None
+
+
+@pytest.mark.parametrize(
+    "row", ["annex IIb table 1 row 99", "annex IIb table 9 row 1", "annex IX table 1 row 1"]
+)
+def test_a_fabricated_row_id_is_still_rejected(with_tables: dict[str, ParsedAct], row: str) -> None:
+    checked = _check({"id": f"{ETS} {row}", "quote": "Poland 43,41 %"}, {}, with_tables)
+    assert checked.claim is None
+    assert checked.dropped is not None
+    assert checked.dropped.reason == "unknown_id"

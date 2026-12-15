@@ -7,7 +7,8 @@ model replies with sentences, each with the ids it rests on and the words it quo
 
 Every citation is checked, in this order, and the first failure is its typed reason:
 1. it has an id and a quote (``malformed_citation``);
-2. the id names a unit of the corpus (``unknown_id``);
+2. the id names a unit of the corpus (``unknown_id``): an article path, or, with annexes indexed,
+   an annex, table or row path the act holds, as the row verifier reads it;
 3. the id is one of the passages given: any other is a fabrication (``not_retrieved``), even if
    the unit exists and the quote would verify there;
 4. the quote verifies verbatim in that unit, by ``verify.verify``, the one verifier (its reasons);
@@ -37,6 +38,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from regcite import observe
+from regcite.annex import is_annex_path
 from regcite.answer import (
     SUPPORT,
     Answer,
@@ -263,7 +265,7 @@ def _check(cited: object, given: Mapping[str, Passage], acts: Mapping[str, Parse
     if not name or not isinstance(quote, str) or not quote.strip():
         return Checked(None, Dropped(celex, path, Rejection.MALFORMED.value))
     act = acts.get(celex)
-    unit = unit_of(path) if act else None
+    unit = _unit(path) if act else None
     if act is None or unit is None or act.span(unit) is None:
         return Checked(None, Dropped(celex, path, Rejection.UNKNOWN_ID.value))
     passage = given.get(unit_id(celex, unit))
@@ -275,10 +277,21 @@ def _check(cited: object, given: Mapping[str, Passage], acts: Mapping[str, Parse
     if not _shown(passage, result.start, result.end):
         return Checked(None, Dropped(celex, unit, Rejection.OUTSIDE_PASSAGE.value))
     article = result.path.removeprefix("article ").split("(", 1)[0]
+    row = ""
+    if is_annex_path(result.path):  # as the extractive answerer names a row
+        row = next(c.heading for c in act.chunks if c.path == result.path)
+        article = result.path.rsplit(" row ", 1)[0]
     claim = Claim(
-        celex, passage.version, article, result.path, result.text, result.start, result.end
+        celex, passage.version, article, result.path, result.text, result.start, result.end, row
     )
     return Checked(claim, None)
+
+
+def _unit(path: str) -> str | None:
+    """The unit an id's path names: an annex path is its own unit, as ``verify`` and
+    ``ParsedAct.span`` read it (RC-28); anything else goes through ``unit_of``. Whether the act
+    holds it is the caller's check, so an invented row is still ``unknown_id``."""
+    return path if is_annex_path(path) else unit_of(path)
 
 
 def _searched(answer: Answer) -> str:
