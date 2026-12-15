@@ -79,7 +79,7 @@ As asker I want cross-references followed.
 **RC-28 Generated mode cites annex rows · Should · 1** (found by the lie detector, 2026-12-15)
 As asker I want generated mode to answer annex questions that extractive mode answers.
 - Given `--include-annexes` and a model citing an annex row it was given, when checked, then it reaches the row verifier instead of being dropped as `unknown_id` (`generate._check` resolves ids through `verify.unit_of`, which reads only `article …` paths).
-- Status: open. On annex-01 to annex-03 the plain path answered correctly 9 times of 9 and generated mode refused 9 of 9 ([LIE-DETECTOR.md](LIE-DETECTOR.md#the-annex-defect)). Not live: annexes are off there.
+- Status: done at `fda4cb1`. Before it, the plain path answered annex-01 to annex-03 correctly 9 times of 9 and generated mode refused 9 of 9. After it, on Azure `chat`, no row citation is dropped and annex-03 is answered 3 of 3; annex-01 and annex-02 are still refused by the support check, since a short row does not hold a sentence's words ([LIE-DETECTOR.md](LIE-DETECTOR.md#the-annex-defect-and-what-is-left-after-the-fix)). Not live: annexes are off there.
 
 ## D Evaluation
 

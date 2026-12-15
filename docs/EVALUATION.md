@@ -138,7 +138,8 @@ The same harness, the same judge, the same retrieval. Azure passes as many items
 The same model given the same passages without RegCite's checks: on Azure `chat` on 2026-12-15 it
 invented no citations (0/221), refused both unanswerable questions as RegCite did, and showed 14
 sentences of 127 that its citations do not hold, all of them true on reading. It also exposed a
-defect: generated mode cannot cite an annex row (RC-28). [LIE-DETECTOR.md](LIE-DETECTOR.md).
+defect: generated mode could not cite an annex row (RC-28), fixed at `fda4cb1` and re-measured
+there. [LIE-DETECTOR.md](LIE-DETECTOR.md).
 
 ## Reranking (RC-05)
 

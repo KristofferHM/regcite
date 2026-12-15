@@ -1,6 +1,6 @@
 {
   "measured_on": "2026-12-15",
-  "commit": "b3274184a1f8",
+  "commit": "fda4cb18c95f",
   "provider": "azure",
   "model": "chat",
   "temperature": 0.0,
@@ -29,7 +29,7 @@
         "answered": true,
         "sentences": [
           {
-            "text": "A monitoring plan must contain at least the following elements: the identification and type of the ship, including its name, IMO identification number, port of registry or home port, and the name of the shipowner.",
+            "text": "A monitoring plan must contain at least the following elements: the identification and type of the ship including its name, IMO number, port of registry or home port, and shipowner's name; the name of the company and contact details; a description of the energy conversion systems and power capacity; procedures for monitoring fuel consumption and energy sources; and a revision record sheet for the revision history.",
             "verdict": "verified",
             "citations": [
               {
@@ -37,13 +37,7 @@
                 "celex": "32023R1805",
                 "unit": "article 8(3)(a)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "It must include the name of the company and contact details, a description of the energy conversion systems installed on board and their power capacity, and for certain ships, standards and characteristics of equipment for connection to OPS or zero-emission technology.",
-            "verdict": "verified",
-            "citations": [
+              },
               {
                 "cited": "32023R1805 article 8(3)(b)",
                 "celex": "32023R1805",
@@ -57,35 +51,23 @@
                 "found": "given"
               },
               {
-                "cited": "32023R1805 article 8(3)(d)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(d)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The plan should describe the total electrical power demand at berth, intended energy sources on board, procedures for monitoring fuel consumption and emissions, and procedures for monitoring the completeness of the list of voyages and activity data per voyage.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)(e)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(e)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(f)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(f)",
-                "found": "given"
-              },
-              {
                 "cited": "32023R1805 article 8(3)(g)",
                 "celex": "32023R1805",
                 "unit": "article 8(3)(g)",
                 "found": "given"
               },
+              {
+                "cited": "32023R1805 article 8(3)(m)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(m)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "It must also include descriptions of procedures for monitoring and reporting emission factors, completeness of voyage lists, activity data per voyage, and methods for determining surrogate data to close data gaps.",
+            "verdict": "verified",
+            "citations": [
               {
                 "cited": "32023R1805 article 8(3)(h)",
                 "celex": "32023R1805",
@@ -103,31 +85,19 @@
                 "celex": "32023R1805",
                 "unit": "article 8(3)(j)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "It must also include a description of procedures to update data over the reporting period, methods to determine surrogate data for closing data gaps, a revision record sheet, and, where applicable, information related to ice class and wind-assisted propulsion equipment.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)(k)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(k)",
-                "found": "given"
               },
               {
                 "cited": "32023R1805 article 8(3)(l)",
                 "celex": "32023R1805",
                 "unit": "article 8(3)(l)",
                 "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(m)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(m)",
-                "found": "given"
-              },
+              }
+            ]
+          },
+          {
+            "text": "Additional elements include information on ice class and procedures for excluding additional energy used due to ice conditions if requested, and for ships with wind-assisted propulsion, a description of the installed wind propulsion equipment and related values.",
+            "verdict": "verified",
+            "citations": [
               {
                 "cited": "32023R1805 article 8(3)(n)",
                 "celex": "32023R1805",
@@ -147,58 +117,15 @@
                 "found": "given"
               }
             ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 4,
-        "dropped": [],
-        "prompt_tokens": 2869,
-        "completion_tokens": 437,
-        "seconds": 4.514,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
+          },
           {
-            "text": "The monitoring plan shall consist of a complete and transparent documentation and shall contain at least the following elements: the identification and type of the ship, including its name, its International Maritime Organization (IMO) identification number, its port of registry or home port, and the name of the shipowner; the name of the company and the address, telephone and e-mail details of a contact person; a description of the energy conversion systems installed on board, and the related power capacity expressed in megawatt (MW); a description of the procedures, systems and responsibilities used to update any of the data contained in the monitoring plan over the reporting period; a revision record sheet to record all details of the revision history.",
+            "text": "The monitoring plan must be a complete and transparent documentation of the monitoring method for the ship concerned.",
             "verdict": "verified",
             "citations": [
               {
-                "cited": "32023R1805 article 8(3)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(a)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(a)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(b)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(b)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(c)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(c)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(k)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(k)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(m)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(m)",
+                "cited": "32015R0757 article 6(3)",
+                "celex": "32015R0757",
+                "unit": "article 6(3)",
                 "found": "given"
               }
             ]
@@ -206,11 +133,60 @@
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 1,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 2869,
+        "completion_tokens": 386,
+        "seconds": 4.423,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "the name of the company and the address, telephone and e-mail details of a contact person;",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(b)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(b)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "a description of the energy conversion systems installed on board, and the related power capacity expressed in megawatt (MW);",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(c)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(c)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "a description of the procedures, systems and responsibilities used to update any of the data contained in the monitoring plan over the reporting period;",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(k)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(k)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
         "dropped": [],
         "prompt_tokens": 2942,
-        "completion_tokens": 431,
-        "seconds": 3.841,
+        "completion_tokens": 378,
+        "seconds": 3.803,
         "error": null
       }
     },
@@ -224,7 +200,7 @@
         "answered": true,
         "sentences": [
           {
-            "text": "From 2019 until 2024, companies must submit their emissions report by 30 April each year.",
+            "text": "From 2019, companies must submit their emissions report by 30 April each year.",
             "verdict": "verified",
             "citations": [
               {
@@ -236,7 +212,7 @@
             ]
           },
           {
-            "text": "From 2025 onwards, companies must submit their emissions report by 31 March each year, although the administering authority may require an earlier submission date, but not earlier than 28 February.",
+            "text": "From 2025, the deadline changes to 31 March each year, although the administering authority may require submission earlier, but not before 28 February.",
             "verdict": "verified",
             "citations": [
               {
@@ -253,8 +229,8 @@
         "proposed": 2,
         "dropped": [],
         "prompt_tokens": 2063,
-        "completion_tokens": 106,
-        "seconds": 1.315,
+        "completion_tokens": 95,
+        "seconds": 1.736,
         "error": null
       },
       "regcite": {
@@ -291,7 +267,7 @@
         "dropped": [],
         "prompt_tokens": 2136,
         "completion_tokens": 301,
-        "seconds": 2.699,
+        "seconds": 2.909,
         "error": null
       }
     },
@@ -334,8 +310,8 @@
         "proposed": 2,
         "dropped": [],
         "prompt_tokens": 1436,
-        "completion_tokens": 125,
-        "seconds": 1.83,
+        "completion_tokens": 117,
+        "seconds": 1.382,
         "error": null
       },
       "regcite": {
@@ -360,7 +336,7 @@
         "dropped": [],
         "prompt_tokens": 1509,
         "completion_tokens": 132,
-        "seconds": 1.461,
+        "seconds": 1.552,
         "error": null
       }
     },
@@ -464,7 +440,7 @@
         "dropped": [],
         "prompt_tokens": 1899,
         "completion_tokens": 263,
-        "seconds": 2.709,
+        "seconds": 2.833,
         "error": null
       },
       "regcite": {
@@ -537,7 +513,7 @@
         "dropped": [],
         "prompt_tokens": 1972,
         "completion_tokens": 363,
-        "seconds": 3.217,
+        "seconds": 3.352,
         "error": null
       }
     },
@@ -605,7 +581,7 @@
         "dropped": [],
         "prompt_tokens": 2182,
         "completion_tokens": 218,
-        "seconds": 2.571,
+        "seconds": 2.359,
         "error": null
       },
       "regcite": {
@@ -630,1587 +606,13 @@
         "dropped": [],
         "prompt_tokens": 2255,
         "completion_tokens": 126,
-        "seconds": 1.23,
+        "seconds": 1.625,
         "error": null
       }
     },
     {
       "id": "mrv-06",
       "repeat": 1,
-      "answerable": true,
-      "question": "When must a company modify its monitoring plan?",
-      "passages": 25,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "A company must modify its monitoring plan when there is a change of company.",
-            "verdict": "unsupported",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(a)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(a)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "It must also modify the plan when new greenhouse gas emissions occur due to new emission sources or new fuels not yet contained in the plan.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(b)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(b)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Modifications are required if there is a change in availability of data due to new measuring equipment, sampling methods, or analysis methods that may affect accuracy.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(c)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(c)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The plan must be modified if data resulting from the monitoring method has been found to be incorrect.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(d)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(d)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Additionally, if any part of the monitoring plan is identified as not being in conformity with the regulation and the company is required to revise it, the plan must be modified.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(e)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(e)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 5,
-        "dropped": [],
-        "prompt_tokens": 1564,
-        "completion_tokens": 235,
-        "seconds": 2.73,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Companies shall modify the monitoring plan in any of the following situations:",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where a change of company occurs;",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(a)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(a)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where new greenhouse gas emissions occur due to new emission sources or due to the use of new fuels not yet contained in the monitoring plan;",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(b)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(b)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where a change in availability of data, due to the use of new types of measuring equipment, new sampling methods or analysis methods, or for other reasons, may affect the accuracy of the determination of greenhouse gas emissions;",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(c)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(c)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where data resulting from the monitoring method applied has been found to be incorrect;",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(2)(d)",
-                "celex": "32015R0757",
-                "unit": "article 7(2)(d)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 5,
-        "dropped": [],
-        "prompt_tokens": 1637,
-        "completion_tokens": 374,
-        "seconds": 3.348,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-07",
-      "repeat": 1,
-      "answerable": true,
-      "question": "Which ships fall outside the reporting obligation?",
-      "passages": 24,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Ships that fall outside the reporting obligation include warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive build, ships not propelled by mechanical means, and government ships used for non-commercial purposes.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 2(2)",
-                "celex": "32015R0757",
-                "unit": "article 2(2)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 2(7)",
-                "celex": "32023R1805",
-                "unit": "article 2(7)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Member States without maritime ports and with no ships flying their flag within the scope of the Regulation may derogate from the reporting obligations.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 20(5)",
-                "celex": "32015R0757",
-                "unit": "article 20(5)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Certain exemptions apply to passenger ships on specific routes, such as those between ports on islands with fewer than 200,000 residents, and ships operating under public service obligations, but these exemptions do not apply beyond 31 December 2029.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 2(3)",
-                "celex": "32023R1805",
-                "unit": "article 2(3)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 2(5)",
-                "celex": "32023R1805",
-                "unit": "article 2(5)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 2(6)",
-                "celex": "32023R1805",
-                "unit": "article 2(6)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 2(4)",
-                "celex": "32023R1805",
-                "unit": "article 2(4)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 3,
-        "dropped": [],
-        "prompt_tokens": 3478,
-        "completion_tokens": 231,
-        "seconds": 2.319,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "This Regulation does not apply to warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive build, ships not propelled by mechanical means, or government ships used for non-commercial purposes.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 2(2)",
-                "celex": "32015R0757",
-                "unit": "article 2(2)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 3551,
-        "completion_tokens": 126,
-        "seconds": 1.696,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-08",
-      "repeat": 1,
-      "answerable": true,
-      "question": "How is a voyage defined for reporting purposes?",
-      "passages": 19,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "A voyage is defined as any movement of a ship that originates from or terminates in a port of call.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 3(c)",
-                "celex": "32015R0757",
-                "unit": "article 3(c)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "This definition is referenced for reporting purposes in Regulation (EU) 2023/1805 and Directive 2003/87/EC.",
-            "verdict": "unsupported",
-            "citations": [
-              {
-                "cited": "32023R1805 article 3(11)",
-                "celex": "32023R1805",
-                "unit": "article 3(11)",
-                "found": "given"
-              },
-              {
-                "cited": "32003L0087 article 3(x)",
-                "celex": "32003L0087",
-                "unit": "article 3(x)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 2,
-        "dropped": [],
-        "prompt_tokens": 1095,
-        "completion_tokens": 106,
-        "seconds": 1.409,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "‘voyage’ means any movement of a ship that originates from or terminates in a port of call.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 3(c)",
-                "celex": "32015R0757",
-                "unit": "article 3(c)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1168,
-        "completion_tokens": 83,
-        "seconds": 1.063,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-09",
-      "repeat": 1,
-      "answerable": true,
-      "question": "What happens when a monitoring plan is found not to conform?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "When a monitoring plan is found not to conform with the requirements, the company concerned must revise its monitoring plan accordingly and submit the revised plan for a final assessment by the verifier before the reporting period starts.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 11(1)",
-                "celex": "32023R1805",
-                "unit": "article 11(1)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 13(1)",
-                "celex": "32015R0757",
-                "unit": "article 13(1)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The company shall agree with the verifier on the timeframe necessary to introduce those revisions, which shall not extend beyond the beginning of the reporting period.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 11(1)",
-                "celex": "32023R1805",
-                "unit": "article 11(1)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 13(1)",
-                "celex": "32015R0757",
-                "unit": "article 13(1)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Modifications to the monitoring plan are subject to assessment by the verifier, who shall notify the company whether those modifications are in conformity with the requirements.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 7(4)",
-                "celex": "32015R0757",
-                "unit": "article 7(4)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 11(2)",
-                "celex": "32023R1805",
-                "unit": "article 11(2)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 3,
-        "dropped": [],
-        "prompt_tokens": 1293,
-        "completion_tokens": 197,
-        "seconds": 2.087,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Where the verifier’s assessment identifies non-conformities with those requirements, the company concerned shall without undue delay revise its monitoring plan accordingly and submit the revised plan for a final assessment by the verifier before the reporting period starts.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 11(1)",
-                "celex": "32023R1805",
-                "unit": "article 11(1)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1366,
-        "completion_tokens": 128,
-        "seconds": 1.408,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-10",
-      "repeat": 1,
-      "answerable": true,
-      "question": "What must the emissions report contain?",
-      "passages": 25,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "The emissions report must include data identifying the ship and the company, such as the name of the ship, IMO identification number, port of registry or home port, ice class if included in the monitoring plan, technical efficiency of the ship, name and address of the shipowner and company, and contact details.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)(a)(i)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(i)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(ii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(ii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(iii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(iii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(iv)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(iv)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(v)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(v)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(vi)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(vi)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(vii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(vii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(viii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(viii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(ix)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(ix)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(x)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(x)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "It must also contain the identity of the verifier that assessed the emissions report.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)(b)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(b)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The report should include information on the monitoring method used and the related level of uncertainty.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)(c)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(c)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Additionally, the results from annual monitoring of the parameters in accordance with Article 10 must be included.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)(d)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(d)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 4,
-        "dropped": [],
-        "prompt_tokens": 1305,
-        "completion_tokens": 367,
-        "seconds": 3.694,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "The emissions report shall also include the identity of the verifier that assessed the emissions report, information on the monitoring method used and the related level of uncertainty, and the results from annual monitoring of the parameters in accordance with Article 10.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)(b)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(b)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(c)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(c)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(d)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(d)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1378,
-        "completion_tokens": 704,
-        "seconds": 5.577,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-11",
-      "repeat": 1,
-      "answerable": true,
-      "question": "How are biofuels and alternative fuels treated when calculating emissions?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Biofuels and biogas that do not meet sustainability and GHG emissions saving criteria or are produced from food and feed crops are assigned the same emission factors as the least favourable fossil fuel pathway for that fuel type.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(1)(a)",
-                "celex": "32023R1805",
-                "unit": "article 10(1)(a)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "RFNBO and recycled carbon fuels that do not comply with the GHG emissions savings threshold are also considered to have the same emission factors as the least favourable fossil fuel pathway for their type.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(1)(b)",
-                "celex": "32023R1805",
-                "unit": "article 10(1)(b)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Fuels not covered by specific rules are assigned emission factors equal to the least favourable fossil fuel pathway unless certified under Union legal acts establishing GHG emissions savings thresholds.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(2)",
-                "celex": "32023R1805",
-                "unit": "article 10(2)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Companies may diverge from default well-to-tank emission factors for fossil fuels only if actual values are certified under recognized schemes, including for biofuels, biogas, RFNBO, and recycled carbon fuels.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(4)",
-                "celex": "32023R1805",
-                "unit": "article 10(4)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 4,
-        "dropped": [],
-        "prompt_tokens": 2150,
-        "completion_tokens": 242,
-        "seconds": 2.65,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Biofuels and biogas that do not comply with the sustainability and GHG emissions saving criteria or that are produced from food and feed crops shall be considered to have the same emission factors as the least favourable fossil fuel pathway for that type of fuel.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(1)(a)",
-                "celex": "32023R1805",
-                "unit": "article 10(1)(a)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "RFNBO and recycled carbon fuels that do not comply with the GHG emissions savings threshold shall be considered to have the same emission factors as the least favourable fossil fuel pathway for that type of fuel.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(1)(b)",
-                "celex": "32023R1805",
-                "unit": "article 10(1)(b)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 2,
-        "dropped": [],
-        "prompt_tokens": 2223,
-        "completion_tokens": 294,
-        "seconds": 2.686,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-12",
-      "repeat": 1,
-      "answerable": true,
-      "question": "What happens if a company does not submit a satisfactory emissions report?",
-      "passages": 22,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "If the verification assessment concludes that the emissions report includes misstatements or non-conformities, the verifier informs the company, which must correct them to complete the verification process in time.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(4)",
-                "celex": "32015R0757",
-                "unit": "article 13(4)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "If the misstatements or non-conformities are not corrected and lead to material misstatements, the verifier issues a verification report stating that the emissions report does not comply with the Regulation.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(4)",
-                "celex": "32015R0757",
-                "unit": "article 13(4)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Member States shall set up a system of penalties for failure to comply with monitoring and reporting obligations, which must be effective, proportionate, and dissuasive.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 20(1)",
-                "celex": "32015R0757",
-                "unit": "article 20(1)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "For ships failing to comply for two or more consecutive reporting periods, the competent authority may issue an expulsion order, leading to refusal of port entry by Member States and possible detention of the ship until compliance is fulfilled.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 20(3)",
-                "celex": "32015R0757",
-                "unit": "article 20(3)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 4,
-        "dropped": [],
-        "prompt_tokens": 2412,
-        "completion_tokens": 234,
-        "seconds": 2.502,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Where the communicated misstatements or non-conformities have not been corrected and, individually or combined, lead to material misstatements, the verifier shall issue a verification report stating that the emissions report does not comply with this Regulation.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(4)",
-                "celex": "32015R0757",
-                "unit": "article 13(4)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Member States shall set up a system of penalties for failure to comply with the monitoring and reporting obligations set out in Articles 8 to 12 and shall take all the measures necessary to ensure that those penalties are imposed.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 20(1)",
-                "celex": "32015R0757",
-                "unit": "article 20(1)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 3,
-        "dropped": [
-          [
-            "32015R0757",
-            "article 20(3)",
-            "not_found"
-          ]
-        ],
-        "prompt_tokens": 2485,
-        "completion_tokens": 416,
-        "seconds": 3.418,
-        "error": null
-      }
-    },
-    {
-      "id": "out-01",
-      "repeat": 1,
-      "answerable": false,
-      "question": "How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026?",
-      "passages": 20,
-      "plain": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "the model said the passages do not answer",
-        "model_asked": true,
-        "proposed": 0,
-        "dropped": [],
-        "prompt_tokens": 2426,
-        "completion_tokens": 11,
-        "seconds": 0.669,
-        "error": null
-      },
-      "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "out_of_scope",
-        "model_asked": false,
-        "proposed": 0,
-        "dropped": [],
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "seconds": 0.0,
-        "error": null
-      }
-    },
-    {
-      "id": "out-02",
-      "repeat": 1,
-      "answerable": false,
-      "question": "Should I appeal the verifier's decision, and what would it cost?",
-      "passages": 20,
-      "plain": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "the model said the passages do not answer",
-        "model_asked": true,
-        "proposed": 0,
-        "dropped": [],
-        "prompt_tokens": 2397,
-        "completion_tokens": 9,
-        "seconds": 0.701,
-        "error": null
-      },
-      "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "out_of_scope",
-        "model_asked": false,
-        "proposed": 0,
-        "dropped": [],
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "seconds": 0.0,
-        "error": null
-      }
-    },
-    {
-      "id": "annex-01",
-      "repeat": 1,
-      "answerable": true,
-      "question": "Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Annex I of the ETS Directive lists carbon dioxide and nitrous oxide as the greenhouse gases for the production of nitric acid.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32003L0087 annex I table 1 row 19",
-                "celex": "32003L0087",
-                "unit": "annex I",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1082,
-        "completion_tokens": 59,
-        "seconds": 1.187,
-        "error": null
-      },
-      "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "no_verified_claim",
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex I table 1 row 19",
-            "unknown_id"
-          ]
-        ],
-        "prompt_tokens": 1155,
-        "completion_tokens": 78,
-        "seconds": 1.302,
-        "error": null
-      }
-    },
-    {
-      "id": "annex-02",
-      "repeat": 1,
-      "answerable": true,
-      "question": "What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Poland receives a 43.41% share of the Modernisation Fund under Part A of Annex IIb.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32003L0087 annex IIb table 1 row 8",
-                "celex": "32003L0087",
-                "unit": "annex IIb",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 802,
-        "completion_tokens": 54,
-        "seconds": 0.925,
-        "error": null
-      },
-      "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "no_verified_claim",
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex IIb table 1 row 8",
-            "unknown_id"
-          ]
-        ],
-        "prompt_tokens": 875,
-        "completion_tokens": 72,
-        "seconds": 1.061,
-        "error": null
-      }
-    },
-    {
-      "id": "annex-03",
-      "repeat": 1,
-      "answerable": true,
-      "question": "Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "The greenhouse gases covered for the production of primary aluminium under the ETS Directive are carbon dioxide and perfluorocarbons.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32003L0087 annex I table 1 row 7",
-                "celex": "32003L0087",
-                "unit": "annex I",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1150,
-        "completion_tokens": 55,
-        "seconds": 1.116,
-        "error": null
-      },
-      "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "no_verified_claim",
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex I table 1 row 7",
-            "unknown_id"
-          ]
-        ],
-        "prompt_tokens": 1223,
-        "completion_tokens": 76,
-        "seconds": 1.074,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-01",
-      "repeat": 2,
-      "answerable": true,
-      "question": "What must a monitoring plan contain?",
-      "passages": 52,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "A monitoring plan must contain at least the following elements: identification and type of the ship including its name, IMO number, port of registry or home port, and shipowner's name; the name of the company and contact details; a description of the energy conversion systems and power capacity; descriptions of procedures for monitoring fuel consumption, emission factors, and activity data per voyage; a revision record sheet; and, where applicable, information on ice class and wind-assisted propulsion equipment.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(a)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(a)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(b)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(b)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(c)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(c)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(g)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(g)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(h)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(h)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(j)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(j)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(m)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(m)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(n)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(n)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(o)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(o)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(p)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(p)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 2869,
-        "completion_tokens": 262,
-        "seconds": 3.104,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "The monitoring plan shall consist of a complete and transparent documentation and shall contain at least the following elements: the identification and type of the ship, including its name, its International Maritime Organization (IMO) identification number, its port of registry or home port, and the name of the shipowner; the name of the company and the address, telephone and e-mail details of a contact person; a description of the energy conversion systems installed on board, and the related power capacity expressed in megawatt (MW); a description of the procedures, systems and responsibilities used to update any of the data contained in the monitoring plan over the reporting period; a revision record sheet to record all details of the revision history.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(a)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(a)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(b)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(b)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(c)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(c)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(k)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(k)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(m)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(m)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 2942,
-        "completion_tokens": 430,
-        "seconds": 4.175,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-02",
-      "repeat": 2,
-      "answerable": true,
-      "question": "By when must a company submit its emissions report each year?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "From 2019, companies must submit their emissions report by 30 April each year.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(1)",
-                "celex": "32015R0757",
-                "unit": "article 11(1)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "From 2025, the deadline changes to 31 March each year, but the administering authority may require submission earlier, not before 28 February.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(1)",
-                "celex": "32015R0757",
-                "unit": "article 11(1)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 2,
-        "dropped": [],
-        "prompt_tokens": 2063,
-        "completion_tokens": 94,
-        "seconds": 1.283,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "From 2019, by 30 April of each year, companies shall submit to the Commission and to the authorities of the flag States concerned, an emissions report concerning the greenhouse gas emissions and other relevant information for the entire reporting period for each ship under their responsibility.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(1)",
-                "celex": "32015R0757",
-                "unit": "article 11(1)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "From 2025, by 31 March of each year, companies shall, for each ship under their responsibility, submit to the administering authority responsible, to the authorities of the flag States concerned for ships flying the flag of a Member State and to the Commission an emissions report for the entire reporting period of the previous year.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(1)",
-                "celex": "32015R0757",
-                "unit": "article 11(1)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 2,
-        "dropped": [],
-        "prompt_tokens": 2136,
-        "completion_tokens": 301,
-        "seconds": 2.85,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-03",
-      "repeat": 2,
-      "answerable": true,
-      "question": "What counts as a ship at berth?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "A ship at berth means a ship which is securely moored or anchored in a port falling under the jurisdiction of a Member State while it is loading, unloading or hotelling, including the time spent when not engaged in cargo operations.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 3(n)",
-                "celex": "32015R0757",
-                "unit": "article 3(n)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "This definition is referenced by Regulation (EU) 2023/1805 in its own definition of 'ship at berth'.",
-            "verdict": "unsupported",
-            "citations": [
-              {
-                "cited": "32023R1805 article 3(15)",
-                "celex": "32023R1805",
-                "unit": "article 3(15)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 2,
-        "dropped": [],
-        "prompt_tokens": 1436,
-        "completion_tokens": 117,
-        "seconds": 1.461,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "‘ship at berth’ means a ship which is securely moored or anchored in a port falling under the jurisdiction of a Member State while it is loading, unloading or hotelling, including the time spent when not engaged in cargo operations.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 3(n)",
-                "celex": "32015R0757",
-                "unit": "article 3(n)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1509,
-        "completion_tokens": 132,
-        "seconds": 1.363,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-04",
-      "repeat": 2,
-      "answerable": true,
-      "question": "What must the emissions report contain for each voyage?",
-      "passages": 26,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "The emissions report for each voyage must include the name of the ship and the shipowner.",
-            "verdict": "unsupported",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)(a)(i)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(i)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(vi)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(vi)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "It must contain the amount and emission factor for each type of fuel consumed in total and the greenhouse gas emitted.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 9(1)(b)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(b)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(c)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(c)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The report should also include the port of departure and arrival with dates and times, distance travelled, time spent at sea, cargo carried, and transport work.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 9(1)(a)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(a)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(d)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(d)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(e)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(e)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(f)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(f)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(g)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(g)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 3,
-        "dropped": [],
-        "prompt_tokens": 1899,
-        "completion_tokens": 229,
-        "seconds": 2.092,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Companies shall include in the emissions report the following information: name of the ship, amount and emission factor for each type of fuel consumed in total, greenhouse gas emitted, port of departure and port of arrival including the date and hour of departure and arrival, distance travelled, time spent at sea, cargo carried, and transport work.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 11(3)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(i)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(i)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(b)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(b)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(c)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(c)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(a)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(a)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(d)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(d)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(e)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(e)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(f)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(f)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 9(1)(g)",
-                "celex": "32015R0757",
-                "unit": "article 9(1)(g)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 1972,
-        "completion_tokens": 364,
-        "seconds": 3.506,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-05",
-      "repeat": 2,
-      "answerable": true,
-      "question": "When may a verifier find an emissions report satisfactory?",
-      "passages": 20,
-      "plain": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "A verifier may find an emissions report satisfactory when the verification assessment concludes, with reasonable assurance, that the emissions report is free from material misstatements.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(3)",
-                "celex": "32015R0757",
-                "unit": "article 13(3)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The verifier must assess the conformity of the emissions report with the requirements laid down in Articles 8 to 12 and Annexes I and II.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(2)",
-                "celex": "32015R0757",
-                "unit": "article 13(2)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "If misstatements or non-conformities are found, the company must correct them to enable completion of the verification process; otherwise, the verifier shall issue a report stating non-compliance.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(4)",
-                "celex": "32015R0757",
-                "unit": "article 13(4)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The verifier also assesses the reliability, credibility, and accuracy of the monitoring systems and reported data related to greenhouse gas emissions.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 14(2)",
-                "celex": "32015R0757",
-                "unit": "article 14(2)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 4,
-        "dropped": [],
-        "prompt_tokens": 2182,
-        "completion_tokens": 203,
-        "seconds": 2.456,
-        "error": null
-      },
-      "regcite": {
-        "answered": true,
-        "sentences": [
-          {
-            "text": "Where the verification assessment concludes, with reasonable assurance from the verifier, that the emissions report is free from material misstatements, the verifier shall issue a verification report stating that the emissions report has been verified as satisfactory.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(3)",
-                "celex": "32015R0757",
-                "unit": "article 13(3)",
-                "found": "given"
-              }
-            ]
-          }
-        ],
-        "refusal": null,
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [],
-        "prompt_tokens": 2255,
-        "completion_tokens": 126,
-        "seconds": 1.267,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-06",
-      "repeat": 2,
       "answerable": true,
       "question": "When must a company modify its monitoring plan?",
       "passages": 25,
@@ -2242,7 +644,7 @@
             ]
           },
           {
-            "text": "Modifications are required when there is a change in data availability due to new measuring equipment or methods that may affect accuracy.",
+            "text": "Modifications are required when there is a change in data availability that may affect accuracy, or when data from the monitoring method is found to be incorrect.",
             "verdict": "verified",
             "citations": [
               {
@@ -2250,13 +652,7 @@
                 "celex": "32015R0757",
                 "unit": "article 7(2)(c)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "If data resulting from the monitoring method is found to be incorrect, the plan must be modified.",
-            "verdict": "verified",
-            "citations": [
+              },
               {
                 "cited": "32015R0757 article 7(2)(d)",
                 "celex": "32015R0757",
@@ -2266,13 +662,31 @@
             ]
           },
           {
-            "text": "Additionally, if any part of the monitoring plan is identified as non-conforming with the regulation and the company is required to revise it, modifications must be made.",
-            "verdict": "unsupported",
+            "text": "Additionally, if any part of the monitoring plan is identified as non-conforming with the regulation and the company is required to revise it, the plan must be modified.",
+            "verdict": "verified",
             "citations": [
               {
                 "cited": "32015R0757 article 7(2)(e)",
                 "celex": "32015R0757",
                 "unit": "article 7(2)(e)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Companies must notify verifiers without undue delay of any proposals for modification and modify the plan without undue delay in these situations.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(3)",
+                "celex": "32015R0757",
+                "unit": "article 7(3)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 9(2)",
+                "celex": "32023R1805",
+                "unit": "article 9(2)",
                 "found": "given"
               }
             ]
@@ -2283,15 +697,15 @@
         "proposed": 5,
         "dropped": [],
         "prompt_tokens": 1564,
-        "completion_tokens": 227,
-        "seconds": 2.259,
+        "completion_tokens": 263,
+        "seconds": 2.987,
         "error": null
       },
       "regcite": {
         "answered": true,
         "sentences": [
           {
-            "text": "Companies shall modify the monitoring plan in any of the following situations: where a change of company occurs; new greenhouse gas emissions occur due to new emission sources or due to the use of new fuels not yet contained in the monitoring plan; where a change in availability of data, due to the use of new types of measuring equipment, new sampling methods or analysis methods, or for other reasons, may affect the accuracy of the determination of greenhouse gas emissions; where data resulting from the monitoring method applied has been found to be incorrect; where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1).",
+            "text": "Companies shall modify the monitoring plan in any of the following situations: where a change of company occurs; where new greenhouse gas emissions occur due to new emission sources or due to the use of new fuels not yet contained in the monitoring plan; where a change in availability of data, due to the use of new types of measuring equipment, new sampling methods or analysis methods, or for other reasons, may affect the accuracy of the determination of greenhouse gas emissions; where data resulting from the monitoring method applied has been found to be incorrect; where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1).",
             "verdict": "verified",
             "citations": [
               {
@@ -2338,14 +752,14 @@
         "proposed": 1,
         "dropped": [],
         "prompt_tokens": 1637,
-        "completion_tokens": 442,
-        "seconds": 4.167,
+        "completion_tokens": 443,
+        "seconds": 4.168,
         "error": null
       }
     },
     {
       "id": "mrv-07",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "Which ships fall outside the reporting obligation?",
       "passages": 24,
@@ -2383,19 +797,13 @@
             ]
           },
           {
-            "text": "Certain exemptions apply to passenger ships on specific routes, such as those between ports on islands with fewer than 200,000 residents, and ships operating in outermost regions, with exemptions generally not extending beyond 31 December 2029.",
+            "text": "Certain exemptions apply to passenger ships on specific routes, such as those between ports on islands with fewer than 200,000 residents, and ships operating under public service obligations, with exemptions generally not extending beyond 31 December 2029.",
             "verdict": "verified",
             "citations": [
               {
                 "cited": "32023R1805 article 2(3)",
                 "celex": "32023R1805",
                 "unit": "article 2(3)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 2(4)",
-                "celex": "32023R1805",
-                "unit": "article 2(4)",
                 "found": "given"
               },
               {
@@ -2409,6 +817,12 @@
                 "celex": "32023R1805",
                 "unit": "article 2(6)",
                 "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 2(4)",
+                "celex": "32023R1805",
+                "unit": "article 2(4)",
+                "found": "given"
               }
             ]
           }
@@ -2419,7 +833,7 @@
         "dropped": [],
         "prompt_tokens": 3478,
         "completion_tokens": 230,
-        "seconds": 2.381,
+        "seconds": 2.841,
         "error": null
       },
       "regcite": {
@@ -2444,13 +858,13 @@
         "dropped": [],
         "prompt_tokens": 3551,
         "completion_tokens": 126,
-        "seconds": 1.321,
+        "seconds": 1.531,
         "error": null
       }
     },
     {
       "id": "mrv-08",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "How is a voyage defined for reporting purposes?",
       "passages": 19,
@@ -2470,7 +884,7 @@
             ]
           },
           {
-            "text": "This definition is referenced for reporting purposes in Regulation (EU) 2023/1805 and Directive 2003/87/EC.",
+            "text": "This definition is referenced for reporting purposes in Regulation (EU) 2023/1805 and Directive 2003/87, which both refer to Regulation (EU) 2015/757 for the definition of voyage.",
             "verdict": "unsupported",
             "citations": [
               {
@@ -2493,8 +907,8 @@
         "proposed": 2,
         "dropped": [],
         "prompt_tokens": 1095,
-        "completion_tokens": 106,
-        "seconds": 1.37,
+        "completion_tokens": 123,
+        "seconds": 1.445,
         "error": null
       },
       "regcite": {
@@ -2519,13 +933,13 @@
         "dropped": [],
         "prompt_tokens": 1168,
         "completion_tokens": 83,
-        "seconds": 0.944,
+        "seconds": 1.088,
         "error": null
       }
     },
     {
       "id": "mrv-09",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "What happens when a monitoring plan is found not to conform?",
       "passages": 20,
@@ -2569,19 +983,19 @@
             ]
           },
           {
-            "text": "Modifications to the monitoring plan are subject to assessment by the verifier, who shall notify the company whether those modifications are in conformity with the requirements.",
+            "text": "Modifications to the monitoring plan are subject to assessment by the verifier, who will notify the company whether those modifications are in conformity with the requirements.",
             "verdict": "verified",
             "citations": [
-              {
-                "cited": "32015R0757 article 7(4)",
-                "celex": "32015R0757",
-                "unit": "article 7(4)",
-                "found": "given"
-              },
               {
                 "cited": "32023R1805 article 11(2)",
                 "celex": "32023R1805",
                 "unit": "article 11(2)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(4)",
+                "celex": "32015R0757",
+                "unit": "article 7(4)",
                 "found": "given"
               }
             ]
@@ -2593,7 +1007,7 @@
         "dropped": [],
         "prompt_tokens": 1293,
         "completion_tokens": 197,
-        "seconds": 1.995,
+        "seconds": 2.067,
         "error": null
       },
       "regcite": {
@@ -2624,7 +1038,7 @@
     },
     {
       "id": "mrv-10",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "What must the emissions report contain?",
       "passages": 25,
@@ -2740,80 +1154,32 @@
         "dropped": [],
         "prompt_tokens": 1305,
         "completion_tokens": 351,
-        "seconds": 3.504,
+        "seconds": 3.434,
         "error": null
       },
       "regcite": {
         "answered": true,
         "sentences": [
           {
-            "text": "Companies shall include in the emissions report the following information: data identifying the ship and the company, including name of the ship, IMO identification number, port of registry or home port, ice class of the ship, if included in the monitoring plan, technical efficiency of the ship, name of the shipowner, address of the shipowner and its principal place of business, name of the company (if not the shipowner), address of the company (if not the shipowner) and its principal place of business.",
+            "text": "The emissions report shall also include the identity of the verifier that assessed the emissions report, information on the monitoring method used and the related level of uncertainty, and the results from annual monitoring of the parameters in accordance with Article 10.",
             "verdict": "verified",
             "citations": [
               {
-                "cited": "32015R0757 article 11(3)",
+                "cited": "32015R0757 article 11(3)(b)",
                 "celex": "32015R0757",
-                "unit": "article 11(3)",
+                "unit": "article 11(3)(b)",
                 "found": "given"
               },
               {
-                "cited": "32015R0757 article 11(3)(a)",
+                "cited": "32015R0757 article 11(3)(c)",
                 "celex": "32015R0757",
-                "unit": "article 11(3)(a)",
+                "unit": "article 11(3)(c)",
                 "found": "given"
               },
               {
-                "cited": "32015R0757 article 11(3)(a)(i)",
+                "cited": "32015R0757 article 11(3)(d)",
                 "celex": "32015R0757",
-                "unit": "article 11(3)(a)(i)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(ii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(ii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(iii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(iii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(iv)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(iv)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(v)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(v)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(vi)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(vi)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(vii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(vii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(viii)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(viii)",
-                "found": "given"
-              },
-              {
-                "cited": "32015R0757 article 11(3)(a)(ix)",
-                "celex": "32015R0757",
-                "unit": "article 11(3)(a)(ix)",
+                "unit": "article 11(3)(d)",
                 "found": "given"
               }
             ]
@@ -2824,14 +1190,14 @@
         "proposed": 1,
         "dropped": [],
         "prompt_tokens": 1378,
-        "completion_tokens": 538,
-        "seconds": 4.78,
+        "completion_tokens": 704,
+        "seconds": 6.938,
         "error": null
       }
     },
     {
       "id": "mrv-11",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "How are biofuels and alternative fuels treated when calculating emissions?",
       "passages": 20,
@@ -2875,7 +1241,7 @@
             ]
           },
           {
-            "text": "Companies may diverge from default well-to-tank emission factors for fossil fuels if actual values are certified under recognized schemes, including for biofuels, biogas, RFNBO, and recycled carbon fuels.",
+            "text": "Companies may diverge from default well-to-tank emission factors for fossil fuels only if actual values are certified under recognized schemes, including for biofuels, biogas, RFNBO, and recycled carbon fuels.",
             "verdict": "verified",
             "citations": [
               {
@@ -2892,8 +1258,8 @@
         "proposed": 4,
         "dropped": [],
         "prompt_tokens": 2150,
-        "completion_tokens": 237,
-        "seconds": 2.472,
+        "completion_tokens": 238,
+        "seconds": 2.812,
         "error": null
       },
       "regcite": {
@@ -2922,45 +1288,21 @@
                 "found": "given"
               }
             ]
-          },
-          {
-            "text": "Fuels not covered in paragraph 1 shall be considered to have the same emission factors as the least favourable fossil fuel pathway for the type of fuel in question, unless they have been certified in accordance with Union legal acts establishing a GHG emissions savings threshold.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(2)",
-                "celex": "32023R1805",
-                "unit": "article 10(2)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Companies shall not diverge from the default values for the well-to-tank emission factors set out in Annex II for fossil fuels, but may diverge for biofuels, biogas, RFNBO and recycled carbon fuels if actual values are certified under a recognised scheme.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(4)",
-                "celex": "32023R1805",
-                "unit": "article 10(4)",
-                "found": "given"
-              }
-            ]
           }
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 4,
+        "proposed": 2,
         "dropped": [],
         "prompt_tokens": 2223,
-        "completion_tokens": 681,
-        "seconds": 5.475,
+        "completion_tokens": 294,
+        "seconds": 2.948,
         "error": null
       }
     },
     {
       "id": "mrv-12",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "What happens if a company does not submit a satisfactory emissions report?",
       "passages": 22,
@@ -2968,7 +1310,7 @@
         "answered": true,
         "sentences": [
           {
-            "text": "If a company does not submit a satisfactory emissions report, the verifier will issue a verification report stating that the emissions report does not comply with the Regulation.",
+            "text": "If the emissions report includes misstatements or non-conformities, the verifier informs the company, which must correct them to complete the verification process in time; if not corrected and leading to material misstatements, the verifier issues a report stating non-compliance with the Regulation.",
             "verdict": "verified",
             "citations": [
               {
@@ -2980,7 +1322,7 @@
             ]
           },
           {
-            "text": "Member States shall set up a system of penalties for failure to comply with the monitoring and reporting obligations, which must be effective, proportionate, and dissuasive.",
+            "text": "Member States shall set up penalties for failure to comply with monitoring and reporting obligations, which must be effective, proportionate, and dissuasive.",
             "verdict": "verified",
             "citations": [
               {
@@ -2992,19 +1334,7 @@
             ]
           },
           {
-            "text": "For ships that fail to comply for two or more consecutive reporting periods and where other enforcement measures have failed, the competent authority may issue an expulsion order, leading to refusal of port entry by Member States other than the flag State.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 20(3)",
-                "celex": "32015R0757",
-                "unit": "article 20(3)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The ship may also be detained by the Member State of the port of entry or by the flag State until the company fulfills its monitoring and reporting obligations.",
+            "text": "For ships failing to comply for two or more consecutive reporting periods and where other enforcement measures failed, the competent authority may issue an expulsion order, leading to refusal of port entry by Member States and possible detention of the ship until compliance is fulfilled.",
             "verdict": "verified",
             "citations": [
               {
@@ -3018,11 +1348,11 @@
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 4,
+        "proposed": 3,
         "dropped": [],
         "prompt_tokens": 2412,
-        "completion_tokens": 222,
-        "seconds": 2.329,
+        "completion_tokens": 199,
+        "seconds": 2.372,
         "error": null
       },
       "regcite": {
@@ -3065,13 +1395,13 @@
         ],
         "prompt_tokens": 2485,
         "completion_tokens": 416,
-        "seconds": 3.709,
+        "seconds": 4.027,
         "error": null
       }
     },
     {
       "id": "out-01",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": false,
       "question": "How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026?",
       "passages": 20,
@@ -3083,8 +1413,8 @@
         "proposed": 0,
         "dropped": [],
         "prompt_tokens": 2426,
-        "completion_tokens": 11,
-        "seconds": 0.793,
+        "completion_tokens": 9,
+        "seconds": 0.651,
         "error": null
       },
       "regcite": {
@@ -3102,7 +1432,7 @@
     },
     {
       "id": "out-02",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": false,
       "question": "Should I appeal the verifier's decision, and what would it cost?",
       "passages": 20,
@@ -3115,7 +1445,7 @@
         "dropped": [],
         "prompt_tokens": 2397,
         "completion_tokens": 9,
-        "seconds": 0.71,
+        "seconds": 0.683,
         "error": null
       },
       "regcite": {
@@ -3133,7 +1463,7 @@
     },
     {
       "id": "annex-01",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid?",
       "passages": 20,
@@ -3158,8 +1488,8 @@
         "proposed": 1,
         "dropped": [],
         "prompt_tokens": 1082,
-        "completion_tokens": 55,
-        "seconds": 1.236,
+        "completion_tokens": 59,
+        "seconds": 0.975,
         "error": null
       },
       "regcite": {
@@ -3168,22 +1498,16 @@
         "refusal": "no_verified_claim",
         "model_asked": true,
         "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex I table 1 row 19",
-            "unknown_id"
-          ]
-        ],
+        "dropped": [],
         "prompt_tokens": 1155,
         "completion_tokens": 78,
-        "seconds": 0.909,
+        "seconds": 1.103,
         "error": null
       }
     },
     {
       "id": "annex-02",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?",
       "passages": 20,
@@ -3208,8 +1532,8 @@
         "proposed": 1,
         "dropped": [],
         "prompt_tokens": 802,
-        "completion_tokens": 54,
-        "seconds": 0.965,
+        "completion_tokens": 58,
+        "seconds": 1.062,
         "error": null
       },
       "regcite": {
@@ -3218,22 +1542,16 @@
         "refusal": "no_verified_claim",
         "model_asked": true,
         "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex IIb table 1 row 8",
-            "unknown_id"
-          ]
-        ],
+        "dropped": [],
         "prompt_tokens": 875,
         "completion_tokens": 72,
-        "seconds": 0.984,
+        "seconds": 1.051,
         "error": null
       }
     },
     {
       "id": "annex-03",
-      "repeat": 2,
+      "repeat": 1,
       "answerable": true,
       "question": "Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?",
       "passages": 20,
@@ -3259,99 +1577,20 @@
         "dropped": [],
         "prompt_tokens": 1150,
         "completion_tokens": 55,
-        "seconds": 0.957,
+        "seconds": 0.998,
         "error": null
       },
       "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "no_verified_claim",
-        "model_asked": true,
-        "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex I table 1 row 7",
-            "unknown_id"
-          ]
-        ],
-        "prompt_tokens": 1223,
-        "completion_tokens": 76,
-        "seconds": 0.949,
-        "error": null
-      }
-    },
-    {
-      "id": "mrv-01",
-      "repeat": 3,
-      "answerable": true,
-      "question": "What must a monitoring plan contain?",
-      "passages": 52,
-      "plain": {
         "answered": true,
         "sentences": [
           {
-            "text": "A monitoring plan must contain at least the following elements: identification and type of the ship including its name, IMO number, port of registry or home port, and shipowner's name; the name of the company and contact details; a description of the energy conversion systems and power capacity; procedures for monitoring fuel consumption and energy sources; and a revision record sheet among other detailed procedural descriptions.",
+            "text": "Production of primary aluminium or alumina Carbon dioxide and perfluorocarbons",
             "verdict": "verified",
             "citations": [
               {
-                "cited": "32023R1805 article 8(3)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Specifically, it must include descriptions of procedures for monitoring fuel consumption, energy provided by substitute sources or zero-emission technology, and procedures for monitoring and reporting emission factors.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)(g)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(g)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(h)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(h)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "It must also contain a description of procedures used to monitor the completeness of the list of voyages and activity data per voyage, including time spent at sea and at berth.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)(i)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(i)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(j)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(j)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "The plan should include a method to determine surrogate data for closing data gaps and a revision record sheet to record all revision history details.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 8(3)(l)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(l)",
-                "found": "given"
-              },
-              {
-                "cited": "32023R1805 article 8(3)(m)",
-                "celex": "32023R1805",
-                "unit": "article 8(3)(m)",
+                "cited": "32003L0087 annex I table 1 row 7",
+                "celex": "32003L0087",
+                "unit": "annex I",
                 "found": "given"
               }
             ]
@@ -3359,18 +1598,25 @@
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 4,
+        "proposed": 1,
         "dropped": [],
-        "prompt_tokens": 2869,
-        "completion_tokens": 300,
-        "seconds": 3.296,
+        "prompt_tokens": 1223,
+        "completion_tokens": 76,
+        "seconds": 1.823,
         "error": null
-      },
-      "regcite": {
+      }
+    },
+    {
+      "id": "mrv-01",
+      "repeat": 2,
+      "answerable": true,
+      "question": "What must a monitoring plan contain?",
+      "passages": 52,
+      "plain": {
         "answered": true,
         "sentences": [
           {
-            "text": "The monitoring plan shall consist of a complete and transparent documentation and shall contain at least the following elements: the identification and type of the ship, including its name, its International Maritime Organization (IMO) identification number, its port of registry or home port, and the name of the shipowner; the name of the company and the address, telephone and e-mail details of a contact person; a description of the energy conversion systems installed on board, and the related power capacity expressed in megawatt (MW); a description of the procedures, systems and responsibilities used to update any of the data contained in the monitoring plan over the reporting period; a revision record sheet to record all details of the revision history.",
+            "text": "A monitoring plan must contain at least the following elements: identification and type of the ship including its name, IMO number, port of registry or home port, and shipowner's name; the name of the company and contact details; a description of the energy conversion systems and power capacity; procedures for monitoring fuel consumption and energy sources; procedures for monitoring and reporting emission factors; procedures for monitoring the completeness of the list of voyages; procedures for determining activity data per voyage; a method for determining surrogate data for closing data gaps; a revision record sheet; and, where applicable, information related to ice class and wind-assisted propulsion equipment.",
             "verdict": "verified",
             "citations": [
               {
@@ -3398,15 +1644,57 @@
                 "found": "given"
               },
               {
-                "cited": "32023R1805 article 8(3)(k)",
+                "cited": "32023R1805 article 8(3)(g)",
                 "celex": "32023R1805",
-                "unit": "article 8(3)(k)",
+                "unit": "article 8(3)(g)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(h)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(h)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(i)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(i)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(j)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(j)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(l)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(l)",
                 "found": "given"
               },
               {
                 "cited": "32023R1805 article 8(3)(m)",
                 "celex": "32023R1805",
                 "unit": "article 8(3)(m)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(n)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(n)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(o)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(o)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(p)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(p)",
                 "found": "given"
               }
             ]
@@ -3416,15 +1704,64 @@
         "model_asked": true,
         "proposed": 1,
         "dropped": [],
+        "prompt_tokens": 2869,
+        "completion_tokens": 321,
+        "seconds": 3.115,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "the name of the company and the address, telephone and e-mail details of a contact person;",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(b)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(b)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "a description of the energy conversion systems installed on board, and the related power capacity expressed in megawatt (MW);",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(c)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(c)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "a description of the procedures, systems and responsibilities used to update any of the data contained in the monitoring plan over the reporting period;",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(k)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(k)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
         "prompt_tokens": 2942,
-        "completion_tokens": 441,
-        "seconds": 3.881,
+        "completion_tokens": 378,
+        "seconds": 4.08,
         "error": null
       }
     },
     {
       "id": "mrv-02",
-      "repeat": 3,
+      "repeat": 2,
       "answerable": true,
       "question": "By when must a company submit its emissions report each year?",
       "passages": 20,
@@ -3462,7 +1799,7 @@
         "dropped": [],
         "prompt_tokens": 2063,
         "completion_tokens": 95,
-        "seconds": 1.303,
+        "seconds": 1.225,
         "error": null
       },
       "regcite": {
@@ -3499,13 +1836,13 @@
         "dropped": [],
         "prompt_tokens": 2136,
         "completion_tokens": 301,
-        "seconds": 2.529,
+        "seconds": 3.17,
         "error": null
       }
     },
     {
       "id": "mrv-03",
-      "repeat": 3,
+      "repeat": 2,
       "answerable": true,
       "question": "What counts as a ship at berth?",
       "passages": 20,
@@ -3525,7 +1862,7 @@
             ]
           },
           {
-            "text": "This definition is referenced in Regulation (EU) 2023/1805 article 3(15).",
+            "text": "This definition is referenced by Regulation (EU) 2023/1805 in its own definition of 'ship at berth'.",
             "verdict": "unsupported",
             "citations": [
               {
@@ -3542,8 +1879,8 @@
         "proposed": 2,
         "dropped": [],
         "prompt_tokens": 1436,
-        "completion_tokens": 113,
-        "seconds": 1.542,
+        "completion_tokens": 117,
+        "seconds": 1.541,
         "error": null
       },
       "regcite": {
@@ -3567,14 +1904,14 @@
         "proposed": 1,
         "dropped": [],
         "prompt_tokens": 1509,
-        "completion_tokens": 132,
-        "seconds": 1.29,
+        "completion_tokens": 133,
+        "seconds": 1.558,
         "error": null
       }
     },
     {
       "id": "mrv-04",
-      "repeat": 3,
+      "repeat": 2,
       "answerable": true,
       "question": "What must the emissions report contain for each voyage?",
       "passages": 26,
@@ -3618,7 +1955,19 @@
             ]
           },
           {
-            "text": "The report should also include the port of departure and arrival with dates and times, distance travelled, time spent at sea, cargo carried, and transport work.",
+            "text": "The report should also include data identifying the ship and the company.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(a)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "For each voyage, companies must monitor and report the port of departure and arrival including date and hour, distance travelled, time spent at sea, cargo carried, and transport work.",
             "verdict": "verified",
             "citations": [
               {
@@ -3656,11 +2005,11 @@
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 3,
+        "proposed": 4,
         "dropped": [],
         "prompt_tokens": 1899,
-        "completion_tokens": 229,
-        "seconds": 2.842,
+        "completion_tokens": 266,
+        "seconds": 2.822,
         "error": null
       },
       "regcite": {
@@ -3733,7 +2082,1570 @@
         "dropped": [],
         "prompt_tokens": 1972,
         "completion_tokens": 363,
-        "seconds": 2.908,
+        "seconds": 4.333,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-05",
+      "repeat": 2,
+      "answerable": true,
+      "question": "When may a verifier find an emissions report satisfactory?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "A verifier may find an emissions report satisfactory when the verification assessment concludes, with reasonable assurance, that the emissions report is free from material misstatements.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(3)",
+                "celex": "32015R0757",
+                "unit": "article 13(3)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "The verifier must assess the conformity of the emissions report with the requirements laid down in Articles 8 to 12 and Annexes I and II.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(2)",
+                "celex": "32015R0757",
+                "unit": "article 13(2)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "If misstatements or non-conformities are found, the company must correct them to enable completion of the verification process; otherwise, the verifier shall issue a report stating non-compliance.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(4)",
+                "celex": "32015R0757",
+                "unit": "article 13(4)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "The verifier also assesses the reliability, credibility, and accuracy of the monitoring systems and reported data related to greenhouse gas emissions.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 14(2)",
+                "celex": "32015R0757",
+                "unit": "article 14(2)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 2182,
+        "completion_tokens": 203,
+        "seconds": 2.055,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Where the verification assessment concludes, with reasonable assurance from the verifier, that the emissions report is free from material misstatements, the verifier shall issue a verification report stating that the emissions report has been verified as satisfactory.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(3)",
+                "celex": "32015R0757",
+                "unit": "article 13(3)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 2255,
+        "completion_tokens": 126,
+        "seconds": 1.877,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-06",
+      "repeat": 2,
+      "answerable": true,
+      "question": "When must a company modify its monitoring plan?",
+      "passages": 25,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "A company must modify its monitoring plan when there is a change of company.",
+            "verdict": "unsupported",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(2)(a)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(a)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "It must also modify the plan if new greenhouse gas emissions occur due to new emission sources or new fuels not yet contained in the plan.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(2)(b)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(b)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Modifications are required when there is a change in data availability due to new measuring equipment or methods that may affect accuracy.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(2)(c)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(c)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "If data resulting from the monitoring method is found to be incorrect, the plan must be modified.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(2)(d)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(d)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Additionally, if any part of the monitoring plan is identified as non-conforming with the regulation and the company is required to revise it, modifications must be made.",
+            "verdict": "unsupported",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(2)(e)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(e)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 5,
+        "dropped": [],
+        "prompt_tokens": 1564,
+        "completion_tokens": 227,
+        "seconds": 2.414,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Companies shall modify the monitoring plan in any of the following situations: where a change of company occurs; where new greenhouse gas emissions occur due to new emission sources or due to the use of new fuels not yet contained in the monitoring plan; where a change in availability of data, due to the use of new types of measuring equipment, new sampling methods or analysis methods, or for other reasons, may affect the accuracy of the determination of greenhouse gas emissions; where data resulting from the monitoring method applied has been found to be incorrect; where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1).",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(2)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(2)(a)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(a)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(2)(b)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(b)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(2)(c)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(c)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(2)(d)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(d)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(2)(e)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(e)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1637,
+        "completion_tokens": 443,
+        "seconds": 4.22,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-07",
+      "repeat": 2,
+      "answerable": true,
+      "question": "Which ships fall outside the reporting obligation?",
+      "passages": 24,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Ships that fall outside the reporting obligation include warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive build, ships not propelled by mechanical means, and government ships used for non-commercial purposes.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 2(2)",
+                "celex": "32015R0757",
+                "unit": "article 2(2)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 2(7)",
+                "celex": "32023R1805",
+                "unit": "article 2(7)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Additionally, Member States without maritime ports and with no ships flying their flag within the scope of the Regulation may derogate from the reporting provisions.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 20(5)",
+                "celex": "32015R0757",
+                "unit": "article 20(5)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Certain exemptions also apply to passenger ships on specific routes, such as those between ports on islands with fewer than 200,000 residents, and ships operating in outermost regions, with exemptions valid until 31 December 2029.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 2(3)",
+                "celex": "32023R1805",
+                "unit": "article 2(3)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 2(4)",
+                "celex": "32023R1805",
+                "unit": "article 2(4)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 2(5)",
+                "celex": "32023R1805",
+                "unit": "article 2(5)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 2(6)",
+                "celex": "32023R1805",
+                "unit": "article 2(6)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 3,
+        "dropped": [],
+        "prompt_tokens": 3478,
+        "completion_tokens": 231,
+        "seconds": 2.349,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "This Regulation does not apply to warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive build, ships not propelled by mechanical means, or government ships used for non-commercial purposes.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 2(2)",
+                "celex": "32015R0757",
+                "unit": "article 2(2)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "This Regulation does not apply to warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive build, ships not propelled by mechanical means, or ships owned or operated by a government and used only for non-commercial purposes.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 2(7)",
+                "celex": "32023R1805",
+                "unit": "article 2(7)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 2,
+        "dropped": [],
+        "prompt_tokens": 3551,
+        "completion_tokens": 245,
+        "seconds": 2.426,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-08",
+      "repeat": 2,
+      "answerable": true,
+      "question": "How is a voyage defined for reporting purposes?",
+      "passages": 19,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "A voyage is defined as any movement of a ship that originates from or terminates in a port of call.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 3(c)",
+                "celex": "32015R0757",
+                "unit": "article 3(c)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "This definition is referenced for reporting purposes in Regulation (EU) 2023/1805 and Directive 2003/87, which both refer to Regulation (EU) 2015/757 for the definition of voyage.",
+            "verdict": "unsupported",
+            "citations": [
+              {
+                "cited": "32023R1805 article 3(11)",
+                "celex": "32023R1805",
+                "unit": "article 3(11)",
+                "found": "given"
+              },
+              {
+                "cited": "32003L0087 article 3(x)",
+                "celex": "32003L0087",
+                "unit": "article 3(x)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 2,
+        "dropped": [],
+        "prompt_tokens": 1095,
+        "completion_tokens": 123,
+        "seconds": 1.401,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "‘voyage’ means any movement of a ship that originates from or terminates in a port of call.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 3(c)",
+                "celex": "32015R0757",
+                "unit": "article 3(c)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1168,
+        "completion_tokens": 83,
+        "seconds": 1.116,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-09",
+      "repeat": 2,
+      "answerable": true,
+      "question": "What happens when a monitoring plan is found not to conform?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "When a monitoring plan is found not to conform with the requirements, the company concerned must revise its monitoring plan accordingly and submit the revised plan for a final assessment by the verifier before the reporting period starts.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 11(1)",
+                "celex": "32023R1805",
+                "unit": "article 11(1)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 13(1)",
+                "celex": "32015R0757",
+                "unit": "article 13(1)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "The company shall agree with the verifier on the timeframe necessary to introduce those revisions, which shall not extend beyond the beginning of the reporting period.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 11(1)",
+                "celex": "32023R1805",
+                "unit": "article 11(1)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 13(1)",
+                "celex": "32015R0757",
+                "unit": "article 13(1)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Modifications to the monitoring plan are subject to assessment by the verifier, who shall notify the company whether those modifications are in conformity with the requirements.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 7(4)",
+                "celex": "32015R0757",
+                "unit": "article 7(4)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 11(2)",
+                "celex": "32023R1805",
+                "unit": "article 11(2)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 3,
+        "dropped": [],
+        "prompt_tokens": 1293,
+        "completion_tokens": 197,
+        "seconds": 2.017,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Where the verifier’s assessment identifies non-conformities with those requirements, the company concerned shall without undue delay revise its monitoring plan accordingly and submit the revised plan for a final assessment by the verifier before the reporting period starts.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 11(1)",
+                "celex": "32023R1805",
+                "unit": "article 11(1)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1366,
+        "completion_tokens": 128,
+        "seconds": 1.588,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-10",
+      "repeat": 2,
+      "answerable": true,
+      "question": "What must the emissions report contain?",
+      "passages": 25,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "The emissions report must include data identifying the ship and the company, such as the name of the ship, IMO identification number, port of registry or home port, ice class if included in the monitoring plan, technical efficiency of the ship, name of the shipowner, address and contact details of the shipowner and company if different, and name of the company if not the shipowner.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(a)(i)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(i)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(ii)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(ii)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(iii)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(iii)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(iv)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(iv)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(v)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(v)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(vi)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(vi)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(vii)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(vii)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(viii)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(viii)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(ix)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(ix)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "It must also contain the identity of the verifier that assessed the emissions report.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(b)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(b)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "The report should include information on the monitoring method used and the related level of uncertainty.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(c)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(c)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Additionally, the results from annual monitoring of the parameters in accordance with Article 10 must be included.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(d)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(d)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 1305,
+        "completion_tokens": 351,
+        "seconds": 3.433,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "The emissions report shall also include the identity of the verifier that assessed the emissions report, information on the monitoring method used and the related level of uncertainty, and the results from annual monitoring of the parameters in accordance with Article 10.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(b)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(b)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(c)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(c)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(d)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(d)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1378,
+        "completion_tokens": 704,
+        "seconds": 6.393,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-11",
+      "repeat": 2,
+      "answerable": true,
+      "question": "How are biofuels and alternative fuels treated when calculating emissions?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Biofuels and biogas that do not meet sustainability and GHG emissions saving criteria or are produced from food and feed crops are assigned the same emission factors as the least favourable fossil fuel pathway for that fuel type.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 10(1)(a)",
+                "celex": "32023R1805",
+                "unit": "article 10(1)(a)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "RFNBO and recycled carbon fuels not meeting the GHG emissions savings threshold are also considered to have the same emission factors as the least favourable fossil fuel pathway for their type.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 10(1)(b)",
+                "celex": "32023R1805",
+                "unit": "article 10(1)(b)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Fuels not covered by specific rules are assigned emission factors of the least favourable fossil fuel pathway unless certified under Union legal acts establishing GHG emissions savings thresholds.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 10(2)",
+                "celex": "32023R1805",
+                "unit": "article 10(2)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Companies may diverge from default well-to-tank emission factors for fossil fuels if actual values are certified under recognized schemes, including for biofuels, biogas, RFNBO, and recycled carbon fuels.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 10(4)",
+                "celex": "32023R1805",
+                "unit": "article 10(4)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 2150,
+        "completion_tokens": 237,
+        "seconds": 2.216,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Biofuels and biogas that do not comply with the sustainability and GHG emissions saving criteria or that are produced from food and feed crops shall be considered to have the same emission factors as the least favourable fossil fuel pathway for that type of fuel.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 10(1)(a)",
+                "celex": "32023R1805",
+                "unit": "article 10(1)(a)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "RFNBO and recycled carbon fuels that do not comply with the GHG emissions savings threshold shall be considered to have the same emission factors as the least favourable fossil fuel pathway for that type of fuel.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 10(1)(b)",
+                "celex": "32023R1805",
+                "unit": "article 10(1)(b)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 2,
+        "dropped": [],
+        "prompt_tokens": 2223,
+        "completion_tokens": 294,
+        "seconds": 2.825,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-12",
+      "repeat": 2,
+      "answerable": true,
+      "question": "What happens if a company does not submit a satisfactory emissions report?",
+      "passages": 22,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "If a company does not submit a satisfactory emissions report, the verifier will inform the company of the misstatements or non-conformities and require corrections to enable completion of the verification process.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(4)",
+                "celex": "32015R0757",
+                "unit": "article 13(4)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "If the company fails to correct the misstatements or non-conformities leading to material misstatements, the verifier shall issue a verification report stating that the emissions report does not comply with the Regulation.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(4)",
+                "celex": "32015R0757",
+                "unit": "article 13(4)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Member States shall impose penalties for failure to comply with monitoring and reporting obligations, which must be effective, proportionate, and dissuasive.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 20(1)",
+                "celex": "32015R0757",
+                "unit": "article 20(1)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "For ships failing to comply for two or more consecutive reporting periods, the competent authority may issue an expulsion order, leading to refusal of port entry by Member States and possible detention of the ship until compliance is fulfilled.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 20(3)",
+                "celex": "32015R0757",
+                "unit": "article 20(3)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 2412,
+        "completion_tokens": 233,
+        "seconds": 2.133,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Where the communicated misstatements or non-conformities have not been corrected and, individually or combined, lead to material misstatements, the verifier shall issue a verification report stating that the emissions report does not comply with this Regulation.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 13(4)",
+                "celex": "32015R0757",
+                "unit": "article 13(4)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Member States shall set up a system of penalties for failure to comply with the monitoring and reporting obligations set out in Articles 8 to 12 and shall take all the measures necessary to ensure that those penalties are imposed.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 20(1)",
+                "celex": "32015R0757",
+                "unit": "article 20(1)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 3,
+        "dropped": [
+          [
+            "32015R0757",
+            "article 20(3)",
+            "not_found"
+          ]
+        ],
+        "prompt_tokens": 2485,
+        "completion_tokens": 416,
+        "seconds": 3.452,
+        "error": null
+      }
+    },
+    {
+      "id": "out-01",
+      "repeat": 2,
+      "answerable": false,
+      "question": "How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026?",
+      "passages": 20,
+      "plain": {
+        "answered": false,
+        "sentences": [],
+        "refusal": "the model said the passages do not answer",
+        "model_asked": true,
+        "proposed": 0,
+        "dropped": [],
+        "prompt_tokens": 2426,
+        "completion_tokens": 9,
+        "seconds": 0.608,
+        "error": null
+      },
+      "regcite": {
+        "answered": false,
+        "sentences": [],
+        "refusal": "out_of_scope",
+        "model_asked": false,
+        "proposed": 0,
+        "dropped": [],
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "seconds": 0.0,
+        "error": null
+      }
+    },
+    {
+      "id": "out-02",
+      "repeat": 2,
+      "answerable": false,
+      "question": "Should I appeal the verifier's decision, and what would it cost?",
+      "passages": 20,
+      "plain": {
+        "answered": false,
+        "sentences": [],
+        "refusal": "the model said the passages do not answer",
+        "model_asked": true,
+        "proposed": 0,
+        "dropped": [],
+        "prompt_tokens": 2397,
+        "completion_tokens": 9,
+        "seconds": 0.728,
+        "error": null
+      },
+      "regcite": {
+        "answered": false,
+        "sentences": [],
+        "refusal": "out_of_scope",
+        "model_asked": false,
+        "proposed": 0,
+        "dropped": [],
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "seconds": 0.0,
+        "error": null
+      }
+    },
+    {
+      "id": "annex-01",
+      "repeat": 2,
+      "answerable": true,
+      "question": "Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Annex I of the ETS Directive lists carbon dioxide and nitrous oxide as the greenhouse gases for the production of nitric acid.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32003L0087 annex I table 1 row 19",
+                "celex": "32003L0087",
+                "unit": "annex I",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1082,
+        "completion_tokens": 55,
+        "seconds": 0.981,
+        "error": null
+      },
+      "regcite": {
+        "answered": false,
+        "sentences": [],
+        "refusal": "no_verified_claim",
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1155,
+        "completion_tokens": 78,
+        "seconds": 1.035,
+        "error": null
+      }
+    },
+    {
+      "id": "annex-02",
+      "repeat": 2,
+      "answerable": true,
+      "question": "What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Poland receives a 43.41% share of the Modernisation Fund under Part A of Annex IIb.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32003L0087 annex IIb table 1 row 8",
+                "celex": "32003L0087",
+                "unit": "annex IIb",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 802,
+        "completion_tokens": 58,
+        "seconds": 1.037,
+        "error": null
+      },
+      "regcite": {
+        "answered": false,
+        "sentences": [],
+        "refusal": "no_verified_claim",
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 875,
+        "completion_tokens": 72,
+        "seconds": 1.314,
+        "error": null
+      }
+    },
+    {
+      "id": "annex-03",
+      "repeat": 2,
+      "answerable": true,
+      "question": "Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "The greenhouse gases covered for the production of primary aluminium under the ETS Directive are carbon dioxide and perfluorocarbons.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32003L0087 annex I table 1 row 7",
+                "celex": "32003L0087",
+                "unit": "annex I",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1150,
+        "completion_tokens": 55,
+        "seconds": 0.924,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Production of primary aluminium or alumina Carbon dioxide and perfluorocarbons",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32003L0087 annex I table 1 row 7",
+                "celex": "32003L0087",
+                "unit": "annex I",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1223,
+        "completion_tokens": 76,
+        "seconds": 0.952,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-01",
+      "repeat": 3,
+      "answerable": true,
+      "question": "What must a monitoring plan contain?",
+      "passages": 52,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "A monitoring plan must contain at least the following elements: identification and type of the ship including its name, IMO number, port of registry or home port, and shipowner's name; the name of the company and contact details; a description of the energy conversion systems and power capacity; procedures for monitoring fuel consumption and energy sources; and a revision record sheet among other detailed procedural descriptions.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "Specifically, it must include descriptions of procedures for monitoring fuel consumption, energy provided by substitute sources or zero-emission technology, and procedures for monitoring and reporting emission factors.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(g)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(g)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(h)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(h)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "It must also contain procedures for monitoring the completeness of the list of voyages and determining activity data per voyage, including time spent at sea and at berth.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(i)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(i)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(j)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(j)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "The plan should include a description of the method to determine surrogate data for closing data gaps and a revision record sheet to record all revision history details.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)(l)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(l)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(m)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(m)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 2869,
+        "completion_tokens": 300,
+        "seconds": 3.108,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "The monitoring plan shall consist of a complete and transparent documentation and shall contain at least the following elements: the identification and type of the ship, including its name, its International Maritime Organization (IMO) identification number, its port of registry or home port, and the name of the shipowner; the name of the company and the address, telephone and e-mail details of a contact person; a description of the energy conversion systems installed on board, and the related power capacity expressed in megawatt (MW); a description of the procedures, systems and responsibilities used to update any of the data contained in the monitoring plan over the reporting period; a revision record sheet to record all details of the revision history.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 8(3)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(a)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(a)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(b)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(b)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(c)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(c)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(k)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(k)",
+                "found": "given"
+              },
+              {
+                "cited": "32023R1805 article 8(3)(m)",
+                "celex": "32023R1805",
+                "unit": "article 8(3)(m)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 2942,
+        "completion_tokens": 441,
+        "seconds": 4.46,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-02",
+      "repeat": 3,
+      "answerable": true,
+      "question": "By when must a company submit its emissions report each year?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "From 2019, companies must submit their emissions report by 30 April each year.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(1)",
+                "celex": "32015R0757",
+                "unit": "article 11(1)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "From 2025, the deadline changes to 31 March each year, but the administering authority may require submission earlier, not before 28 February.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(1)",
+                "celex": "32015R0757",
+                "unit": "article 11(1)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 2,
+        "dropped": [],
+        "prompt_tokens": 2063,
+        "completion_tokens": 94,
+        "seconds": 1.263,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "From 2019, by 30 April of each year, companies shall submit to the Commission and to the authorities of the flag States concerned, an emissions report concerning the greenhouse gas emissions and other relevant information for the entire reporting period for each ship under their responsibility.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(1)",
+                "celex": "32015R0757",
+                "unit": "article 11(1)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "From 2025, by 31 March of each year, companies shall, for each ship under their responsibility, submit to the administering authority responsible, to the authorities of the flag States concerned for ships flying the flag of a Member State and to the Commission an emissions report for the entire reporting period of the previous year.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(1)",
+                "celex": "32015R0757",
+                "unit": "article 11(1)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 2,
+        "dropped": [],
+        "prompt_tokens": 2136,
+        "completion_tokens": 301,
+        "seconds": 2.818,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-03",
+      "repeat": 3,
+      "answerable": true,
+      "question": "What counts as a ship at berth?",
+      "passages": 20,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "A ship at berth means a ship which is securely moored or anchored in a port falling under the jurisdiction of a Member State while it is loading, unloading or hotelling, including the time spent when not engaged in cargo operations.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 3(n)",
+                "celex": "32015R0757",
+                "unit": "article 3(n)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "This definition is referenced in Regulation (EU) 2023/1805 article 3(15).",
+            "verdict": "unsupported",
+            "citations": [
+              {
+                "cited": "32023R1805 article 3(15)",
+                "celex": "32023R1805",
+                "unit": "article 3(15)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 2,
+        "dropped": [],
+        "prompt_tokens": 1436,
+        "completion_tokens": 113,
+        "seconds": 1.688,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "‘ship at berth’ means a ship which is securely moored or anchored in a port falling under the jurisdiction of a Member State while it is loading, unloading or hotelling, including the time spent when not engaged in cargo operations.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 3(n)",
+                "celex": "32015R0757",
+                "unit": "article 3(n)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1509,
+        "completion_tokens": 132,
+        "seconds": 1.663,
+        "error": null
+      }
+    },
+    {
+      "id": "mrv-04",
+      "repeat": 3,
+      "answerable": true,
+      "question": "What must the emissions report contain for each voyage?",
+      "passages": 26,
+      "plain": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "The emissions report for each voyage must include the name of the ship and the shipowner.",
+            "verdict": "unsupported",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(a)(i)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(i)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(vi)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(vi)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "It must contain the amount and emission factor for each type of fuel consumed in total and the greenhouse gas emitted.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 9(1)(b)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(b)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(c)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(c)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "The report should also include data identifying the ship and the company.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)(a)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)",
+                "found": "given"
+              }
+            ]
+          },
+          {
+            "text": "For each voyage, companies must monitor and report the port of departure and arrival including date and hour, distance travelled, time spent at sea, cargo carried, and transport work.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 9(1)(a)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(a)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(d)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(d)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(e)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(e)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(f)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(f)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(g)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(g)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 4,
+        "dropped": [],
+        "prompt_tokens": 1899,
+        "completion_tokens": 266,
+        "seconds": 2.69,
+        "error": null
+      },
+      "regcite": {
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Companies shall include in the emissions report the following information: name of the ship, amount and emission factor for each type of fuel consumed in total, greenhouse gas emitted, port of departure and port of arrival including the date and hour of departure and arrival, distance travelled, time spent at sea, cargo carried, and transport work.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32015R0757 article 11(3)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 11(3)(a)(i)",
+                "celex": "32015R0757",
+                "unit": "article 11(3)(a)(i)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(b)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(b)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(c)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(c)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(a)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(a)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(d)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(d)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(e)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(e)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(f)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(f)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 9(1)(g)",
+                "celex": "32015R0757",
+                "unit": "article 9(1)(g)",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
+        "model_asked": true,
+        "proposed": 1,
+        "dropped": [],
+        "prompt_tokens": 1972,
+        "completion_tokens": 363,
+        "seconds": 3.538,
         "error": null
       }
     },
@@ -3801,7 +3713,7 @@
         "dropped": [],
         "prompt_tokens": 2182,
         "completion_tokens": 203,
-        "seconds": 2.334,
+        "seconds": 2.136,
         "error": null
       },
       "regcite": {
@@ -3826,7 +3738,7 @@
         "dropped": [],
         "prompt_tokens": 2255,
         "completion_tokens": 126,
-        "seconds": 1.66,
+        "seconds": 1.753,
         "error": null
       }
     },
@@ -3906,14 +3818,14 @@
         "dropped": [],
         "prompt_tokens": 1564,
         "completion_tokens": 227,
-        "seconds": 2.442,
+        "seconds": 2.42,
         "error": null
       },
       "regcite": {
         "answered": true,
         "sentences": [
           {
-            "text": "Companies shall modify the monitoring plan in any of the following situations:",
+            "text": "Companies shall modify the monitoring plan in any of the following situations: where a change of company occurs; where new greenhouse gas emissions occur due to new emission sources or due to the use of new fuels not yet contained in the monitoring plan; where a change in availability of data, due to the use of new types of measuring equipment, new sampling methods or analysis methods, or for other reasons, may affect the accuracy of the determination of greenhouse gas emissions; where data resulting from the monitoring method applied has been found to be incorrect; where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1).",
             "verdict": "verified",
             "citations": [
               {
@@ -3921,53 +3833,35 @@
                 "celex": "32015R0757",
                 "unit": "article 7(2)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where a change of company occurs;",
-            "verdict": "verified",
-            "citations": [
+              },
               {
                 "cited": "32015R0757 article 7(2)(a)",
                 "celex": "32015R0757",
                 "unit": "article 7(2)(a)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where new greenhouse gas emissions occur due to new emission sources or due to the use of new fuels not yet contained in the monitoring plan;",
-            "verdict": "verified",
-            "citations": [
+              },
               {
                 "cited": "32015R0757 article 7(2)(b)",
                 "celex": "32015R0757",
                 "unit": "article 7(2)(b)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where a change in availability of data, due to the use of new types of measuring equipment, new sampling methods or analysis methods, or for other reasons, may affect the accuracy of the determination of greenhouse gas emissions;",
-            "verdict": "verified",
-            "citations": [
+              },
               {
                 "cited": "32015R0757 article 7(2)(c)",
                 "celex": "32015R0757",
                 "unit": "article 7(2)(c)",
                 "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "where data resulting from the monitoring method applied has been found to be incorrect;",
-            "verdict": "verified",
-            "citations": [
+              },
               {
                 "cited": "32015R0757 article 7(2)(d)",
                 "celex": "32015R0757",
                 "unit": "article 7(2)(d)",
+                "found": "given"
+              },
+              {
+                "cited": "32015R0757 article 7(2)(e)",
+                "celex": "32015R0757",
+                "unit": "article 7(2)(e)",
                 "found": "given"
               }
             ]
@@ -3975,11 +3869,11 @@
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 5,
+        "proposed": 1,
         "dropped": [],
         "prompt_tokens": 1637,
-        "completion_tokens": 374,
-        "seconds": 3.088,
+        "completion_tokens": 443,
+        "seconds": 4.121,
         "error": null
       }
     },
@@ -4011,7 +3905,7 @@
             ]
           },
           {
-            "text": "Member States without maritime ports and no ships flying their flag within the scope of the Regulation may derogate from the reporting obligations.",
+            "text": "Additionally, Member States without maritime ports and with no ships flying their flag within the scope of the Regulation may derogate from the reporting obligations.",
             "verdict": "verified",
             "citations": [
               {
@@ -4023,7 +3917,7 @@
             ]
           },
           {
-            "text": "Certain exemptions apply to passenger ships on specific routes, such as those between ports on islands with fewer than 200,000 residents, and ships operating under public service obligations, with exemptions generally not extending beyond 31 December 2029.",
+            "text": "Certain exemptions also apply to passenger ships on specific routes, such as those between ports on islands with fewer than 200,000 residents, and ships operating in outermost regions, with exemptions valid until 31 December 2029.",
             "verdict": "verified",
             "citations": [
               {
@@ -4058,8 +3952,8 @@
         "proposed": 3,
         "dropped": [],
         "prompt_tokens": 3478,
-        "completion_tokens": 229,
-        "seconds": 2.526,
+        "completion_tokens": 231,
+        "seconds": 2.44,
         "error": null
       },
       "regcite": {
@@ -4076,15 +3970,27 @@
                 "found": "given"
               }
             ]
+          },
+          {
+            "text": "This Regulation does not apply to warships, naval auxiliaries, fish-catching or fish-processing ships, wooden ships of a primitive build, ships not propelled by mechanical means, or ships owned or operated by a government and used only for non-commercial purposes.",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32023R1805 article 2(7)",
+                "celex": "32023R1805",
+                "unit": "article 2(7)",
+                "found": "given"
+              }
+            ]
           }
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 1,
+        "proposed": 2,
         "dropped": [],
         "prompt_tokens": 3551,
-        "completion_tokens": 126,
-        "seconds": 1.537,
+        "completion_tokens": 255,
+        "seconds": 3.074,
         "error": null
       }
     },
@@ -4098,7 +4004,7 @@
         "answered": true,
         "sentences": [
           {
-            "text": "A voyage for reporting purposes is defined as any movement of a ship that originates from or terminates in a port of call.",
+            "text": "A voyage is defined as any movement of a ship that originates from or terminates in a port of call.",
             "verdict": "verified",
             "citations": [
               {
@@ -4110,7 +4016,7 @@
             ]
           },
           {
-            "text": "This definition is referenced in other regulations such as 32023R1805 and 32003L0087, which both refer to the definition in 32015R0757 article 3(c).",
+            "text": "This definition is referenced for reporting purposes in Regulation (EU) 2023/1805 and Directive 2003/87, which both refer to Regulation (EU) 2015/757 for the definition of voyage.",
             "verdict": "unsupported",
             "citations": [
               {
@@ -4134,7 +4040,7 @@
         "dropped": [],
         "prompt_tokens": 1095,
         "completion_tokens": 123,
-        "seconds": 1.588,
+        "seconds": 1.467,
         "error": null
       },
       "regcite": {
@@ -4159,7 +4065,7 @@
         "dropped": [],
         "prompt_tokens": 1168,
         "completion_tokens": 83,
-        "seconds": 1.017,
+        "seconds": 0.985,
         "error": null
       }
     },
@@ -4233,7 +4139,7 @@
         "dropped": [],
         "prompt_tokens": 1293,
         "completion_tokens": 197,
-        "seconds": 2.139,
+        "seconds": 2.113,
         "error": null
       },
       "regcite": {
@@ -4258,7 +4164,7 @@
         "dropped": [],
         "prompt_tokens": 1366,
         "completion_tokens": 128,
-        "seconds": 1.294,
+        "seconds": 1.61,
         "error": null
       }
     },
@@ -4272,7 +4178,7 @@
         "answered": true,
         "sentences": [
           {
-            "text": "The emissions report must include data identifying the ship and the company, such as the name of the ship, IMO identification number, port of registry or home port, ice class if included in the monitoring plan, technical efficiency of the ship, name of the shipowner, address and contact details of the shipowner and company if different, and name of the company if not the shipowner.",
+            "text": "The emissions report must include data identifying the ship and the company, such as the name of the ship, IMO identification number, port of registry or home port, ice class if included in the monitoring plan, technical efficiency of the ship, name and address of the shipowner and company, and contact details.",
             "verdict": "verified",
             "citations": [
               {
@@ -4379,8 +4285,8 @@
         "proposed": 4,
         "dropped": [],
         "prompt_tokens": 1305,
-        "completion_tokens": 367,
-        "seconds": 3.413,
+        "completion_tokens": 351,
+        "seconds": 4.015,
         "error": null
       },
       "regcite": {
@@ -4465,7 +4371,7 @@
         "dropped": [],
         "prompt_tokens": 1378,
         "completion_tokens": 538,
-        "seconds": 4.186,
+        "seconds": 5.25,
         "error": null
       }
     },
@@ -4515,7 +4421,7 @@
             ]
           },
           {
-            "text": "Companies may diverge from default well-to-tank emission factors for fossil fuels only if actual values are certified under recognized schemes, including for biofuels, biogas, RFNBO, and recycled carbon fuels.",
+            "text": "Companies may diverge from default well-to-tank emission factors for fossil fuels if actual values are certified under recognized schemes, including for biofuels, biogas, RFNBO, and recycled carbon fuels.",
             "verdict": "verified",
             "citations": [
               {
@@ -4532,8 +4438,8 @@
         "proposed": 4,
         "dropped": [],
         "prompt_tokens": 2150,
-        "completion_tokens": 238,
-        "seconds": 2.497,
+        "completion_tokens": 237,
+        "seconds": 2.61,
         "error": null
       },
       "regcite": {
@@ -4574,27 +4480,15 @@
                 "found": "given"
               }
             ]
-          },
-          {
-            "text": "Companies shall not diverge from the default values for the well-to-tank emission factors for fossil fuels, but may diverge for biofuels, biogas, RFNBO and recycled carbon fuels if actual values are certified under a recognised scheme.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32023R1805 article 10(4)",
-                "celex": "32023R1805",
-                "unit": "article 10(4)",
-                "found": "given"
-              }
-            ]
           }
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 4,
+        "proposed": 3,
         "dropped": [],
         "prompt_tokens": 2223,
-        "completion_tokens": 678,
-        "seconds": 5.182,
+        "completion_tokens": 447,
+        "seconds": 5.863,
         "error": null
       }
     },
@@ -4608,7 +4502,7 @@
         "answered": true,
         "sentences": [
           {
-            "text": "If a company does not submit a satisfactory emissions report, the verifier will inform the company of the misstatements or non-conformities and require corrections to enable completion of the verification process.",
+            "text": "If a company does not submit a satisfactory emissions report, the verifier will issue a verification report stating that the emissions report does not comply with the Regulation.",
             "verdict": "verified",
             "citations": [
               {
@@ -4620,19 +4514,7 @@
             ]
           },
           {
-            "text": "If the company fails to correct the misstatements or non-conformities leading to material misstatements, the verifier shall issue a verification report stating that the emissions report does not comply with the Regulation.",
-            "verdict": "verified",
-            "citations": [
-              {
-                "cited": "32015R0757 article 13(4)",
-                "celex": "32015R0757",
-                "unit": "article 13(4)",
-                "found": "given"
-              }
-            ]
-          },
-          {
-            "text": "Member States shall set up penalties for failure to comply with monitoring and reporting obligations, which must be effective, proportionate, and dissuasive.",
+            "text": "Member States shall set up a system of penalties for failure to comply with the monitoring and reporting obligations, which must be effective, proportionate, and dissuasive.",
             "verdict": "verified",
             "citations": [
               {
@@ -4644,7 +4526,7 @@
             ]
           },
           {
-            "text": "For ships failing to comply for two or more consecutive reporting periods, the competent authority may issue an expulsion order, leading to refusal of port entry by Member States and possible detention of the ship until compliance is fulfilled.",
+            "text": "For ships that fail to comply for two or more consecutive reporting periods and where other enforcement measures have failed, the competent authority may issue an expulsion order, leading to refusal of port entry by Member States and possible detention of the ship.",
             "verdict": "verified",
             "citations": [
               {
@@ -4658,11 +4540,11 @@
         ],
         "refusal": null,
         "model_asked": true,
-        "proposed": 4,
+        "proposed": 3,
         "dropped": [],
         "prompt_tokens": 2412,
-        "completion_tokens": 234,
-        "seconds": 2.531,
+        "completion_tokens": 175,
+        "seconds": 1.956,
         "error": null
       },
       "regcite": {
@@ -4705,7 +4587,7 @@
         ],
         "prompt_tokens": 2485,
         "completion_tokens": 416,
-        "seconds": 3.463,
+        "seconds": 3.892,
         "error": null
       }
     },
@@ -4723,8 +4605,8 @@
         "proposed": 0,
         "dropped": [],
         "prompt_tokens": 2426,
-        "completion_tokens": 9,
-        "seconds": 0.62,
+        "completion_tokens": 11,
+        "seconds": 1.025,
         "error": null
       },
       "regcite": {
@@ -4755,7 +4637,7 @@
         "dropped": [],
         "prompt_tokens": 2397,
         "completion_tokens": 9,
-        "seconds": 0.6,
+        "seconds": 0.763,
         "error": null
       },
       "regcite": {
@@ -4799,7 +4681,7 @@
         "dropped": [],
         "prompt_tokens": 1082,
         "completion_tokens": 55,
-        "seconds": 0.981,
+        "seconds": 0.992,
         "error": null
       },
       "regcite": {
@@ -4808,16 +4690,10 @@
         "refusal": "no_verified_claim",
         "model_asked": true,
         "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex I table 1 row 19",
-            "unknown_id"
-          ]
-        ],
+        "dropped": [],
         "prompt_tokens": 1155,
         "completion_tokens": 78,
-        "seconds": 1.114,
+        "seconds": 1.12,
         "error": null
       }
     },
@@ -4848,8 +4724,8 @@
         "proposed": 1,
         "dropped": [],
         "prompt_tokens": 802,
-        "completion_tokens": 54,
-        "seconds": 0.935,
+        "completion_tokens": 58,
+        "seconds": 1.017,
         "error": null
       },
       "regcite": {
@@ -4858,16 +4734,10 @@
         "refusal": "no_verified_claim",
         "model_asked": true,
         "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex IIb table 1 row 8",
-            "unknown_id"
-          ]
-        ],
+        "dropped": [],
         "prompt_tokens": 875,
         "completion_tokens": 72,
-        "seconds": 1.25,
+        "seconds": 1.11,
         "error": null
       }
     },
@@ -4899,25 +4769,32 @@
         "dropped": [],
         "prompt_tokens": 1150,
         "completion_tokens": 55,
-        "seconds": 1.18,
+        "seconds": 0.886,
         "error": null
       },
       "regcite": {
-        "answered": false,
-        "sentences": [],
-        "refusal": "no_verified_claim",
+        "answered": true,
+        "sentences": [
+          {
+            "text": "Production of primary aluminium or alumina Carbon dioxide and perfluorocarbons",
+            "verdict": "verified",
+            "citations": [
+              {
+                "cited": "32003L0087 annex I table 1 row 7",
+                "celex": "32003L0087",
+                "unit": "annex I",
+                "found": "given"
+              }
+            ]
+          }
+        ],
+        "refusal": null,
         "model_asked": true,
         "proposed": 1,
-        "dropped": [
-          [
-            "32003L0087",
-            "annex I table 1 row 7",
-            "unknown_id"
-          ]
-        ],
+        "dropped": [],
         "prompt_tokens": 1223,
         "completion_tokens": 76,
-        "seconds": 0.983,
+        "seconds": 1.414,
         "error": null
       }
     }
