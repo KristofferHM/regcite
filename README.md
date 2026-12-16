@@ -86,9 +86,11 @@ uv run regcite serve --corpus reach                      # GET /healthz names th
 
 `maritime-wide` (`corpus/maritime-wide.yaml`) holds the three maritime acts, unchanged, and 45 more EU maritime instruments: sulphur, port reception facilities, ship-source pollution, port State control, flag State, vessel traffic monitoring, alternative fuels infrastructure and the MRV and FuelEU implementing acts. That is 48 acts and 4,192 passages, each CELEX verified in Cellar and each text parsed whole. It answers questions the three acts must refuse, but on the same golden set it does worse: 10/14 against 13/14, citation coverage 0.615 against 0.923, at about 2.6 times the median latency. Every quote it shows still verifies. So `maritime` stays the default and the live app. [docs/CORPUS-EXPANSION.md](docs/CORPUS-EXPANSION.md) has the method, the 14 rejected candidates and the before/after tables.
 
-### Questions in Swedish: measured, not shipped
+### Questions in Swedish: translated first, on request
 
 Asked in Swedish, the 15 answerable golden questions are all refused, with the English embedding model or with either multilingual one fastembed offers. A multilingual model ranks the right articles better (recall@10 from 0.222 to 0.300 with the small model, 0.567 with one too large for the image, against 0.744 for English questions), but the answer path decides scope and support on English words, so it refuses a Swedish question before reading any ranking. No flag ships. Quotes are never translated. [docs/SWEDISH.md](docs/SWEDISH.md) has the six configurations, the pinned models and what would close the gap.
+
+`--translate-question` (on `ask`, `eval` and `serve`; off by default, needs `REGCITE_LLM_PROVIDER`) has a language model translate the question into English before anything else. The English pipeline then runs unchanged, every quote stays the act's English text, and the translation is always shown beside the answer, refusals included, so a mistranslation is visible to the asker. [docs/SWEDISH.md](docs/SWEDISH.md#translated-first-a2b---translate-question) has every translation of the Swedish set verbatim and what translation does not fix.
 
 `mode: "agent"` is off unless the server is started with `--agent-provider scripted|openai`. There is no separate `page` command: `serve` was the Streamlit page and is now the API and its page (Streamlit is gone). `--trace-file PATH` also appends each trace to a file; traces always go to standard output.
 

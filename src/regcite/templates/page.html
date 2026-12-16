@@ -34,6 +34,9 @@ Start the server with: uv run regcite serve</p>
 {% else %}
 <input type="hidden" name="mode" value="extractive">
 {% endif %}
+{% if translation_offered %}
+<label><input type="checkbox" name="translate" value="on"{% if translation %} checked{% endif %}> Not in English? Translate my question into English first (a language model does it; the translation is shown, and the quotes stay the act's English text)</label>
+{% endif %}
 <button type="submit">Ask</button>
 </form>
 {% if log_questions %}
@@ -44,7 +47,15 @@ written to its log.</p>
 
 {% if answer %}
 <section id="answer">
+{% if translation %}
+<p class="question">Asked: {{ translation.asked }}</p>
+<p class="translation">Searched for and answered as: {{ translation.english }}</p>
+<p class="caption">A machine translation of your question, by {{ translation.model }}. Check it: if it
+is not what you meant, the answer below is to another question. Only the question was translated;
+every quote is the act's English text.</p>
+{% else %}
 <p class="question">Question: {{ answer.question }}</p>
+{% endif %}
 
 {% if sentences %}
 <h2>Generated answer</h2>

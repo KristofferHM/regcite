@@ -1,7 +1,10 @@
 """The web server: an HTTP API and a page that is only a client of it, in one process.
 
-    POST /ask              {"question": "...", "mode": "extractive" | "agent" | "generated"}
-                           -> answer and trace
+    POST /ask              {"question": "...", "mode": "extractive" | "agent" | "generated",
+                            "translate": false}
+                           -> answer and trace; with "translate": true (on a server started with
+                           --translate-question) the question is translated into English first,
+                           and the translation is in the response and on the page
     GET  /healthz          the build's commit, the profile, its index, acts, passage count and
                            digests; 503 without
     GET  /                 the page, rendered here: a form and the answer, no JavaScript
@@ -46,6 +49,7 @@ if TYPE_CHECKING:
     from regcite.library import Library
     from regcite.llm_providers import Generator
     from regcite.providers import Provider
+    from regcite.translate import Translator
 
 # No script runs, nothing loads from or posts to another origin, and the page cannot be framed.
 POLICY = (
@@ -76,11 +80,14 @@ MODES = ("extractive", "agent", "generated")
 class Options:
     """How the server was started. ``agent`` makes a fresh provider for each agent request, or is
     None when agent mode is off. ``generator`` is the language model of generated mode, or None
-    when it is off (``REGCITE_LLM_PROVIDER`` unset or ``none``)."""
+    when it is off (``REGCITE_LLM_PROVIDER`` unset or ``none``). ``translator``, when set, is
+    offered to each request: one that asks for it has its question translated into English
+    before anything else, and is answered on the English (A2b)."""
 
     log_questions: bool = False
     agent: "Callable[[], Provider] | None" = None
     generator: "Generator | None" = None
+    translator: "Translator | None" = None
     traces: trace.Traces = field(default_factory=trace.Traces)
     metrics: observe.Metrics = field(default_factory=observe.Metrics)
 
@@ -90,6 +97,7 @@ class Asked(BaseModel):
 
     question: str = Field(min_length=1, max_length=MAX_QUESTION)
     mode: Literal["extractive", "agent", "generated"] = "extractive"
+    translate: bool = False
 
 
 class Unavailable(Exception):
@@ -106,6 +114,7 @@ class Result:
     answer: Answer
     payload: dict[str, Any]
     sentences: tuple[Any, ...] = ()  # generated mode: the model's sentences that survived
+    translation: Any = None  # a Translation, when the request asked for one
 
 
 class Server:
@@ -126,11 +135,17 @@ class Server:
             self._library = Library(service.acts.values(), load)
         return self._library
 
-    def ask(self, question: str, mode: str) -> Result:
+    def ask(self, question: str, mode: str, translate: bool = False) -> Result:
         """Answer one question and trace it: the one path of both the API and the page."""
         service = self.service
         if service is None:
             raise Unavailable(503, "The corpus and its index are not loaded.")
+        if translate and self.options.translator is None:
+            raise Unavailable(
+                503,
+                "Question translation is off on this server: start it with --translate-question"
+                " and a configured model.",
+            )
         if mode == "agent" and self.options.agent is None:
             raise Unavailable(
                 503, "Agent mode is off on this server: start it with --agent-provider."
@@ -141,6 +156,18 @@ class Server:
             )
         request_id = uuid.uuid4().hex
         started = datetime.now(UTC)
+        asked = question
+        translation = None
+        if translate:
+            from regcite.llm_providers import LLMProviderError
+
+            translator = self.options.translator
+            assert translator is not None  # noqa: S101 - checked above
+            try:
+                translation = translator(question)
+            except LLMProviderError as error:
+                raise Unavailable(502, f"The translation failed: {error}") from None
+            question = translation.english
         agent: trace.AgentRun | None = None
         generated: dict[str, Any] | None = None
         sentences: tuple[Any, ...] = ()
@@ -212,7 +239,7 @@ class Server:
         traced = trace.build(
             request_id=request_id,
             started=started,
-            question=question,
+            question=asked,
             mode=mode,
             answer=answer,
             probe=probe,
@@ -222,6 +249,15 @@ class Server:
             agent=agent,
             generated=generated,
         )
+        if translation is not None:  # its text is the question's, so logged only as the question is
+            traced["translation"] = {
+                "model": translation.model,
+                "ms": round(translation.milliseconds, 3),
+                "prompt_tokens": translation.prompt_tokens,
+                "completion_tokens": translation.completion_tokens,
+                "english": translation.english if log_questions else None,
+            }
+            traced["timings_ms"]["translation"] = round(translation.milliseconds, 3)
         self.options.traces.add(traced)
         self.options.metrics.record(traced)
         payload = {
@@ -230,9 +266,10 @@ class Server:
             "question_logged": log_questions,
             "answer": answer.as_dict(),
             **extra,
+            **({"translation": translation.as_dict()} if translation is not None else {}),
             "trace": traced,
         }
-        return Result(answer, payload, sentences)
+        return Result(answer, payload, sentences, translation)
 
     def modes(self) -> list[str]:
         """The modes this server answers in: extractive always, the others when started so."""
@@ -275,6 +312,7 @@ class Server:
                 "load_ms": service.index_load_ms,
             },
             "modes": self.modes(),
+            **({"translation": "offered"} if self.options.translator is not None else {}),
             "question_logging": self.options.log_questions,
             "traces": {"held": len(self.options.traces), "bound": self.options.traces.size},
         }
@@ -317,7 +355,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
     @app.post("/ask")
     def ask(asked: Asked) -> JSONResponse:
         try:
-            result = server.ask(asked.question, asked.mode)
+            result = server.ask(asked.question, asked.mode, asked.translate)
         except Unavailable as error:
             raise HTTPException(error.status, error.detail) from None
         return JSONResponse(result.payload)
@@ -348,6 +386,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
             "service": service,
             "max_question": MAX_QUESTION,
             "modes": server.modes(),
+            "translation_offered": server.options.translator is not None,
             "log_questions": server.options.log_questions,
             "ring_size": server.options.traces.size,
         }
@@ -362,6 +401,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
         request: Request,
         question: Annotated[str, Form()] = "",
         mode: Annotated[str, Form()] = "extractive",
+        translate: Annotated[str, Form()] = "",
     ) -> HTMLResponse:
         if server.service is None:
             return page(request, 503)
@@ -372,7 +412,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
                 request, 422, question=question, problem=f"At most {MAX_QUESTION} characters."
             )
         try:
-            result = server.ask(question, mode)
+            result = server.ask(question, mode, translate == "on")
         except Unavailable as error:
             return page(request, error.status, question=question, problem=error.detail)
         service = server.service
@@ -395,6 +435,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
             answer=answer,
             claims=claims,
             sentences=result.sentences,
+            translation=result.translation,
             payload=result.payload,
             produced=[model_line(answer), retrieval_line(answer), *search_lines(answer)],
             considered=considered_lines(service, answer.search.considered),

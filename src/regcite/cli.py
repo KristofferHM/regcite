@@ -33,6 +33,9 @@ from regcite.parse import Chunk
 from regcite.profiles import DEFAULT as DEFAULT_PROFILE
 from regcite.profiles import PROFILES, Profile, ProfileError, profile
 from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
+from regcite.translate import ENVIRONMENT as TRANSLATE_VARIABLE
+from regcite.translate import FLAG as TRANSLATE_FLAG
+from regcite.translate import Translating, Translation, Translator, model_label, required
 from regcite.verify import ParsedAct
 
 if TYPE_CHECKING:
@@ -46,6 +49,11 @@ ANSWER_MODES = ("extractive", "generated")
 GENERATE = (
     "extractive: the act's words only; generated: a language model writes sentences over the"
     f" retrieved passages, each resting on a quote that verifies (needs {PROVIDER_VARIABLE})"
+)
+TRANSLATE = (
+    "have a language model translate the question into English first (A2b, docs/SWEDISH.md);"
+    " the English pipeline then runs unchanged, every quote stays the act's English text, and the"
+    f" translation is shown beside the answer. Needs {PROVIDER_VARIABLE}; off by default"
 )
 Load = Callable[[list[Chunk]], HybridIndex]
 
@@ -70,7 +78,7 @@ def current_commit(root: Path) -> str:
 class Timed:
     """An answerer whose answers are timed; the times stay out of the run."""
 
-    def __init__(self, answerer: Answerer) -> None:
+    def __init__(self, answerer: Answerer | Translating) -> None:
         self.answerer = answerer
         self.milliseconds: list[float] = []
 
@@ -136,9 +144,10 @@ def run_variant(
     load: Load,
     reranked: bool,
     chosen: Profile = PROFILES[DEFAULT_PROFILE],
+    translate: Translator | None = None,
 ) -> Variant:
     answerer = Answerer(acts.values(), load, open_reranker if reranked else None, chosen.naming)
-    timed = Timed(answerer)
+    timed = Timed(answerer if translate is None else Translating(answerer, translate))
     run = evaluate(golden, acts, timed)
     problem = answerer.rerank_problem if reranked else ""
     return Variant(
@@ -220,7 +229,42 @@ def run_generated_evaluation(args: argparse.Namespace) -> int:
     return 0
 
 
+def translator_for(remember: bool = True) -> Translator:
+    """The translator of --translate-question. Raises LLMProviderError, saying what to set, when
+    no model is configured: the question is never silently left untranslated."""
+    return Translator(required(llm_provider()), remember)
+
+
+def translation_lines(translations: list[Translation]) -> str:
+    """Every translation of an evaluation, verbatim, below its report."""
+    lines = ["", "## The questions as translated (--translate-question)", ""]
+    lines += [f"- {t.asked}\n  -> {t.english}" for t in translations]
+    tokens = sum(t.prompt_tokens + t.completion_tokens for t in translations)
+    model = translations[0].model if translations else "nobody"
+    lines += [
+        "",
+        f"Translated by {model}: {len(translations)} questions, {tokens} tokens. A language model"
+        " translated the questions; the answers are the extractive answerer's, on the English"
+        " text.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def run_evaluation(args: argparse.Namespace) -> int:
+    translate = None
+    if args.translate_question:
+        if args.mode == "generated" or args.write_baseline:
+            print(
+                f"ERROR {TRANSLATE_FLAG} is measured on the extractive path and never recorded as"
+                " its baseline: a model's translation drifts",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            translate = translator_for()
+        except LLMProviderError as error:
+            print(f"ERROR provider unusable: {error}", file=sys.stderr)
+            return 1
     if args.mode == "generated":
         return run_generated_evaluation(args)
     started = time.perf_counter()
@@ -239,14 +283,20 @@ def run_evaluation(args: argparse.Namespace) -> int:
 
     with contextlib.suppress(ModelError, ImportError, OSError, ValueError):
         load([c for act in acts.values() for c in act.chunks])
-    gated = run_variant(golden, acts, load, args.rerank, chosen)
-    if gated.problem:
-        print(f"ERROR reranker unusable: {gated.problem}", file=sys.stderr)
-        print(f"Run: {FETCH}", file=sys.stderr)
+    try:
+        gated = run_variant(golden, acts, load, args.rerank, chosen, translate)
+        if gated.problem:
+            print(f"ERROR reranker unusable: {gated.problem}", file=sys.stderr)
+            print(f"Run: {FETCH}", file=sys.stderr)
+            return 1
+        other = run_variant(golden, acts, load, not args.rerank, chosen, translate)
+    except LLMProviderError as error:
+        print(f"ERROR provider failed: {error}", file=sys.stderr)
         return 1
-    other = run_variant(golden, acts, load, not args.rerank, chosen)
     run = gated.run
     text = report(run, Comparison(gated, other))
+    if translate is not None:
+        text += translation_lines(translate.made())
     out = args.out or ROOT / "out" / "eval"
     out.mkdir(parents=True, exist_ok=True)
     (out / "result.json").write_bytes(run.to_json().encode("utf-8"))
@@ -264,6 +314,9 @@ def run_evaluation(args: argparse.Namespace) -> int:
         baseline = baseline_of(run, date.today().isoformat(), commit, args.write_baseline)
         path.write_bytes((json.dumps(baseline, indent=2) + "\n").encode("utf-8"))
         print(f"Baseline written to {path}. Review it as its own change.")
+        return 0
+    if translate is not None:
+        print("Gate: not run on translated questions (a model's translation drifts).")
         return 0
     if args.no_gate:
         print("Gate: not run.")
@@ -480,6 +533,13 @@ def run_server(args: argparse.Namespace) -> int:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
     generator = None if isinstance(selected, NullProvider) else selected
+    translator = None
+    if args.translate_question:
+        try:
+            translator = Translator(required(generator), remember=False)
+        except LLMProviderError as error:
+            print(f"ERROR provider unusable: {error}", file=sys.stderr)
+            return 1
     try:
         prices = observe.prices_from()
     except ValueError as error:
@@ -500,6 +560,7 @@ def run_server(args: argparse.Namespace) -> int:
         log_questions=args.log_questions,
         agent=agent,
         generator=generator,
+        translator=translator,
         traces=traces,
         metrics=observe.Metrics(prices=prices),
     )
@@ -513,6 +574,9 @@ def run_server(args: argparse.Namespace) -> int:
     )
     if generator is not None:
         print(f"Generated mode: on, model {generator.name}:{generator.model}.")
+    if translator is not None:
+        label = model_label(translator.model)
+        print(f"Question translation: offered on each request that asks for it, model {label}.")
     if args.log_questions:
         print("WARNING --log-questions: the text of every question is written to the log.")
     sys.stdout.flush()
@@ -520,7 +584,11 @@ def run_server(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | None) -> int:
+def run_generated(
+    args: argparse.Namespace,
+    reranker: Callable[[], Reranker] | None,
+    translation: Translation | None = None,
+) -> int:
     """``ask --mode generated``. Raises what ``ask`` raises."""
     try:
         model = generator_for()
@@ -529,13 +597,34 @@ def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | N
         return 1
     acts = acts_of(args, args.corpus)
     answerer = Answerer(acts, hybrid_loader(args.corpus), reranker, args.corpus.naming)
+    question = args.question if translation is None else translation.english
     try:
-        made = GeneratedAnswerer(answerer, acts, model).generate(args.question)
+        made = GeneratedAnswerer(answerer, acts, model).generate(question)
     except LLMProviderError as error:
         print(f"ERROR provider failed: {error}", file=sys.stderr)
         return 1
-    sys.stdout.write(made.to_json() if args.json else render_generation(made))
+    if translation is None:
+        sys.stdout.write(made.to_json() if args.json else render_generation(made))
+    elif args.json:
+        shown = {"translation": translation.as_dict(), **json.loads(made.to_json())}
+        sys.stdout.write(json.dumps(shown, ensure_ascii=False, indent=2) + "\n")
+    else:
+        sys.stdout.write("\n".join(translation.lines()) + "\n\n" + render_generation(made))
     return 0
+
+
+def translated(args: argparse.Namespace) -> Translation | int:
+    """``ask --translate-question``: the question's translation, or the exit code of a failure."""
+    try:
+        translate = translator_for(remember=False)
+    except LLMProviderError as error:
+        print(f"ERROR provider unusable: {error}", file=sys.stderr)
+        return 1
+    try:
+        return translate(args.question)
+    except LLMProviderError as error:
+        print(f"ERROR provider failed: {error}", file=sys.stderr)
+        return 1
 
 
 def run_compare(args: argparse.Namespace) -> int:
@@ -577,6 +666,7 @@ def main(argv: list[str] | None = None) -> int:
     add_annexes(asking)
     asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
     asking.add_argument("--mode", choices=ANSWER_MODES, default="extractive", help=GENERATE)
+    asking.add_argument(TRANSLATE_FLAG, action="store_true", help=TRANSLATE)
     comparing = commands.add_parser(
         "compare", help="plain RAG beside generated mode: same passages, same model (A1)"
     )
@@ -619,6 +709,9 @@ def main(argv: list[str] | None = None) -> int:
     evaluating.add_argument(
         "--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK + "; gated"
     )
+    evaluating.add_argument(
+        TRANSLATE_FLAG, action="store_true", help=TRANSLATE + "; extractive only, not gated"
+    )
     gating = evaluating.add_mutually_exclusive_group()
     gating.add_argument("--no-gate", action="store_true", help="report only")
     gating.add_argument("--write-baseline", metavar="REASON", help="record this run instead")
@@ -638,6 +731,12 @@ def main(argv: list[str] | None = None) -> int:
         help="write the text of each question into its trace; for local debugging only",
     )
     serving.add_argument("--trace-file", type=Path, help="also append each trace to this file")
+    serving.add_argument(
+        TRANSLATE_FLAG,
+        action="store_true",
+        default=os.environ.get(TRANSLATE_VARIABLE, "").strip() == "on",
+        help="offer each request the option to " + TRANSLATE + f"; or {TRANSLATE_VARIABLE}=on",
+    )
     serving.add_argument(
         "--agent-provider",
         choices=["scripted", "openai", "azure"],
@@ -676,12 +775,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "compare":
             return run_compare(args)
         reranker = open_reranker if args.rerank else None
+        translation = None
+        if args.translate_question:
+            made = translated(args)
+            if isinstance(made, int):
+                return made
+            translation = made
         if args.mode == "generated":
-            return run_generated(args, reranker)
+            return run_generated(args, reranker, translation)
+        question = args.question if translation is None else translation.english
         if annexes_of(args):
-            answer = ask(args.question, args.root, reranker, args.corpus, annexes=True)
+            answer = ask(question, args.root, reranker, args.corpus, annexes=True)
         else:
-            answer = ask(args.question, args.root, reranker, args.corpus)
+            answer = ask(question, args.root, reranker, args.corpus)
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)
@@ -693,7 +799,13 @@ def main(argv: list[str] | None = None) -> int:
             fetch += f" --corpus {args.corpus.name}"
         print(f"Run: {fetch}", file=sys.stderr)
         return 1
-    sys.stdout.write(answer.to_json() if args.json else render(answer))
+    if translation is None:
+        sys.stdout.write(answer.to_json() if args.json else render(answer))
+    elif args.json:
+        shown = {"translation": translation.as_dict(), **answer.as_dict()}
+        sys.stdout.write(json.dumps(shown, ensure_ascii=False, indent=2) + "\n")
+    else:
+        sys.stdout.write("\n".join(translation.lines()) + "\n\n" + render(answer))
     return 0
 
 

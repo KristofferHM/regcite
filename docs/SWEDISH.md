@@ -21,11 +21,14 @@ multilingual dense model fix that, and at what cost?
 - **The swap costs English something.** English questions on the small multilingual model pass
   15/17 instead of 16/17 (mrv-09 is lost), and on the larger one 15/17 too.
 
-So, as the brief asked, **no flag ships.** There is no `--multilingual` on `ask`, `search`, `eval`
+So, as the brief asked, **no model flag ships.** There is no `--multilingual` on `ask`, `search`, `eval`
 or `serve`, the image is unchanged, and English is the only path. What is committed is the
 measurement, the two models pinned so that it can be run again, the Swedish set, and tests that
 hold the finding. Swedish is **not solved, not even partly in what a user sees**. Retrieval is
 partly better, and the answer path does not use it.
+
+**A2b, below, takes the other road:** `--translate-question` has a language model translate the
+question into English first, and leaves the English pipeline and its evidence untouched.
 
 ## What was measured
 
@@ -163,6 +166,60 @@ answer path decides scope and support on English words. Three ways forward, none
 
 The first is the one I would build: it is small, it keeps the verifier's guarantee whole, and it
 makes the language question one of translation quality, which can be shown to the asker and tested.
+
+It is built: see [A2b](#translated-first-a2b---translate-question) below.
+
+## Translated first (A2b): `--translate-question`
+
+The first way forward above is built. **What ships** is one flag, off by default:
+`--translate-question` on `ask`, `eval` and `serve` (`REGCITE_TRANSLATE_QUESTION=on` sets the
+server's default, for a container). The configured language model (`REGCITE_LLM_PROVIDER`) turns
+the question into English before anything else happens; retrieval, the extractive answerer,
+generated mode, the verifier and every refusal then run on that English exactly as they do for a
+question typed in English. The acts are never sent to the translator and nothing quoted is
+translated. With no configured model the flag is an error that says what to set, never a silent
+skip; a translation that fails, or that comes back empty or longer than any question, answers
+nothing rather than the untranslated question (HTTP 502 on the server).
+
+**The translation is always shown, refusals included.** `ask` prints "Asked:" and "Searched for
+and answered as (machine translation by …):" above the answer; `--json` and `POST /ask` return a
+`translation` object beside `answer`; the page offers a checkbox (only on a server started with the
+flag, never ticked by default) and shows the asked and the searched-for question above the answer.
+A trace records the translation's model, time and tokens, and its text only under
+`--log-questions`, as for the question itself. `eval --translate-question` is extractive only,
+lists every translation under its report, and is never gated nor written as a baseline: a model's
+translation drifts between runs.
+
+**The system prompt**, verbatim (`src/regcite/translate.py`):
+
+> You translate a question about EU law into English, so that it can be searched for in the English text of the acts. Reply with the English question only: do not answer it, explain it or add anything. Keep the names and numbers of acts, articles, annexes and tables as they are. Use the terms the English text of EU legislation uses. If the question is already in English, reply with it unchanged.
+
+**Measured** on the same 17 Swedish items as above, on the shipped extractive path, by a real
+model. A dry run with a perfect translator (each Swedish question replaced by its English item)
+reproduces the English results exactly, 16/17 with the same item failing; so any difference below
+is the translation's, and the table says where it is.
+
+<!-- translate:begin -->
+<!-- translate:end -->
+
+### What translation does not fix
+
+- **A mistranslated question gets a correct answer to the wrong question.** The verifier proves
+  every quote is the act's text at its offsets; it cannot prove the English question is the one the
+  asker meant. Only the asker can, by reading the translation, which is why it is never hidden.
+- **The evidence is still English.** The asker no longer has to write English; they still read
+  it. Every quote is the act's English text, by design: a translated quote could not be verified.
+- **The English path's limits stay.** At best the Swedish questions do as well as the English ones:
+  16/17, not 17/17. Whatever the extractive answerer misses in English it misses translated too.
+- **It costs a model call before retrieval**: latency, tokens, and a dependency on the provider
+  for a question that otherwise needs none. When the provider is down, a translated question gets
+  no answer.
+- **The question leaves the server.** With the flag, the text of the question is sent to the model
+  provider (Azure OpenAI here), as it already is in generated mode. Extractive mode without the flag
+  sends nothing anywhere.
+- **One run, one model.** The translations are what one model said on one day; another run can
+  word them differently. They are committed so that each can be judged, and nothing gates on them.
+- **The Swedish questions are still unreviewed** (above), and no other language was measured.
 
 ## What is not claimed
 
