@@ -96,7 +96,7 @@ Asked in Swedish, the 15 answerable golden questions are all refused, with the E
 
 ## Read the plan
 
-[Vision](docs/VISION.md) · [Roadmap](docs/ROADMAP.md) · [Backlog](docs/BACKLOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Delivery](docs/DELIVERY.md) · [Risks](docs/RISKS.md) · [Done](docs/DEFINITION-OF-DONE.md) · [Demo](DEMO.md) · [Decisions](docs/adr/)
+[Vision](docs/VISION.md) · [Roadmap](docs/ROADMAP.md) · [Backlog](docs/BACKLOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Delivery](docs/DELIVERY.md) · [Risks](docs/RISKS.md) · [Done](docs/DEFINITION-OF-DONE.md) · [Demo](DEMO.md) · [Decisions](docs/adr/) · [Working with Claude](docs/WORKING-WITH-CLAUDE.md)
 
 ## Licence
 

@@ -84,6 +84,8 @@ In priority order. The estimates are mine, for one engineer, and are estimates, 
 
 ## Handover: the first hour for a new engineer
 
+How the work is driven (written briefs in `docs/briefs/`, unattended sessions, the rules and the hook in `.claude/`): [WORKING-WITH-CLAUDE.md](WORKING-WITH-CLAUDE.md).
+
 **1. The pinned corpus.** `corpus/manifest.yaml` lists each act's URL and SHA-256. Fetch and check:
 
 ```
