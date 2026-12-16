@@ -56,6 +56,72 @@ partly better, and the answer path does not use it.
 ## The tables
 
 <!-- swedish:begin -->
+
+Measured 2026-12-16 at commit `c3d4d07dc253`, offline, on one laptop CPU (latency moves between runs; every other number is deterministic). Record: `corpus/swedish.json`. 17 items: 15 answerable, 2 unanswerable.
+
+**1. The models.**
+
+| model | revision | dimension | reads at most | on disk | load | first embedding of the corpus |
+|---|---|---|---|---|---|---|
+| `BAAI/bge-small-en-v1.5` (ONNX: `Qdrant/bge-small-en-v1.5-onnx-Q`) | `aa8f8b060edb` | 384 | 512 tokens | 67 MB | 2.49 s | 86 s |
+| `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (ONNX: `Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q`) | `faf4aa422582` | 384 | 128 tokens | 252 MB | 6.57 s | 106 s |
+| `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (ONNX: `Xenova/paraphrase-multilingual-mpnet-base-v2`) | `e5d116277351` | 768 | 512 tokens | 1127 MB | 21.15 s | 444 s |
+
+**2. Retrieval: hybrid (BM25 + dense, RRF), the shipped ranking.**
+
+| configuration | recall@5 | recall@10 | MRR | ms per question, median / p95 |
+|---|---|---|---|---|
+| English questions, English model (shipped) | 0.744 | 0.744 | 0.713 | 62.0 / 109.0 |
+| Swedish questions, English model | 0.022 | 0.222 | 0.103 | 60.1 / 134.4 |
+| Swedish questions, multilingual model | 0.189 | 0.300 | 0.225 | 33.0 / 137.6 |
+| English questions, multilingual model | 0.611 | 0.767 | 0.624 | 93.3 / 128.4 |
+| Swedish questions, larger multilingual model (not shippable) | 0.233 | 0.567 | 0.369 | 111.2 / 226.1 |
+| English questions, larger multilingual model (not shippable) | 0.711 | 0.744 | 0.643 | 124.0 / 201.5 |
+
+**3. Retrieval: the dense model alone.**
+
+| configuration | recall@5 | recall@10 | MRR | ms per question, median / p95 |
+|---|---|---|---|---|
+| English questions, English model (shipped) | 0.611 | 0.711 | 0.611 | 25.5 / 130.5 |
+| Swedish questions, English model | 0.022 | 0.089 | 0.090 | 45.6 / 120.3 |
+| Swedish questions, multilingual model | 0.156 | 0.300 | 0.166 | 23.9 / 128.3 |
+| English questions, multilingual model | 0.289 | 0.433 | 0.229 | 34.6 / 50.0 |
+| Swedish questions, larger multilingual model (not shippable) | 0.233 | 0.433 | 0.307 | 84.4 / 131.7 |
+| English questions, larger multilingual model (not shippable) | 0.444 | 0.478 | 0.431 | 82.8 / 155.2 |
+
+**4. The full extractive answer path on that ranking.**
+
+| configuration | items passed | citation coverage | refusal accuracy | quotes verified | ms per question, median / p95 |
+|---|---|---|---|---|---|
+| English questions, English model (shipped) | 16/17 | 15/16 (0.938) | 16/17 (0.941) | 94/94 (1.000) | 140.3 / 303.8 |
+| Swedish questions, English model | 2/17 | 0/16 (0.000) | 2/17 (0.118) | 0/0 | 17.0 / 225.0 |
+| Swedish questions, multilingual model | 2/17 | 0/16 (0.000) | 2/17 (0.118) | 0/0 | 47.2 / 335.2 |
+| English questions, multilingual model | 15/17 | 14/16 (0.875) | 16/17 (0.941) | 93/93 (1.000) | 201.3 / 368.8 |
+| Swedish questions, larger multilingual model (not shippable) | 2/17 | 0/16 (0.000) | 2/17 (0.118) | 0/0 | 22.4 / 277.2 |
+| English questions, larger multilingual model (not shippable) | 15/17 | 14/16 (0.875) | 16/17 (0.941) | 95/95 (1.000) | 216.6 / 396.8 |
+
+**Per item:** the rank of the first required unit in the hybrid ranking, and what the answer path did (P passed, F failed; refusals by reason).
+
+| item | English questions, English model (shipped) | Swedish questions, English model | Swedish questions, multilingual model | English questions, multilingual model | Swedish questions, larger multilingual model (not shippable) | English questions, larger multilingual model (not shippable) |
+|---|---|---|---|---|---|---|
+| mrv-01 | 4; P | not ranked; F, refused (out_of_scope) | 10; F, refused (out_of_scope) | 5; P | 17; F, refused (out_of_scope) | 5; P |
+| mrv-02 | 1; P | not ranked; F, refused (out_of_scope) | 27; F, refused (out_of_scope) | 2; P | 13; F, refused (out_of_scope) | 2; P |
+| mrv-03 | 1; P | not ranked; F, refused (out_of_scope) | 5; F, refused (out_of_scope) | 1; P | 1; F, refused (out_of_scope) | 1; P |
+| mrv-04 | 2; P | not ranked; F, refused (out_of_scope) | 13; F, refused (out_of_scope) | 1; P | 22; F, refused (out_of_scope) | 1; P |
+| mrv-05 | 1; P | not ranked; F, refused (out_of_scope) | not ranked; F, refused (out_of_scope) | 10; P | 46; F, refused (out_of_scope) | 3; P |
+| mrv-06 | 1; P | not ranked; F, refused (out_of_scope) | 1; F, refused (out_of_scope) | 1; P | 1; F, refused (out_of_scope) | 1; P |
+| mrv-07 | 14; P | not ranked; F, refused (out_of_scope) | 8; F, refused (out_of_scope) | 5; P | 2; F, refused (out_of_scope) | 12; P |
+| mrv-08 | 2; P | not ranked; F, refused (out_of_scope) | 18; F, refused (out_of_scope) | 2; P | 10; F, refused (out_of_scope) | 1; P |
+| mrv-09 | 5; P | not ranked; F, refused (out_of_scope) | not ranked; F, refused (out_of_scope) | 32; F | 71; F, refused (out_of_scope) | 34; F |
+| mrv-10 | 1; P | 86; F, refused (out_of_scope) | 3; F, refused (out_of_scope) | 2; P | 4; F, refused (out_of_scope) | 4; P |
+| mrv-11 | 41; F, refused (insufficient_evidence) | not ranked; F, refused (out_of_scope) | 86; F, refused (out_of_scope) | 11; F, refused (insufficient_evidence) | 55; F, refused (out_of_scope) | 14; F, refused (insufficient_evidence) |
+| mrv-12 | 94; P | 48; F, refused (out_of_scope) | not ranked; F, refused (out_of_scope) | 105; P | not ranked; F, refused (out_of_scope) | 102; P |
+| out-01 | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) |
+| out-02 | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) | -; P, refused (out_of_scope) |
+| annex-01 | 1; P | 7; F, refused (out_of_scope) | 48; F, refused (out_of_scope) | 1; P | 7; F, refused (out_of_scope) | 1; P |
+| annex-02 | 1; P | 6; F, refused (insufficient_evidence) | 22; F, refused (insufficient_evidence) | 1; P | 10; F, refused (insufficient_evidence) | 1; P |
+| annex-03 | 1; P | 6; F, refused (out_of_scope) | 55; F, refused (out_of_scope) | 1; P | 6; F, refused (out_of_scope) | 2; P |
+
 <!-- swedish:end -->
 
 ## The models, and why not a third

@@ -1,0 +1,4036 @@
+{
+  "measured_on": "2026-12-16",
+  "commit": "c3d4d07dc253",
+  "sets": {
+    "golden-set.yaml": "636b419764e3b03c8a06076af89d30d70c29c804de1d70d27fcfc2768a514e5f",
+    "golden-annex.yaml": "dd341871a7eae3c717b9fa5aa1972f00ba19fbc2566d23fc55406f925ff394af",
+    "golden-sv.yaml": "6b2feb99ab315b59547acb508cd7e93ac4a4d9aa1de7d9b97caf690000d89bcc"
+  },
+  "models": {
+    "english": {
+      "model": "BAAI/bge-small-en-v1.5",
+      "repo": "Qdrant/bge-small-en-v1.5-onnx-Q",
+      "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+      "dimension": 384,
+      "max_tokens": 512,
+      "bytes_on_disk": 67179163,
+      "load_seconds": 2.49,
+      "first_embedding_seconds": 86.1,
+      "identity": "Qdrant/bge-small-en-v1.5-onnx-Q@aa8f8b060edb00e03bfdd08813a2949946c8ba55 fastembed 0.9.1 onnxruntime 1.32.0"
+    },
+    "multilingual": {
+      "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "repo": "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
+      "revision": "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
+      "dimension": 384,
+      "max_tokens": 128,
+      "bytes_on_disk": 252138706,
+      "load_seconds": 6.57,
+      "first_embedding_seconds": 106.5,
+      "identity": "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q@faf4aa4225822f3bc6376869cb1164e8e3feedd0 fastembed 0.9.1 onnxruntime 1.32.0"
+    },
+    "multilingual-large": {
+      "model": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+      "repo": "Xenova/paraphrase-multilingual-mpnet-base-v2",
+      "revision": "e5d116277351513fd260955ece953ecddde7046e",
+      "dimension": 768,
+      "max_tokens": 512,
+      "bytes_on_disk": 1127143446,
+      "load_seconds": 21.15,
+      "first_embedding_seconds": 443.7,
+      "identity": "Xenova/paraphrase-multilingual-mpnet-base-v2@e5d116277351513fd260955ece953ecddde7046e fastembed 0.9.1 onnxruntime 1.32.0"
+    }
+  },
+  "configurations": {
+    "en/english": {
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.7444,
+          "recall@10": 0.7444,
+          "mrr": 0.7125,
+          "milliseconds": [
+            62.0,
+            109.0
+          ]
+        },
+        "dense": {
+          "recall@5": 0.6111,
+          "recall@10": 0.7111,
+          "mrr": 0.6108,
+          "milliseconds": [
+            25.5,
+            130.5
+          ]
+        }
+      },
+      "answer": {
+        "items_passed": [
+          16,
+          17
+        ],
+        "citation_coverage": [
+          15,
+          16
+        ],
+        "refusal_accuracy": [
+          16,
+          17
+        ],
+        "verification_rate": [
+          94,
+          94
+        ],
+        "recall@10": 0.744444,
+        "milliseconds": [
+          140.3,
+          303.8
+        ]
+      },
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 35,
+          "verified": 35,
+          "milliseconds": 48.15
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 127.7
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 43.73
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 8,
+          "verified": 8,
+          "milliseconds": 177.45
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 141.23
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 13,
+          "verified": 13,
+          "milliseconds": 112.1
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 6,
+          "verified": 6,
+          "milliseconds": 141.89
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 41.35
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 140.3
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 15,
+          "verified": 15,
+          "milliseconds": 94.63
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 181.76
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 2,
+          "required_cited": 2,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 146.65
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 94.43
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 76.08
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 303.75
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 236.16
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 250.95
+        }
+      ],
+      "ranked_items": {
+        "hybrid": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 4,
+            "milliseconds": 51.82
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "company submit its emissions report each year"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 77.94
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "ship at berth"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 49.76
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "emissions report contain for each voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 79.66
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "verifier find an emissions report satisfactory"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 95.05
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "company modify its monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 48.4
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "ships fall outside the reporting obligation"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.07142857142857142,
+            "first_required_rank": 14,
+            "milliseconds": 43.71
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 26.02
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "monitoring plan is found not to conform"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 5,
+            "milliseconds": 59.16
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "emissions report"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 32.97
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "biofuels and alternative fuels treated when calculating emissions"
+            ],
+            "recall_5": 0.6666666666666666,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 41,
+            "milliseconds": 66.51
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "company does not submit a satisfactory emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.03225806451612903,
+            "first_required_rank": 94,
+            "milliseconds": 54.85
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "allowance does a klaipeda karlshamn crossing cost in 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 61.95
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "appeal the verifier s decision and what would it cost"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 105.92
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "greenhouse gases does annex i of the list for the production of nitric acid"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 109.02
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "share of the modernisation fund does poland receive under part a of annex iib"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 105.9
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "greenhouse gases are covered for the production of primary aluminium"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 104.47
+          }
+        ],
+        "dense": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "monitoring plan"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.1111111111111111,
+            "first_required_rank": 9,
+            "milliseconds": 28.41
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "company submit its emissions report each year"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 2,
+            "milliseconds": 23.9
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "ship at berth"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 24.35
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "emissions report contain for each voyage"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.14285714285714285,
+            "first_required_rank": 7,
+            "milliseconds": 25.5
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "verifier find an emissions report satisfactory"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 29.57
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "company modify its monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 26.29
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "ships fall outside the reporting obligation"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.03571428571428571,
+            "first_required_rank": 28,
+            "milliseconds": 18.48
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 19.18
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "monitoring plan is found not to conform"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 3,
+            "milliseconds": 17.72
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "emissions report"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 18.53
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "biofuels and alternative fuels treated when calculating emissions"
+            ],
+            "recall_5": 0.6666666666666666,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 117,
+            "milliseconds": 22.08
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "company does not submit a satisfactory emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.038461538461538464,
+            "first_required_rank": 356,
+            "milliseconds": 24.62
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "allowance does a klaipeda karlshamn crossing cost in 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 35.16
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "appeal the verifier s decision and what would it cost"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 29.14
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "greenhouse gases does annex i of the list for the production of nitric acid"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 39.93
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "share of the modernisation fund does poland receive under part a of annex iib"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 64.5
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "greenhouse gases are covered for the production of primary aluminium"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 130.48
+          }
+        ]
+      }
+    },
+    "sv/english": {
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.0222,
+          "recall@10": 0.2222,
+          "mrr": 0.1027,
+          "milliseconds": [
+            60.1,
+            134.4
+          ]
+        },
+        "dense": {
+          "recall@5": 0.0222,
+          "recall@10": 0.0889,
+          "mrr": 0.09,
+          "milliseconds": [
+            45.6,
+            120.3
+          ]
+        }
+      },
+      "answer": {
+        "items_passed": [
+          2,
+          17
+        ],
+        "citation_coverage": [
+          0,
+          16
+        ],
+        "refusal_accuracy": [
+          2,
+          17
+        ],
+        "verification_rate": [
+          0,
+          0
+        ],
+        "recall@10": 0.066667,
+        "milliseconds": [
+          17.0,
+          225.0
+        ]
+      },
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 14.06
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 57.26
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 11.92
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 15.73
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 7.56
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 19.73
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 14.65
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 16.86
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 16.97
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 6.78
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 13.22
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 2,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 59.01
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 22.23
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 18.35
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 59.08
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 224.97
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 25.58
+        }
+      ],
+      "ranked_items": {
+        "hybrid": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "vad ska en övervakningsplan innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 44.67
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "när ska ett företag senast lämna in sin utsläppsrapport varje år"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.03125,
+            "first_required_rank": null,
+            "milliseconds": 95.6
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "vad räknas som ett fartyg vid kaj"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 54.62
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla för varje resa"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 66.43
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "när får en kontrollör bedöma en utsläppsrapport som tillfredsställande"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 59.35
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "när måste ett företag ändra sin övervakningsplan"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 53.1
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "vilka fartyg omfattas inte av rapporteringsskyldigheten"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 52.73
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "hur definieras en resa när det gäller rapportering"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 60.12
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "vad händer när en övervakningsplan bedöms inte uppfylla kraven"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 45.88
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.011627906976744186,
+            "first_required_rank": 86,
+            "milliseconds": 37.34
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": null,
+            "milliseconds": 64.98
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.020833333333333332,
+            "first_required_rank": 48,
+            "milliseconds": 105.44
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "hur mycket kostar utsläppsrätterna för en överfart mellan klaipeda och karlshamn 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 70.58
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "bör jag överklaga kontrollörens beslut och vad skulle det kosta"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 46.5
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser anger bilaga i till direktivet för framställning av salpetersyra"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.14285714285714285,
+            "first_required_rank": 7,
+            "milliseconds": 104.97
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "hur stor andel av moderniseringsfonden får polen enligt del a i bilaga iib"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 6,
+            "milliseconds": 134.39
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser omfattas för framställning av primäraluminium enligt direktivet"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 6,
+            "milliseconds": 119.24
+          }
+        ],
+        "dense": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "vad ska en övervakningsplan innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0031847133757961785,
+            "first_required_rank": 314,
+            "milliseconds": 69.56
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "när ska ett företag senast lämna in sin utsläppsrapport varje år"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.012345679012345678,
+            "first_required_rank": 350,
+            "milliseconds": 49.94
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "vad räknas som ett fartyg vid kaj"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0020920502092050207,
+            "first_required_rank": 671,
+            "milliseconds": 33.32
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla för varje resa"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0045871559633027525,
+            "first_required_rank": 218,
+            "milliseconds": 51.7
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "när får en kontrollör bedöma en utsläppsrapport som tillfredsställande"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0010460251046025104,
+            "first_required_rank": 956,
+            "milliseconds": 42.73
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "när måste ett företag ändra sin övervakningsplan"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0014619883040935672,
+            "first_required_rank": 684,
+            "milliseconds": 34.24
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "vilka fartyg omfattas inte av rapporteringsskyldigheten"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.004651162790697674,
+            "first_required_rank": 860,
+            "milliseconds": 38.34
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "hur definieras en resa när det gäller rapportering"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.003367003367003367,
+            "first_required_rank": 297,
+            "milliseconds": 36.55
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "vad händer när en övervakningsplan bedöms inte uppfylla kraven"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.002331002331002331,
+            "first_required_rank": 429,
+            "milliseconds": 45.51
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.011627906976744186,
+            "first_required_rank": 86,
+            "milliseconds": 28.41
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1010,
+            "milliseconds": 51.16
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.05,
+            "first_required_rank": 20,
+            "milliseconds": 45.65
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "hur mycket kostar utsläppsrätterna för en överfart mellan klaipeda och karlshamn 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 49.13
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "bör jag överklaga kontrollörens beslut och vad skulle det kosta"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 39.28
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser anger bilaga i till direktivet för framställning av salpetersyra"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.015151515151515152,
+            "first_required_rank": 66,
+            "milliseconds": 120.28
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "hur stor andel av moderniseringsfonden får polen enligt del a i bilaga iib"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.07142857142857142,
+            "first_required_rank": 14,
+            "milliseconds": 65.32
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser omfattas för framställning av primäraluminium enligt direktivet"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 6,
+            "milliseconds": 109.1
+          }
+        ]
+      }
+    },
+    "en/multilingual": {
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.6111,
+          "recall@10": 0.7667,
+          "mrr": 0.624,
+          "milliseconds": [
+            93.3,
+            128.4
+          ]
+        },
+        "dense": {
+          "recall@5": 0.2889,
+          "recall@10": 0.4333,
+          "mrr": 0.2288,
+          "milliseconds": [
+            34.6,
+            50.0
+          ]
+        }
+      },
+      "answer": {
+        "items_passed": [
+          15,
+          17
+        ],
+        "citation_coverage": [
+          14,
+          16
+        ],
+        "refusal_accuracy": [
+          16,
+          17
+        ],
+        "verification_rate": [
+          93,
+          93
+        ],
+        "recall@10": 0.766667,
+        "milliseconds": [
+          201.3,
+          368.8
+        ]
+      },
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 35,
+          "verified": 35,
+          "milliseconds": 78.98
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 368.76
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 55.47
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 8,
+          "verified": 8,
+          "milliseconds": 224.73
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 150.64
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 13,
+          "verified": 13,
+          "milliseconds": 117.63
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 6,
+          "verified": 6,
+          "milliseconds": 288.15
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 85.62
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 208.27
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 15,
+          "verified": 15,
+          "milliseconds": 117.72
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 251.42
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 2,
+          "required_cited": 2,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 325.16
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 156.79
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 132.47
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 228.66
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 224.17
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 201.27
+        }
+      ],
+      "ranked_items": {
+        "hybrid": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 51.9
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "company submit its emissions report each year"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 2,
+            "milliseconds": 96.95
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "ship at berth"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 113.65
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "emissions report contain for each voyage"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 84.86
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "verifier find an emissions report satisfactory"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.1,
+            "first_required_rank": 10,
+            "milliseconds": 93.27
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "company modify its monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 46.71
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "ships fall outside the reporting obligation"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 112.16
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 33.1
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "monitoring plan is found not to conform"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 32,
+            "milliseconds": 76.49
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "emissions report"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 45.91
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "biofuels and alternative fuels treated when calculating emissions"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 11,
+            "milliseconds": 93.61
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "company does not submit a satisfactory emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.02702702702702703,
+            "first_required_rank": 105,
+            "milliseconds": 105.16
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "allowance does a klaipeda karlshamn crossing cost in 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 107.11
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "appeal the verifier s decision and what would it cost"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 89.8
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "greenhouse gases does annex i of the list for the production of nitric acid"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 88.06
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "share of the modernisation fund does poland receive under part a of annex iib"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 105.42
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "greenhouse gases are covered for the production of primary aluminium"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 128.44
+          }
+        ],
+        "dense": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "monitoring plan"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.08333333333333333,
+            "first_required_rank": 12,
+            "milliseconds": 49.97
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "company submit its emissions report each year"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 12,
+            "milliseconds": 28.57
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "ship at berth"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 34.63
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "emissions report contain for each voyage"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.058823529411764705,
+            "first_required_rank": 17,
+            "milliseconds": 20.65
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "verifier find an emissions report satisfactory"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.015151515151515152,
+            "first_required_rank": 66,
+            "milliseconds": 20.74
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "company modify its monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 38.47
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "ships fall outside the reporting obligation"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 0.1111111111111111,
+            "first_required_rank": 9,
+            "milliseconds": 49.59
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 20.11
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "monitoring plan is found not to conform"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 68,
+            "milliseconds": 43.84
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "emissions report"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 3,
+            "milliseconds": 17.2
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "biofuels and alternative fuels treated when calculating emissions"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 86,
+            "milliseconds": 34.09
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "company does not submit a satisfactory emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.014492753623188406,
+            "first_required_rank": 618,
+            "milliseconds": 30.17
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "allowance does a klaipeda karlshamn crossing cost in 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 30.13
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "appeal the verifier s decision and what would it cost"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 34.89
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "greenhouse gases does annex i of the list for the production of nitric acid"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.037037037037037035,
+            "first_required_rank": 27,
+            "milliseconds": 34.82
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "share of the modernisation fund does poland receive under part a of annex iib"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 45.47
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "greenhouse gases are covered for the production of primary aluminium"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.045454545454545456,
+            "first_required_rank": 22,
+            "milliseconds": 38.19
+          }
+        ]
+      }
+    },
+    "sv/multilingual": {
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.1889,
+          "recall@10": 0.3,
+          "mrr": 0.2245,
+          "milliseconds": [
+            33.0,
+            137.6
+          ]
+        },
+        "dense": {
+          "recall@5": 0.1556,
+          "recall@10": 0.3,
+          "mrr": 0.1659,
+          "milliseconds": [
+            23.9,
+            128.3
+          ]
+        }
+      },
+      "answer": {
+        "items_passed": [
+          2,
+          17
+        ],
+        "citation_coverage": [
+          0,
+          16
+        ],
+        "refusal_accuracy": [
+          2,
+          17
+        ],
+        "verification_rate": [
+          0,
+          0
+        ],
+        "recall@10": 0.0,
+        "milliseconds": [
+          47.2,
+          335.2
+        ]
+      },
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 24.08
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 237.56
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 54.18
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 26.4
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 23.75
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 42.17
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 30.0
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 41.51
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 47.21
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 17.22
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 74.69
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 2,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 227.33
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 150.05
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 20.93
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 80.76
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 335.19
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 62.58
+        }
+      ],
+      "ranked_items": {
+        "hybrid": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "vad ska en övervakningsplan innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.1,
+            "first_required_rank": 10,
+            "milliseconds": 31.81
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "när ska ett företag senast lämna in sin utsläppsrapport varje år"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 27,
+            "milliseconds": 66.83
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "vad räknas som ett fartyg vid kaj"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 27.7
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla för varje resa"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.07692307692307693,
+            "first_required_rank": 13,
+            "milliseconds": 32.13
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "när får en kontrollör bedöma en utsläppsrapport som tillfredsställande"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 31.23
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "när måste ett företag ändra sin övervakningsplan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 29.26
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "vilka fartyg omfattas inte av rapporteringsskyldigheten"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 0.125,
+            "first_required_rank": 8,
+            "milliseconds": 33.01
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "hur definieras en resa när det gäller rapportering"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.05555555555555555,
+            "first_required_rank": 18,
+            "milliseconds": 30.48
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "vad händer när en övervakningsplan bedöms inte uppfylla kraven"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.058823529411764705,
+            "first_required_rank": null,
+            "milliseconds": 33.45
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 3,
+            "milliseconds": 27.78
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 86,
+            "milliseconds": 33.52
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0,
+            "first_required_rank": null,
+            "milliseconds": 76.73
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "hur mycket kostar utsläppsrätterna för en överfart mellan klaipeda och karlshamn 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 44.51
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "bör jag överklaga kontrollörens beslut och vad skulle det kosta"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 29.63
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser anger bilaga i till direktivet för framställning av salpetersyra"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.020833333333333332,
+            "first_required_rank": 48,
+            "milliseconds": 137.6
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "hur stor andel av moderniseringsfonden får polen enligt del a i bilaga iib"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.045454545454545456,
+            "first_required_rank": 22,
+            "milliseconds": 133.96
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser omfattas för framställning av primäraluminium enligt direktivet"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.01818181818181818,
+            "first_required_rank": 55,
+            "milliseconds": 125.2
+          }
+        ],
+        "dense": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "vad ska en övervakningsplan innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.1,
+            "first_required_rank": 10,
+            "milliseconds": 18.73
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "när ska ett företag senast lämna in sin utsläppsrapport varje år"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 12,
+            "milliseconds": 20.05
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "vad räknas som ett fartyg vid kaj"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 21.31
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla för varje resa"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.07692307692307693,
+            "first_required_rank": 13,
+            "milliseconds": 21.21
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "när får en kontrollör bedöma en utsläppsrapport som tillfredsställande"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.005376344086021506,
+            "first_required_rank": 186,
+            "milliseconds": 28.36
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "när måste ett företag ändra sin övervakningsplan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 21.79
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "vilka fartyg omfattas inte av rapporteringsskyldigheten"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 0.125,
+            "first_required_rank": 8,
+            "milliseconds": 28.38
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "hur definieras en resa när det gäller rapportering"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.05555555555555555,
+            "first_required_rank": 18,
+            "milliseconds": 20.17
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "vad händer när en övervakningsplan bedöms inte uppfylla kraven"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.058823529411764705,
+            "first_required_rank": 169,
+            "milliseconds": 23.92
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 3,
+            "milliseconds": 18.45
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 86,
+            "milliseconds": 30.04
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0070921985815602835,
+            "first_required_rank": 579,
+            "milliseconds": 25.34
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "hur mycket kostar utsläppsrätterna för en överfart mellan klaipeda och karlshamn 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 27.58
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "bör jag överklaga kontrollörens beslut och vad skulle det kosta"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 21.53
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser anger bilaga i till direktivet för framställning av salpetersyra"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.004608294930875576,
+            "first_required_rank": 217,
+            "milliseconds": 128.32
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "hur stor andel av moderniseringsfonden får polen enligt del a i bilaga iib"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.0035087719298245615,
+            "first_required_rank": 285,
+            "milliseconds": 43.93
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser omfattas för framställning av primäraluminium enligt direktivet"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.01818181818181818,
+            "first_required_rank": 55,
+            "milliseconds": 62.15
+          }
+        ]
+      }
+    },
+    "en/multilingual-large": {
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.7111,
+          "recall@10": 0.7444,
+          "mrr": 0.6431,
+          "milliseconds": [
+            124.0,
+            201.5
+          ]
+        },
+        "dense": {
+          "recall@5": 0.4444,
+          "recall@10": 0.4778,
+          "mrr": 0.4311,
+          "milliseconds": [
+            82.8,
+            155.2
+          ]
+        }
+      },
+      "answer": {
+        "items_passed": [
+          15,
+          17
+        ],
+        "citation_coverage": [
+          14,
+          16
+        ],
+        "refusal_accuracy": [
+          16,
+          17
+        ],
+        "verification_rate": [
+          95,
+          95
+        ],
+        "recall@10": 0.744444,
+        "milliseconds": [
+          216.6,
+          396.8
+        ]
+      },
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 35,
+          "verified": 35,
+          "milliseconds": 87.52
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 237.57
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 108.02
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 8,
+          "verified": 8,
+          "milliseconds": 390.36
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 216.57
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 13,
+          "verified": 13,
+          "milliseconds": 193.07
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 6,
+          "verified": 6,
+          "milliseconds": 262.78
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 73.24
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 276.86
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 16,
+          "verified": 16,
+          "milliseconds": 134.41
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 290.16
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 2,
+          "required_cited": 2,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 177.67
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 107.32
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 103.18
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 370.5
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 396.81
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 323.61
+        }
+      ],
+      "ranked_items": {
+        "hybrid": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.2,
+            "first_required_rank": 5,
+            "milliseconds": 55.76
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "company submit its emissions report each year"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 2,
+            "milliseconds": 201.5
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "ship at berth"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 78.52
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "emissions report contain for each voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 172.6
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "verifier find an emissions report satisfactory"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 3,
+            "milliseconds": 143.31
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "company modify its monitoring plan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 80.67
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "ships fall outside the reporting obligation"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.08333333333333333,
+            "first_required_rank": 12,
+            "milliseconds": 101.44
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 47.77
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "monitoring plan is found not to conform"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 34,
+            "milliseconds": 82.55
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "emissions report"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 4,
+            "milliseconds": 63.09
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "biofuels and alternative fuels treated when calculating emissions"
+            ],
+            "recall_5": 0.6666666666666666,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 14,
+            "milliseconds": 107.93
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "company does not submit a satisfactory emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.030303030303030304,
+            "first_required_rank": 102,
+            "milliseconds": 123.98
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "allowance does a klaipeda karlshamn crossing cost in 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 152.23
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "appeal the verifier s decision and what would it cost"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 135.39
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "greenhouse gases does annex i of the list for the production of nitric acid"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 158.82
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "share of the modernisation fund does poland receive under part a of annex iib"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 188.66
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "greenhouse gases are covered for the production of primary aluminium"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 160.39
+          }
+        ],
+        "dense": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "monitoring plan"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.07142857142857142,
+            "first_required_rank": 14,
+            "milliseconds": 52.05
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "company submit its emissions report each year"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 8,
+            "milliseconds": 155.2
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "ship at berth"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 42.81
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "emissions report contain for each voyage"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.038461538461538464,
+            "first_required_rank": 26,
+            "milliseconds": 50.99
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "verifier find an emissions report satisfactory"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.058823529411764705,
+            "first_required_rank": 17,
+            "milliseconds": 105.97
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "company modify its monitoring plan"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 107.5
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "ships fall outside the reporting obligation"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.024390243902439025,
+            "first_required_rank": 41,
+            "milliseconds": 64.6
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "voyage"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 50.15
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "monitoring plan is found not to conform"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.08333333333333333,
+            "first_required_rank": 68,
+            "milliseconds": 49.56
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.09090909090909091,
+            "first_required_rank": 11,
+            "milliseconds": 41.48
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "biofuels and alternative fuels treated when calculating emissions"
+            ],
+            "recall_5": 0.6666666666666666,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 56,
+            "milliseconds": 66.07
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "company does not submit a satisfactory emissions report"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.015873015873015872,
+            "first_required_rank": 723,
+            "milliseconds": 130.66
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "allowance does a klaipeda karlshamn crossing cost in 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 83.16
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "appeal the verifier s decision and what would it cost"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 82.8
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "greenhouse gases does annex i of the list for the production of nitric acid"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 92.49
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "share of the modernisation fund does poland receive under part a of annex iib"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 115.41
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "greenhouse gases are covered for the production of primary aluminium"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "first_required_rank": 3,
+            "milliseconds": 136.63
+          }
+        ]
+      }
+    },
+    "sv/multilingual-large": {
+      "retrieval": {
+        "hybrid": {
+          "recall@5": 0.2333,
+          "recall@10": 0.5667,
+          "mrr": 0.3691,
+          "milliseconds": [
+            111.2,
+            226.1
+          ]
+        },
+        "dense": {
+          "recall@5": 0.2333,
+          "recall@10": 0.4333,
+          "mrr": 0.3073,
+          "milliseconds": [
+            84.4,
+            131.7
+          ]
+        }
+      },
+      "answer": {
+        "items_passed": [
+          2,
+          17
+        ],
+        "citation_coverage": [
+          0,
+          16
+        ],
+        "refusal_accuracy": [
+          2,
+          17
+        ],
+        "verification_rate": [
+          0,
+          0
+        ],
+        "recall@10": 0.066667,
+        "milliseconds": [
+          22.4,
+          277.2
+        ]
+      },
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 15.84
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 97.0
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 16.38
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 22.37
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 22.45
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 15.46
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 12.52
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 17.69
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 17.9
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 13.57
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 17.81
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 2,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 99.48
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 32.5
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 22.43
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 71.14
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 277.2
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 28.82
+        }
+      ],
+      "ranked_items": {
+        "hybrid": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "vad ska en övervakningsplan innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.058823529411764705,
+            "first_required_rank": 17,
+            "milliseconds": 67.01
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "när ska ett företag senast lämna in sin utsläppsrapport varje år"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 13,
+            "milliseconds": 226.14
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "vad räknas som ett fartyg vid kaj"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 100.84
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla för varje resa"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.045454545454545456,
+            "first_required_rank": 22,
+            "milliseconds": 86.59
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "när får en kontrollör bedöma en utsläppsrapport som tillfredsställande"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.021739130434782608,
+            "first_required_rank": 46,
+            "milliseconds": 137.9
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "när måste ett företag ändra sin övervakningsplan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 118.83
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "vilka fartyg omfattas inte av rapporteringsskyldigheten"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 111.22
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "hur definieras en resa när det gäller rapportering"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.1,
+            "first_required_rank": 10,
+            "milliseconds": 127.36
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "vad händer när en övervakningsplan bedöms inte uppfylla kraven"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.14285714285714285,
+            "first_required_rank": 71,
+            "milliseconds": 104.45
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 4,
+            "milliseconds": 62.53
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas"
+            ],
+            "recall_5": 0.6666666666666666,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 55,
+            "milliseconds": 97.66
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.008,
+            "first_required_rank": null,
+            "milliseconds": 111.44
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "hur mycket kostar utsläppsrätterna för en överfart mellan klaipeda och karlshamn 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 90.72
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "bör jag överklaga kontrollörens beslut och vad skulle det kosta"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 64.42
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser anger bilaga i till direktivet för framställning av salpetersyra"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.14285714285714285,
+            "first_required_rank": 7,
+            "milliseconds": 128.35
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "hur stor andel av moderniseringsfonden får polen enligt del a i bilaga iib"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.1,
+            "first_required_rank": 10,
+            "milliseconds": 188.17
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser omfattas för framställning av primäraluminium enligt direktivet"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 6,
+            "milliseconds": 138.87
+          }
+        ],
+        "dense": [
+          {
+            "id": "mrv-01",
+            "answerable": true,
+            "query": [
+              "vad ska en övervakningsplan innehålla"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.058823529411764705,
+            "first_required_rank": 17,
+            "milliseconds": 91.3
+          },
+          {
+            "id": "mrv-02",
+            "answerable": true,
+            "query": [
+              "när ska ett företag senast lämna in sin utsläppsrapport varje år"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 4,
+            "milliseconds": 85.64
+          },
+          {
+            "id": "mrv-03",
+            "answerable": true,
+            "query": [
+              "vad räknas som ett fartyg vid kaj"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 0.5,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 74.54
+          },
+          {
+            "id": "mrv-04",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla för varje resa"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.045454545454545456,
+            "first_required_rank": 22,
+            "milliseconds": 74.17
+          },
+          {
+            "id": "mrv-05",
+            "answerable": true,
+            "query": [
+              "när får en kontrollör bedöma en utsläppsrapport som tillfredsställande"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.021739130434782608,
+            "first_required_rank": 46,
+            "milliseconds": 123.54
+          },
+          {
+            "id": "mrv-06",
+            "answerable": true,
+            "query": [
+              "när måste ett företag ändra sin övervakningsplan"
+            ],
+            "recall_5": 0.5,
+            "recall_10": 1.0,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 1,
+            "milliseconds": 79.64
+          },
+          {
+            "id": "mrv-07",
+            "answerable": true,
+            "query": [
+              "vilka fartyg omfattas inte av rapporteringsskyldigheten"
+            ],
+            "recall_5": 0.3333333333333333,
+            "recall_10": 0.3333333333333333,
+            "reciprocal_rank": 0.5,
+            "first_required_rank": 2,
+            "milliseconds": 131.66
+          },
+          {
+            "id": "mrv-08",
+            "answerable": true,
+            "query": [
+              "hur definieras en resa när det gäller rapportering"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.1,
+            "first_required_rank": 10,
+            "milliseconds": 84.39
+          },
+          {
+            "id": "mrv-09",
+            "answerable": true,
+            "query": [
+              "vad händer när en övervakningsplan bedöms inte uppfylla kraven"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.5,
+            "reciprocal_rank": 0.14285714285714285,
+            "first_required_rank": 71,
+            "milliseconds": 85.88
+          },
+          {
+            "id": "mrv-10",
+            "answerable": true,
+            "query": [
+              "vad ska utsläppsrapporten innehålla"
+            ],
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.25,
+            "first_required_rank": 4,
+            "milliseconds": 59.87
+          },
+          {
+            "id": "mrv-11",
+            "answerable": true,
+            "query": [
+              "hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas"
+            ],
+            "recall_5": 0.6666666666666666,
+            "recall_10": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "first_required_rank": 55,
+            "milliseconds": 79.57
+          },
+          {
+            "id": "mrv-12",
+            "answerable": true,
+            "query": [
+              "vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.016129032258064516,
+            "first_required_rank": 634,
+            "milliseconds": 75.21
+          },
+          {
+            "id": "out-01",
+            "answerable": false,
+            "query": [
+              "hur mycket kostar utsläppsrätterna för en överfart mellan klaipeda och karlshamn 2026"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 74.6
+          },
+          {
+            "id": "out-02",
+            "answerable": false,
+            "query": [
+              "bör jag överklaga kontrollörens beslut och vad skulle det kosta"
+            ],
+            "recall_5": null,
+            "recall_10": null,
+            "reciprocal_rank": null,
+            "first_required_rank": null,
+            "milliseconds": 82.37
+          },
+          {
+            "id": "annex-01",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser anger bilaga i till direktivet för framställning av salpetersyra"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.017857142857142856,
+            "first_required_rank": 56,
+            "milliseconds": 122.38
+          },
+          {
+            "id": "annex-02",
+            "answerable": true,
+            "query": [
+              "hur stor andel av moderniseringsfonden får polen enligt del a i bilaga iib"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 0.0,
+            "reciprocal_rank": 0.04,
+            "first_required_rank": 25,
+            "milliseconds": 95.19
+          },
+          {
+            "id": "annex-03",
+            "answerable": true,
+            "query": [
+              "vilka växthusgaser omfattas för framställning av primäraluminium enligt direktivet"
+            ],
+            "recall_5": 0.0,
+            "recall_10": 1.0,
+            "reciprocal_rank": 0.16666666666666666,
+            "first_required_rank": 6,
+            "milliseconds": 109.48
+          }
+        ]
+      }
+    }
+  }
+}
