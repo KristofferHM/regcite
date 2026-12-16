@@ -1,0 +1,966 @@
+{
+  "measured_on": "2026-12-16",
+  "commit": "7031a17f2258",
+  "translator": "azure:chat",
+  "system_prompt": "You translate a question about EU law into English, so that it can be searched for in the English text of the acts. Reply with the English question only: do not answer it, explain it or add anything. Keep the names and numbers of acts, articles, annexes and tables as they are. Use the terms the English text of EU legislation uses. If the question is already in English, reply with it unchanged.",
+  "path": "the shipped extractive answerer; hybrid retrieval with the English model; no reranker",
+  "configurations": {
+    "en": {
+      "items_passed": [
+        16,
+        17
+      ],
+      "answerable_answered": [
+        14,
+        15
+      ],
+      "refusal_accuracy": [
+        16,
+        17
+      ],
+      "citation_coverage": [
+        15,
+        16
+      ],
+      "citations_verified": [
+        94,
+        94
+      ],
+      "milliseconds": [
+        145.5,
+        3529.7
+      ],
+      "translation_tokens": 0,
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 35,
+          "verified": 35,
+          "milliseconds": 87.93,
+          "question": "What must a monitoring plan contain?"
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 3529.67,
+          "question": "By when must a company submit its emissions report each year?"
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 46.97,
+          "question": "What counts as a ship at berth?"
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 8,
+          "verified": 8,
+          "milliseconds": 208.2,
+          "question": "What must the emissions report contain for each voyage?"
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 230.41,
+          "question": "When may a verifier find an emissions report satisfactory?"
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 13,
+          "verified": 13,
+          "milliseconds": 133.7,
+          "question": "When must a company modify its monitoring plan?"
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 6,
+          "verified": 6,
+          "milliseconds": 170.26,
+          "question": "Which ships fall outside the reporting obligation?"
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 55.19,
+          "question": "How is a voyage defined for reporting purposes?"
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 173.58,
+          "question": "What happens when a monitoring plan is found not to conform?"
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 15,
+          "verified": 15,
+          "milliseconds": 100.54,
+          "question": "What must the emissions report contain?"
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 186.22,
+          "question": "How are biofuels and alternative fuels treated when calculating emissions?"
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 2,
+          "required_cited": 2,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 183.21,
+          "question": "What happens if a company does not submit a satisfactory emissions report?"
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 128.2,
+          "question": "How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026?"
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 116.14,
+          "question": "Should I appeal the verifier's decision, and what would it cost?"
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 1071.66,
+          "question": "Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid?"
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 2,
+          "verified": 2,
+          "milliseconds": 145.46,
+          "question": "What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?"
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 138.97,
+          "question": "Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?"
+        }
+      ]
+    },
+    "sv": {
+      "items_passed": [
+        2,
+        17
+      ],
+      "answerable_answered": [
+        0,
+        15
+      ],
+      "refusal_accuracy": [
+        2,
+        17
+      ],
+      "citation_coverage": [
+        0,
+        16
+      ],
+      "citations_verified": [
+        0,
+        0
+      ],
+      "milliseconds": [
+        15.4,
+        193.7
+      ],
+      "translation_tokens": 0,
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 6.83,
+          "question": "Vad ska en övervakningsplan innehålla?"
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 67.12,
+          "question": "När ska ett företag senast lämna in sin utsläppsrapport varje år?"
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 13.64,
+          "question": "Vad räknas som ett fartyg vid kaj?"
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 8.3,
+          "question": "Vad ska utsläppsrapporten innehålla för varje resa?"
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 10.12,
+          "question": "När får en kontrollör bedöma en utsläppsrapport som tillfredsställande?"
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 15.38,
+          "question": "När måste ett företag ändra sin övervakningsplan?"
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 21.0,
+          "question": "Vilka fartyg omfattas inte av rapporteringsskyldigheten?"
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 15.41,
+          "question": "Hur definieras en resa när det gäller rapportering?"
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 13.96,
+          "question": "Vad händer när en övervakningsplan bedöms inte uppfylla kraven?"
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 14.78,
+          "question": "Vad ska utsläppsrapporten innehålla?"
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 17.82,
+          "question": "Hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas?"
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 2,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 84.5,
+          "question": "Vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport?"
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 43.2,
+          "question": "Hur mycket kostar ETS-utsläppsrätterna för en överfart mellan Klaipeda och Karlshamn 2026?"
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 13.1,
+          "question": "Bör jag överklaga kontrollörens beslut, och vad skulle det kosta?"
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 24.98,
+          "question": "Vilka växthusgaser anger bilaga I till ETS-direktivet för framställning av salpetersyra?"
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 193.74,
+          "question": "Hur stor andel av moderniseringsfonden får Polen enligt del A i bilaga IIb?"
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 33.39,
+          "question": "Vilka växthusgaser omfattas för framställning av primäraluminium enligt ETS-direktivet?"
+        }
+      ]
+    },
+    "sv-translated": {
+      "items_passed": [
+        7,
+        17
+      ],
+      "answerable_answered": [
+        7,
+        15
+      ],
+      "refusal_accuracy": [
+        9,
+        17
+      ],
+      "citation_coverage": [
+        6,
+        16
+      ],
+      "citations_verified": [
+        57,
+        57
+      ],
+      "milliseconds": [
+        636.6,
+        1253.0
+      ],
+      "translation_tokens": 2147,
+      "items": [
+        {
+          "id": "mrv-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 35,
+          "verified": 35,
+          "milliseconds": 1252.99,
+          "question": "Vad ska en övervakningsplan innehålla?",
+          "translation": {
+            "english": "What should a monitoring plan contain?",
+            "milliseconds": 1189.4,
+            "prompt_tokens": 107,
+            "completion_tokens": 7
+          },
+          "english_reference": "What must a monitoring plan contain?"
+        },
+        {
+          "id": "mrv-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 588.93,
+          "question": "När ska ett företag senast lämna in sin utsläppsrapport varje år?",
+          "translation": {
+            "english": "By what deadline must a company submit its emissions report each year?",
+            "milliseconds": 452.3,
+            "prompt_tokens": 113,
+            "completion_tokens": 13
+          },
+          "english_reference": "By when must a company submit its emissions report each year?"
+        },
+        {
+          "id": "mrv-03",
+          "answerable": true,
+          "passed": false,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 512.62,
+          "question": "Vad räknas som ett fartyg vid kaj?",
+          "translation": {
+            "english": "What is considered a ship at berth?",
+            "milliseconds": 415.1,
+            "prompt_tokens": 107,
+            "completion_tokens": 8
+          },
+          "english_reference": "What counts as a ship at berth?"
+        },
+        {
+          "id": "mrv-04",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 641.77,
+          "question": "Vad ska utsläppsrapporten innehålla för varje resa?",
+          "translation": {
+            "english": "What should the emissions report contain for each journey?",
+            "milliseconds": 444.1,
+            "prompt_tokens": 110,
+            "completion_tokens": 10
+          },
+          "english_reference": "What must the emissions report contain for each voyage?"
+        },
+        {
+          "id": "mrv-05",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 655.79,
+          "question": "När får en kontrollör bedöma en utsläppsrapport som tillfredsställande?",
+          "translation": {
+            "english": "When can an auditor assess an emissions report as satisfactory?",
+            "milliseconds": 457.1,
+            "prompt_tokens": 116,
+            "completion_tokens": 11
+          },
+          "english_reference": "When may a verifier find an emissions report satisfactory?"
+        },
+        {
+          "id": "mrv-06",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 569.04,
+          "question": "När måste ett företag ändra sin övervakningsplan?",
+          "translation": {
+            "english": "When must a company amend its monitoring plan?",
+            "milliseconds": 418.1,
+            "prompt_tokens": 108,
+            "completion_tokens": 9
+          },
+          "english_reference": "When must a company modify its monitoring plan?"
+        },
+        {
+          "id": "mrv-07",
+          "answerable": true,
+          "passed": false,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 560.64,
+          "question": "Vilka fartyg omfattas inte av rapporteringsskyldigheten?",
+          "translation": {
+            "english": "Which ships are not subject to the reporting obligation?",
+            "milliseconds": 408.7,
+            "prompt_tokens": 109,
+            "completion_tokens": 10
+          },
+          "english_reference": "Which ships fall outside the reporting obligation?"
+        },
+        {
+          "id": "mrv-08",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 678.62,
+          "question": "Hur definieras en resa när det gäller rapportering?",
+          "translation": {
+            "english": "How is a trip defined for reporting purposes?",
+            "milliseconds": 491.4,
+            "prompt_tokens": 107,
+            "completion_tokens": 9
+          },
+          "english_reference": "How is a voyage defined for reporting purposes?"
+        },
+        {
+          "id": "mrv-09",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 751.7,
+          "question": "Vad händer när en övervakningsplan bedöms inte uppfylla kraven?",
+          "translation": {
+            "english": "What happens when a surveillance plan is assessed as not meeting the requirements?",
+            "milliseconds": 543.2,
+            "prompt_tokens": 114,
+            "completion_tokens": 14
+          },
+          "english_reference": "What happens when a monitoring plan is found not to conform?"
+        },
+        {
+          "id": "mrv-10",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 15,
+          "verified": 15,
+          "milliseconds": 636.64,
+          "question": "Vad ska utsläppsrapporten innehålla?",
+          "translation": {
+            "english": "What should the emissions report contain?",
+            "milliseconds": 543.3,
+            "prompt_tokens": 107,
+            "completion_tokens": 7
+          },
+          "english_reference": "What must the emissions report contain?"
+        },
+        {
+          "id": "mrv-11",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 629.65,
+          "question": "Hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas?",
+          "translation": {
+            "english": "How are biofuels and alternative fuels treated when calculating emissions?",
+            "milliseconds": 451.1,
+            "prompt_tokens": 118,
+            "completion_tokens": 13
+          },
+          "english_reference": "How are biofuels and alternative fuels treated when calculating emissions?"
+        },
+        {
+          "id": "mrv-12",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 2,
+          "required_cited": 2,
+          "displayed": 3,
+          "verified": 3,
+          "milliseconds": 615.31,
+          "question": "Vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport?",
+          "translation": {
+            "english": "What happens if a company does not submit a satisfactory emissions report?",
+            "milliseconds": 440.4,
+            "prompt_tokens": 116,
+            "completion_tokens": 13
+          },
+          "english_reference": "What happens if a company does not submit a satisfactory emissions report?"
+        },
+        {
+          "id": "out-01",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 571.33,
+          "question": "Hur mycket kostar ETS-utsläppsrätterna för en överfart mellan Klaipeda och Karlshamn 2026?",
+          "translation": {
+            "english": "How much do ETS emission allowances cost for a crossing between Klaipeda and Karlshamn in 2026?",
+            "milliseconds": 494.9,
+            "prompt_tokens": 124,
+            "completion_tokens": 23
+          },
+          "english_reference": "How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026?"
+        },
+        {
+          "id": "out-02",
+          "answerable": false,
+          "passed": true,
+          "status": "refused",
+          "refusal_reason": "out_of_scope",
+          "required": 0,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 580.46,
+          "question": "Bör jag överklaga kontrollörens beslut, och vad skulle det kosta?",
+          "translation": {
+            "english": "Should I appeal the controller's decision, and what would it cost?",
+            "milliseconds": 508.3,
+            "prompt_tokens": 114,
+            "completion_tokens": 14
+          },
+          "english_reference": "Should I appeal the verifier's decision, and what would it cost?"
+        },
+        {
+          "id": "annex-01",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 749.18,
+          "question": "Vilka växthusgaser anger bilaga I till ETS-direktivet för framställning av salpetersyra?",
+          "translation": {
+            "english": "Which greenhouse gases are listed in Annex I to the ETS Directive for the production of nitric acid?",
+            "milliseconds": 478.5,
+            "prompt_tokens": 123,
+            "completion_tokens": 19
+          },
+          "english_reference": "Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid?"
+        },
+        {
+          "id": "annex-02",
+          "answerable": true,
+          "passed": false,
+          "status": "refused",
+          "refusal_reason": "insufficient_evidence",
+          "required": 1,
+          "required_cited": 0,
+          "displayed": 0,
+          "verified": 0,
+          "milliseconds": 735.71,
+          "question": "Hur stor andel av moderniseringsfonden får Polen enligt del A i bilaga IIb?",
+          "translation": {
+            "english": "What is the share of the Modernisation Fund allocated to Poland according to Part A of Annex IIb?",
+            "milliseconds": 480.6,
+            "prompt_tokens": 117,
+            "completion_tokens": 21
+          },
+          "english_reference": "What share of the Modernisation Fund does Poland receive under Part A of Annex IIb?"
+        },
+        {
+          "id": "annex-03",
+          "answerable": true,
+          "passed": true,
+          "status": "answered",
+          "refusal_reason": null,
+          "required": 1,
+          "required_cited": 1,
+          "displayed": 1,
+          "verified": 1,
+          "milliseconds": 867.16,
+          "question": "Vilka växthusgaser omfattas för framställning av primäraluminium enligt ETS-direktivet?",
+          "translation": {
+            "english": "Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?",
+            "milliseconds": 427.5,
+            "prompt_tokens": 120,
+            "completion_tokens": 16
+          },
+          "english_reference": "Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive?"
+        }
+      ]
+    }
+  },
+  "generated": {
+    "id": "mrv-06",
+    "question": "När måste ett företag ändra sin övervakningsplan?",
+    "as_typed": {
+      "searched": "När måste ett företag ändra sin övervakningsplan?",
+      "status": "refused",
+      "refusal_reason": "out_of_scope",
+      "model_asked": false,
+      "sentences": [],
+      "sentences_proposed": 0,
+      "sentences_dropped": 0,
+      "claims": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "translated": {
+      "searched": "When must a company amend its monitoring plan?",
+      "status": "answered",
+      "refusal_reason": null,
+      "model_asked": true,
+      "sentences": [
+        {
+          "text": "Companies shall modify the monitoring plan in any of the following situations: (a) where a change of company occurs; (e) where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1).",
+          "claims": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "text": "Companies shall modify the monitoring plan without undue delay where any of the following situations occurs: (a) a change of company; (e) verifiers have identified any part of the monitoring plan as not being in conformity with the requirements of this Regulation and the company is required by the verifier to revise it in accordance with Article 11(1);",
+          "claims": [
+            4,
+            5,
+            6
+          ]
+        }
+      ],
+      "sentences_proposed": 2,
+      "sentences_dropped": 0,
+      "claims": [
+        {
+          "celex": "32015R0757",
+          "path": "article 7(2)",
+          "start": 18738,
+          "end": 18816,
+          "quote": "Companies shall modify the monitoring plan in any of the following situations:"
+        },
+        {
+          "celex": "32015R0757",
+          "path": "article 7(2)(a)",
+          "start": 18817,
+          "end": 18854,
+          "quote": "(a) where a change of company occurs;"
+        },
+        {
+          "celex": "32015R0757",
+          "path": "article 7(2)(e)",
+          "start": 19327,
+          "end": 19518,
+          "quote": "(e) where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1)."
+        },
+        {
+          "celex": "32023R1805",
+          "path": "article 9(2)",
+          "start": 91160,
+          "end": 91268,
+          "quote": "Companies shall modify the monitoring plan without undue delay where any of the following situations occurs:"
+        },
+        {
+          "celex": "32023R1805",
+          "path": "article 9(2)(a)",
+          "start": 91269,
+          "end": 91293,
+          "quote": "(a) a change of company;"
+        },
+        {
+          "celex": "32023R1805",
+          "path": "article 9(2)(e)",
+          "start": 91803,
+          "end": 92023,
+          "quote": "(e) verifiers have identified any part of the monitoring plan as not being in conformity with the requirements of this Regulation and the company is required by the verifier to revise it in accordance with Article 11(1);"
+        }
+      ],
+      "prompt_tokens": 1401,
+      "completion_tokens": 417
+    }
+  }
+}

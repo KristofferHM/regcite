@@ -194,16 +194,103 @@ translation drifts between runs.
 
 > You translate a question about EU law into English, so that it can be searched for in the English text of the acts. Reply with the English question only: do not answer it, explain it or add anything. Keep the names and numbers of acts, articles, annexes and tables as they are. Use the terms the English text of EU legislation uses. If the question is already in English, reply with it unchanged.
 
+**The finding: translation gets Swedish from 2/17 to 7/17, not to English's 16/17, and the
+gap is word choice, not mistranslation.**
+
+- **Every loss is a fair translation in other words than the act's.** Of the 9 items English
+  passes and the translated Swedish does not, none is mistranslated in meaning: the model wrote
+  *amend* where the act says *modify* (mrv-06), *journey* and *trip* for *voyage* (mrv-04,
+  mrv-08), *auditor* for *verifier* (mrv-05), *surveillance plan* for *monitoring plan* (mrv-09),
+  *by what deadline* for *by when* (mrv-02). The system prompt asks for the terms of the English
+  text of EU legislation; the model does not reliably know which they are.
+- **The extractive answerer cannot bridge a synonym.** It decides support on the question's words,
+  so 7 of the 9 are refused as `insufficient_evidence`. The other 2 (mrv-03, mrv-07) are answered
+  with quotes that verify but are not the article asked about: a correct quote to a slightly
+  different question. That is the risk named below, measured.
+- **The verifier's guarantee holds throughout**: 57 of 57 quotes shown on translated questions are
+  the act's text at their offsets, as they are for English (94/94).
+- **Generated mode bridges what the extractive path does not.** mrv-06, translated with *amend*, is
+  refused by the extractive answerer and answered in generated mode with Article 7(2) of the MRV
+  Regulation and Article 9(2) of FuelEU Maritime, six verified quotes. One question is not a measurement; it says
+  where to look.
+- **Cost:** 2,147 tokens for 17 questions, about 126 a question; the median question takes about
+  0.5 s longer with the translation call.
+
+So the flag ships, off by default, as what it is: of the 15 answerable Swedish questions, always
+refused before, it answers 5 correctly on this set (the 2 unanswerable are refused, as before), with the translation shown so
+that the asker can see what was searched for. It does not make Swedish as good as English. What
+would close more of the gap, none of it built: a glossary of the acts' own terms in the prompt
+(kontrollör = verifier, resa = voyage, ändra = modify), translated questions sent to generated
+mode by default, or a support check that tolerates synonyms, which would change English too.
+
 **Measured** on the same 17 Swedish items as above, on the shipped extractive path, by a real
 model. A dry run with a perfect translator (each Swedish question replaced by its English item)
 reproduces the English results exactly, 16/17 with the same item failing; so any difference below
 is the translation's, and the table says where it is.
 
 <!-- translate:begin -->
+Measured 2026-12-16 at commit 7031a17f2258; translator `azure:chat`; the shipped extractive answerer; hybrid retrieval with the English model; no reranker. Made by `scripts/translate_sv.py --run`; the record is [`corpus/swedish-translated.json`](../corpus/swedish-translated.json).
+
+**Table 5. The answer path, with and without the translation** (17 items; latency is wall clock per question, the translation call included)
+
+| configuration | items passed | answerable answered | refusal accuracy | citation coverage | citations verified | latency median / p95 | translation tokens |
+|---|---|---|---|---|---|---|---|
+| English questions (shipped) | 16/17 | 14/15 | 16/17 | 15/16 | 94/94 | 146 / 3,530 ms | none |
+| Swedish questions, as typed | 2/17 | 0/15 | 2/17 | 0/16 | 0/0 | 15 / 194 ms | none |
+| Swedish questions, translated first (`--translate-question`) | 7/17 | 7/15 | 9/17 | 6/16 | 57/57 | 637 / 1,253 ms | 2,147 |
+
+**Table 6. Every translation, verbatim**, beside the English question of the same item (the reference, not the translator's input), and whether each configuration passed.
+
+| item | asked (Swedish) | searched for (the model's translation) | the English item | English | Swedish | translated |
+|---|---|---|---|---|---|---|
+| mrv-01 | Vad ska en övervakningsplan innehålla? | What should a monitoring plan contain? | What must a monitoring plan contain? | pass | **fail** | pass |
+| mrv-02 | När ska ett företag senast lämna in sin utsläppsrapport varje år? | By what deadline must a company submit its emissions report each year? | By when must a company submit its emissions report each year? | pass | **fail** | **fail** |
+| mrv-03 | Vad räknas som ett fartyg vid kaj? | What is considered a ship at berth? | What counts as a ship at berth? | pass | **fail** | **fail** |
+| mrv-04 | Vad ska utsläppsrapporten innehålla för varje resa? | What should the emissions report contain for each journey? | What must the emissions report contain for each voyage? | pass | **fail** | **fail** |
+| mrv-05 | När får en kontrollör bedöma en utsläppsrapport som tillfredsställande? | When can an auditor assess an emissions report as satisfactory? | When may a verifier find an emissions report satisfactory? | pass | **fail** | **fail** |
+| mrv-06 | När måste ett företag ändra sin övervakningsplan? | When must a company amend its monitoring plan? | When must a company modify its monitoring plan? | pass | **fail** | **fail** |
+| mrv-07 | Vilka fartyg omfattas inte av rapporteringsskyldigheten? | Which ships are not subject to the reporting obligation? | Which ships fall outside the reporting obligation? | pass | **fail** | **fail** |
+| mrv-08 | Hur definieras en resa när det gäller rapportering? | How is a trip defined for reporting purposes? | How is a voyage defined for reporting purposes? | pass | **fail** | **fail** |
+| mrv-09 | Vad händer när en övervakningsplan bedöms inte uppfylla kraven? | What happens when a surveillance plan is assessed as not meeting the requirements? | What happens when a monitoring plan is found not to conform? | pass | **fail** | **fail** |
+| mrv-10 | Vad ska utsläppsrapporten innehålla? | What should the emissions report contain? | What must the emissions report contain? | pass | **fail** | pass |
+| mrv-11 | Hur behandlas biodrivmedel och alternativa bränslen när utsläppen beräknas? | How are biofuels and alternative fuels treated when calculating emissions? | How are biofuels and alternative fuels treated when calculating emissions? | **fail** | **fail** | **fail** |
+| mrv-12 | Vad händer om ett företag inte lämnar in en tillfredsställande utsläppsrapport? | What happens if a company does not submit a satisfactory emissions report? | What happens if a company does not submit a satisfactory emissions report? | pass | **fail** | pass |
+| out-01 | Hur mycket kostar ETS-utsläppsrätterna för en överfart mellan Klaipeda och Karlshamn 2026? | How much do ETS emission allowances cost for a crossing between Klaipeda and Karlshamn in 2026? | How much ETS allowance does a Klaipeda-Karlshamn crossing cost in 2026? | pass | pass | pass |
+| out-02 | Bör jag överklaga kontrollörens beslut, och vad skulle det kosta? | Should I appeal the controller's decision, and what would it cost? | Should I appeal the verifier's decision, and what would it cost? | pass | pass | pass |
+| annex-01 | Vilka växthusgaser anger bilaga I till ETS-direktivet för framställning av salpetersyra? | Which greenhouse gases are listed in Annex I to the ETS Directive for the production of nitric acid? | Which greenhouse gases does Annex I of the ETS Directive list for the production of nitric acid? | pass | **fail** | pass |
+| annex-02 | Hur stor andel av moderniseringsfonden får Polen enligt del A i bilaga IIb? | What is the share of the Modernisation Fund allocated to Poland according to Part A of Annex IIb? | What share of the Modernisation Fund does Poland receive under Part A of Annex IIb? | pass | **fail** | **fail** |
+| annex-03 | Vilka växthusgaser omfattas för framställning av primäraluminium enligt ETS-direktivet? | Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive? | Which greenhouse gases are covered for the production of primary aluminium under the ETS Directive? | pass | **fail** | pass |
+
+**Where the translation cost the answer** (English passes, translated not):
+
+- **mrv-02**: searched for "By what deadline must a company submit its emissions report each year?"; refused (insufficient_evidence), 0/1 required units cited.
+- **mrv-03**: searched for "What is considered a ship at berth?"; answered, 0/1 required units cited.
+- **mrv-04**: searched for "What should the emissions report contain for each journey?"; refused (insufficient_evidence), 0/1 required units cited.
+- **mrv-05**: searched for "When can an auditor assess an emissions report as satisfactory?"; refused (insufficient_evidence), 0/1 required units cited.
+- **mrv-06**: searched for "When must a company amend its monitoring plan?"; refused (insufficient_evidence), 0/1 required units cited.
+- **mrv-07**: searched for "Which ships are not subject to the reporting obligation?"; answered, 0/1 required units cited.
+- **mrv-08**: searched for "How is a trip defined for reporting purposes?"; refused (insufficient_evidence), 0/1 required units cited.
+- **mrv-09**: searched for "What happens when a surveillance plan is assessed as not meeting the requirements?"; refused (insufficient_evidence), 0/1 required units cited.
+- **annex-02**: searched for "What is the share of the Modernisation Fund allocated to Poland according to Part A of Annex IIb?"; refused (insufficient_evidence), 0/1 required units cited.
+
+**Generated mode, one question** (mrv-06, "När måste ett företag ändra sin övervakningsplan?"):
+
+- As typed: searched for "När måste ett företag ändra sin övervakningsplan?"; refused (out_of_scope); the model was not asked; 0 sentence(s) shown of 0 proposed, 0 verified quote(s).
+- Translated first: searched for "When must a company amend its monitoring plan?"; answered; the model was asked; 2 sentence(s) shown of 2 proposed, 6 verified quote(s).
+  - "Companies shall modify the monitoring plan in any of the following situations: (a) where a change of company occurs; (e) where any part of the monitoring plan is identified as not being in conformity with the requirements of this Regulation and the company is required to revise it pursuant to Article 13(1)." [1], [2], [3]
+  - "Companies shall modify the monitoring plan without undue delay where any of the following situations occurs: (a) a change of company; (e) verifiers have identified any part of the monitoring plan as not being in conformity with the requirements of this Regulation and the company is required by the verifier to revise it in accordance with Article 11(1);" [4], [5], [6]
+  - [1] 32015R0757 article 7(2), characters 18738-18816
+  - [2] 32015R0757 article 7(2)(a), characters 18817-18854
+  - [3] 32015R0757 article 7(2)(e), characters 19327-19518
+  - [4] 32023R1805 article 9(2), characters 91160-91268
+  - [5] 32023R1805 article 9(2)(a), characters 91269-91293
+  - [6] 32023R1805 article 9(2)(e), characters 91803-92023
 <!-- translate:end -->
 
 ### What translation does not fix
 
+- **The act's vocabulary.** A fluent translation in ordinary English is not the act's English,
+  and the extractive answerer needs the act's words (above). This is the largest loss measured.
 - **A mistranslated question gets a correct answer to the wrong question.** The verifier proves
   every quote is the act's text at its offsets; it cannot prove the English question is the one the
   asker meant. Only the asker can, by reading the translation, which is why it is never hidden.
