@@ -73,6 +73,26 @@ No new feature, no new dependency, no new profile. Do not weaken a test. Do not 
 you find a real defect while checking numbers, fix it with a failing test first; if it needs more than an hour, write
 it into `docs/NEXT.md` and move on.
 
+## Added after brief-check (REJECT, 2026-12-17)
+
+`brief-check` rejected the brief as first committed (58a53be) on *what not to touch* and *stop and report*. These
+lines close those gaps; nothing above is changed.
+
+- **What does not change.** The golden sets, the committed run records under `corpus/` and `docs/runs/`, and the eval
+  baselines. When a doc and its record disagree, the record wins and the doc is corrected; no eval is re-run to make a
+  number fit. No Azure resource or app setting is changed except the image, by `deploy.yml`. `scripts/teardown.sh` is
+  never run.
+- **Order.** Fixes from section 1, `docs/NEXT.md` and the Status section are committed and pushed to `main` first;
+  then the one deploy. `docs/DEPLOYED.md` is written after it, in a docs-only commit, and needs no second deploy. The
+  tag goes on that final commit; `/healthz` names its parent, and `DEPLOYED.md` says so.
+- **Live cost.** One generated question through `azure:chat`, no more. The rollback image is the one the deploy run's
+  summary names as "Before this run".
+- **Base.** `faa6add` exists: it is the commit the previous `DEPLOYED.md` names as live on 2026-12-10.
+- **Stop early.** Stop and report without tagging if CI or the deploy is still red after one fix, if a live check
+  fails, or if `rules-check` still FAILs after one round of fixes. A defect that needs more than one failing-test-then-
+  fix cycle goes in `docs/NEXT.md` instead.
+- **Section 5.** No written yes has been given in this session: the rehearsal is recorded as not run.
+
 ## Stop and report
 
 How many numbers were wrong; every `rules-check` FAIL and what it was; the live checks with their output; the
