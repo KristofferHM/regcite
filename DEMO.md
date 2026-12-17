@@ -149,7 +149,7 @@ with no network, and the deploy is OIDC with no stored cloud secret, deployed by
 questions:
 
 ```
-GitHub Actions    six jobs: secret/leak hygiene · lint · strict types · 1,126 tests · container · publish
+GitHub Actions    six jobs: secret/leak hygiene · lint · strict types · 1,126 tests (docs/runs/checks-2026-12-17.md) · container · publish
 container         built in CI (no local Docker), run with --network none --read-only, non-root 10001,
                   refuses to start without its corpus
 Azure             Container Apps, scale-to-zero, one replica max, budget alerts at 50/80/100
@@ -252,9 +252,12 @@ plus the time to type, scroll and read a block off the screen. Rehearse it aloud
 | 5:00 close | - | 75 words | 30 s | 30 s |
 | **Total** | **0.9 s** of waiting on the system, warm | | **6:10** | **4:45** |
 
+The table is the state at the rehearsal: the 4:00 row's "no key on the server" was true then and is not now, since
+generated mode went live through `azure:chat` later the same day ([DEPLOYED.md](docs/DEPLOYED.md)).
+
 The slowest step is the one before the demo: a **cold start of 30.7 s** if the app was not warmed. Warm, the system
 never makes the audience wait half a second. The slowest spoken step was generated mode, at two and a half times its
-thirty seconds; it is cut to the page's table, which also removes the only step that needed a secret.
+thirty seconds; it is cut to the page's table, which at the rehearsal also removed the only step that needed a secret.
 
 Local fallback, measured in the fresh clone ([STRANGER-TEST.md](docs/STRANGER-TEST.md)): `uv run regcite serve`
 answered `/healthz` 9.4 s after start with the vectors already cached, and a question in 0.5 s. With no cached vectors

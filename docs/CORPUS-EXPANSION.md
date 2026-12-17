@@ -120,7 +120,7 @@ The two amending acts of 2023 are already part of the consolidated ETS Directive
 
 ## Before and after
 
-Both profiles measured on 2026-12-17 on the same laptop, minutes apart, at the clean commit `8392316`, with `uv run regcite eval [--corpus maritime-wide]` and `uv run python scripts/ablation.py --print [--include-annexes] [--corpus maritime-wide]`: the record is [runs/wide-2026-12-17.md](runs/wide-2026-12-17.md). The golden set (14 questions, 12 answerable) and the annex set (3) are unchanged, and every figure but latency equals the committed baselines and the first measurement of 2026-12-14 (on `fb7bf8a` with the profile not yet committed, the tree that became `617befb`). The `maritime` annex row is [ABLATION.md](ABLATION.md)'s, at `28b5d15`.
+Both profiles measured on 2026-12-17 on the same laptop, minutes apart, at the clean commit `8392316`, with `uv run regcite eval [--corpus maritime-wide]` and `uv run python scripts/ablation.py --print [--include-annexes] [--corpus maritime-wide]`: the record is [runs/wide-2026-12-17.md](runs/wide-2026-12-17.md). The golden set (14 questions, 12 answerable) and the annex set (3) are unchanged, and every figure but latency equals the committed baselines. The `maritime` annex row is [ABLATION.md](ABLATION.md)'s, at `28b5d15`.
 
 ### Eval, the shipped path (hybrid + answer + verifier)
 

@@ -8,19 +8,20 @@
   A model-written mode is optional, and its sentences are shown only when they rest on verified quotes.
 - **What is measured**, each figure from a committed record:
   - 13/14 golden items, with 90/90 displayed quotes verified
-    ([record](corpus/eval-baseline.json), 2026-12-03).
-  - Generated mode, 10/14 with both NVIDIA's Nemotron ([record](corpus/eval-generated-baseline.json), 2026-12-08)
-    and Azure OpenAI ([record](corpus/eval-generated-azure.json), 2026-12-10).
+    ([record](corpus/eval-baseline.json), 2026-12-03, `378716d`, measured on that commit's uncommitted tree as the
+    record says; reproduced on the clean `8392316`, [run](docs/runs/wide-2026-12-17.md)).
+  - Generated mode, 10/14 with both NVIDIA's Nemotron ([record](corpus/eval-generated-baseline.json), 2026-12-08,
+    `7dc6184`) and Azure OpenAI ([record](corpus/eval-generated-azure.json), 2026-12-10, `0f09216`).
   - Swedish questions translated first: 7/17 items pass, against 16/17 for English
-    ([record](corpus/swedish-translated.json), 2026-12-16).
+    ([record](corpus/swedish-translated.json), 2026-12-16, `7031a17`).
   - A model given the same passages without the checks invented 0 of 221 citations
-    ([record](corpus/lie-detector.json), 2026-12-15).
-  - 1,126 tests run in CI.
+    ([record](corpus/lie-detector.json), 2026-12-15, `fda4cb1`).
+  - 1,126 tests pass in CI ([run](docs/runs/checks-2026-12-17.md), 2026-12-17, `c74c0f2`).
 - **The two limits that matter:**
   - **One annotator.** The golden set has 14 items (12 answerable), written by one person. Agreement with a second
     annotator has never been measured.
   - **A corpus of three acts**, articles only by default. A 48-act profile exists, but on the same questions it does
-    worse (10/14).
+    worse: 10/14 ([run](docs/runs/wide-2026-12-17.md), 2026-12-17, `8392316`).
 - **Not built**, each with why and a rough size: [docs/NEXT.md](docs/NEXT.md). Live deployment:
   [docs/DEPLOYED.md](docs/DEPLOYED.md).
 
@@ -60,7 +61,7 @@ uv run regcite eval                             # golden set, report in out/eval
 uv run python scripts/check_leaks.py
 uv run python scripts/fetch_corpus.py --xhtml           # the tests also need these three, as CI fetches them:
 uv run python scripts/fetch_corpus.py --corpus reach    #   the source XHTML (annex tables), the REACH texts,
-uv run python scripts/fetch_model.py --reranker         #   and the reranker (92 MB); without them, tests error
+uv run python scripts/fetch_model.py --reranker         #   and the reranker (92 MB, docs/runs/checks-2026-12-17.md); without them, tests error
                                                         #   and name the command to run
 uv run pytest                                           # about 3.5 minutes on a laptop
 ```
