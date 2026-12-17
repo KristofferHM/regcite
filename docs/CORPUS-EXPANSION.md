@@ -16,7 +16,7 @@ uv run python scripts/ablation.py --print --corpus maritime-wide    # the tables
 1. **Find.** Queries against the Cellar SPARQL endpoint (`https://publications.europa.eu/webapi/rdf/sparql`) for the brief's subjects, using the acts each principal act is based on, amends or is amended by (`cdm:resource_legal_based_on_resource_legal`, `cdm:resource_legal_amends_resource_legal`). No CELEX number was typed from memory. 59 candidates.
 2. **Verify each CELEX in Cellar.** It must exist (`cdm:resource_legal_id_celex`), have an English title (`cdm:expression_title`) and be in force (`cdm:resource_legal_in-force`). Consolidations were listed through `cdm:act_consolidated_consolidates_resource_legal`, not guessed.
 3. **Fetch.** The English XHTML of the latest consolidation (`Accept: application/xhtml+xml`, `Accept-Language: eng`). The original text was used only where Cellar answered 404 for the consolidation; a text that did not parse was rejected, never swapped for an older one.
-4. **Pin.** The text was normalised with normaliser 1 (unchanged; no ADR needed) and its sha256 written into `corpus/maritime-wide.yaml` with the https `source_url` and `fetched_on: "2026-12-14"`. `scripts/fetch_corpus.py --corpus maritime-wide --check` re-fetches every act and compares digests: 48 OK.
+4. **Pin.** The text was normalised with normaliser 1 (unchanged; no ADR needed) and its sha256 written into `corpus/maritime-wide.yaml` with the https `source_url` and `fetched_on: "2026-12-14"`. `scripts/fetch_corpus.py --corpus maritime-wide --check` re-fetches every act and compares digests: 48 OK, and CI runs that check on every push. How each digest was copied into the file was not recorded; the re-fetch is what holds them.
 5. **Parse whole.** Each added act's article numbers were written down from the XHTML (`id="art_N"`, or the article headings for two acts with no ids) in `tests/added_acts.py`. `tests/test_acts.py` checks that nothing is missing or invented, that every byte is accounted for, and that every passage verifies under its own path, for all 48 acts.
 
 The first three entries of `corpus/maritime-wide.yaml` are those of `corpus/manifest.yaml`, field for field; `tests/test_corpus.py` asserts it.
@@ -28,7 +28,7 @@ Two additions to `src/regcite/parse.py`, needed by the new acts:
 - A lettered list under a numbered point, `(1) ... (a), (b)`, as in many definitions articles, is read when the letters run in sequence from (a). Anything else under a numbered point is still refused.
 - An act's body also ends at its signature (`Done at Brussels, ...`) or at a consolidation's first footnote, for acts with no annex and no binding-effect sentence.
 
-All 2,776 passages of the `maritime` and `reach` profiles chunk identically before and after: the same ids, paths and offsets, the same hash. The `maritime` eval and agent-eval give the same 14 item results, the same metrics and the same scenario axes as their committed baselines.
+All 2,776 passages of the `maritime` and `reach` profiles chunk identically before and after, field for field, and the `maritime` eval gives the same 14 item results and the same metrics as its committed baseline. Re-checked on 2026-12-17 at `8392316`: the passages against the parser of `fb7bf8a`, the eval against its baseline ([run](runs/wide-2026-12-17.md)).
 
 `directive` became a framing word, like `regulation`: "Article 6(1) of Directive 2003/87/EC" is scoped by its number. The `maritime` profile still reads a bare "Directive" as the ETS Directive. `maritime-wide` does not (it holds 15 Directives) and gives each principal act the names a reader uses for it.
 
@@ -86,7 +86,7 @@ The first three rows are the original acts, unchanged. "articles" and "passages"
 | 46 | 32025R0655 | Commission Implementing Regulation (EU) 2025/655 laying down rules for the application of Regulation (EU) 2023/1804 of the European Parliament ... | original | 5 | 22 |
 | 47 | 32025R0656 | Commission Delegated Regulation (EU) 2025/656 amending Regulation (EU) 2023/1804 of the European Parliament and of the Council as regards ... | original | 2 | 2 |
 | 48 | 32025R0671 | Commission Delegated Regulation (EU) 2025/671 amending Regulation (EU) 2023/1804 of the European Parliament and of the Council as regards ... | original | 2 | 53 |
-**Totals.** 48 acts, 4,192 passages: 1,132 from the original three, 3,060 added. The top three by passages are the ETS Directive 2003/87/EC (606), AFIR (EU) 2023/1804 (365) and Directive (EU) 2022/993 on seafarers' training (309). Both stop limits were far off. 4,192 passages is about a tenth of the 40,000 limit. Indexing them should take about 90 s, judged from CI's embedding rate for the image build (1,132 passages in 23.9 s), against the 5-minute limit. That 90 s is an estimate: the image does not index this profile. On this laptop the first `regcite eval --corpus maritime-wide`, embedding all 4,192 passages cold, took 283.6 s; warm, it takes 24.3 s.
+**Totals.** 48 acts, 4,192 passages: 1,132 from the original three, 3,060 added. The top three by passages are the ETS Directive 2003/87/EC (606), AFIR (EU) 2023/1804 (365) and Directive (EU) 2022/993 on seafarers' training (309). Both stop limits were far off. 4,192 passages is about a tenth of the 40,000 limit. The image does not index this profile, so its indexing time in the container was not measured.
 
 ## Rejected: 14 candidates
 
@@ -120,7 +120,7 @@ The two amending acts of 2023 are already part of the consolidated ETS Directive
 
 ## Before and after
 
-Both profiles measured on 2026-12-14 on the same laptop, one after the other, from commit `617befb`, with `uv run regcite eval --corpus <profile> --no-gate` and `uv run python scripts/ablation.py --print [--include-annexes] --corpus <profile>`. The golden set (14 questions, 12 answerable) and the annex set (3) are unchanged. The `maritime` figures equal the committed baselines. A run of the earlier commit `fb7bf8a` gave the same quality figures.
+Both profiles measured on 2026-12-17 on the same laptop, minutes apart, at the clean commit `8392316`, with `uv run regcite eval [--corpus maritime-wide]` and `uv run python scripts/ablation.py --print [--include-annexes] [--corpus maritime-wide]`: the record is [runs/wide-2026-12-17.md](runs/wide-2026-12-17.md). The golden set (14 questions, 12 answerable) and the annex set (3) are unchanged, and every figure but latency equals the committed baselines and the first measurement of 2026-12-14 (on `fb7bf8a` with the profile not yet committed, the tree that became `617befb`). The `maritime` annex row is [ABLATION.md](ABLATION.md)'s, at `28b5d15`.
 
 ### Eval, the shipped path (hybrid + answer + verifier)
 
@@ -138,25 +138,25 @@ Both profiles measured on 2026-12-14 on the same laptop, one after the other, fr
 
 | configuration | recall@5 | recall@10 | all required in top 10 | MRR | latency median / p95 ms |
 |---|---|---|---|---|---|
-| 1. dense only, maritime | 0.514 | 0.639 | 9/12 | 0.513 | 18.2 / 23.8 |
-| 1. dense only, wide | 0.514 | 0.597 | 8/12 | 0.467 | 41.1 / 67.4 |
-| 2. bm25 only, maritime | 0.667 | 0.667 | 9/12 | 0.643 | 17.4 / 31.0 |
-| 2. bm25 only, wide | 0.611 | 0.639 | 8/12 | 0.448 | 76.6 / 105.9 |
-| 3. hybrid (RRF), maritime | 0.681 | 0.681 | 9/12 | 0.641 | 41.3 / 83.1 |
-| 3. hybrid (RRF), wide | 0.639 | 0.639 | 8/12 | 0.606 | 93.7 / 163.8 |
-| 4. hybrid + rerank, maritime | 0.639 | 0.750 | 10/12 | 0.679 | 1674.7 / 3699.4 |
-| 4. hybrid + rerank, wide | 0.611 | 0.722 | 9/12 | 0.606 | 1398.8 / 3539.0 |
+| 1. dense only, maritime | 0.514 | 0.639 | 9/12 | 0.513 | 22.9 / 58.4 |
+| 1. dense only, wide | 0.514 | 0.597 | 8/12 | 0.467 | 29.5 / 44.6 |
+| 2. bm25 only, maritime | 0.667 | 0.667 | 9/12 | 0.643 | 29.5 / 46.8 |
+| 2. bm25 only, wide | 0.611 | 0.639 | 8/12 | 0.448 | 95.8 / 159.6 |
+| 3. hybrid (RRF), maritime | 0.681 | 0.681 | 9/12 | 0.641 | 39.6 / 76.2 |
+| 3. hybrid (RRF), wide | 0.639 | 0.639 | 8/12 | 0.606 | 121.5 / 260.7 |
+| 4. hybrid + rerank, maritime | 0.639 | 0.750 | 10/12 | 0.679 | 1599.2 / 3658.7 |
+| 4. hybrid + rerank, wide | 0.611 | 0.722 | 9/12 | 0.606 | 1578.4 / 4196.3 |
 
 ### Ablation: the full path
 
 | path | profile | pass | citation coverage | all required | refusal accuracy | verification | latency median / p95 ms |
 |---|---|---|---|---|---|---|---|
-| bm25 + answer + verifier | maritime | 12/14 | 0.846 | 0.833 | 0.929 | 91/91 | 35.5 / 52.2 |
-| bm25 + answer + verifier | wide | 12/14 | 0.846 | 0.833 | 0.929 | 95/95 | 98.5 / 168.3 |
-| hybrid + answer + verifier (shipped) | maritime | 13/14 | 0.923 | 0.917 | 0.929 | 90/90 | 76.3 / 123.0 |
-| hybrid + answer + verifier (shipped) | wide | 10/14 | 0.615 | 0.667 | 0.929 | 76/76 | 196.4 / 348.7 |
-| hybrid + rerank + verifier | maritime | 12/14 | 0.846 | 0.833 | 0.929 | 91/91 | 1237.3 / 2412.7 |
-| hybrid + rerank + verifier | wide | 11/14 | 0.769 | 0.750 | 0.929 | 80/80 | 1334.9 / 2120.8 |
+| bm25 + answer + verifier | maritime | 12/14 | 0.846 | 0.833 | 0.929 | 91/91 | 54.2 / 82.8 |
+| bm25 + answer + verifier | wide | 12/14 | 0.846 | 0.833 | 0.929 | 95/95 | 172.3 / 388.5 |
+| hybrid + answer + verifier (shipped) | maritime | 13/14 | 0.923 | 0.917 | 0.929 | 90/90 | 87.9 / 145.8 |
+| hybrid + answer + verifier (shipped) | wide | 10/14 | 0.615 | 0.667 | 0.929 | 76/76 | 234.1 / 448.7 |
+| hybrid + rerank + verifier | maritime | 12/14 | 0.846 | 0.833 | 0.929 | 91/91 | 1158.2 / 2833.0 |
+| hybrid + rerank + verifier | wide | 11/14 | 0.769 | 0.750 | 0.929 | 80/80 | 1601.6 / 2705.0 |
 
 ### Annexes on (`--include-annexes`)
 
@@ -169,7 +169,7 @@ With annexes on, no question of the 14 changed result in either profile. Across 
 
 ### The latency cost
 
-On the shipped path, the median goes from 76 ms to 196 ms (2.6×) and the p95 from 123 ms to 349 ms (2.8×), with 3.7× the passages. The search step alone (hybrid RRF) goes from 41 to 94 ms median and from 83 to 164 ms p95. BM25 alone slows the most, 17 to 77 ms median: it scores every passage. The reranked paths are dominated by the cross-encoder, which scores a fixed number of candidates, so their latency barely moves. These are single-laptop timings with the CPU otherwise idle. The two profiles were run back to back, so the ratio means more than the absolute figures.
+On the shipped path, the median goes from 88 ms to 234 ms (2.7×) and the p95 from 146 ms to 449 ms (3.1×), with 3.7× the passages. The search step alone (hybrid RRF) goes from 40 to 122 ms median and from 76 to 261 ms p95. BM25 alone slows the most, 30 to 96 ms median: it scores every passage. The reranked paths are dominated by the cross-encoder, which scores a fixed number of candidates, so their latency grows least in proportion. These are single-laptop timings, one run each, and they move between runs. The ratio means more than the absolute figures.
 
 ## Why recall dropped
 

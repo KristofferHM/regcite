@@ -1,6 +1,6 @@
 # BRIEF: RegCite v1.0 — the finish line, and nothing past it
 
-Repository: C:\Users\harrk\Coding projects\regcite, `main` at `42931c2` (or later), clean, CI green.
+Repository: this repository, `main` at `42931c2` (or later), clean, CI green.
 Live app: revision `regcite--0000014`, commit `b64b328`. Main is three commits ahead (`f444c67` configuration,
 `da9a323` translated-eval gate, `42931c2` agents).
 

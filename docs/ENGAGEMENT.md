@@ -15,7 +15,7 @@ That is not buildable as stated: "the answer" hides who reads it, what a wrong o
 | 1 | Who reads the answer, and what do they do next? | Compliance officers, who paste it into internal guidance and must defend it to an auditor. | Every answer cites the act, the article path and a quote with character offsets, checked verbatim against the source. |
 | 2 | Is a wrong answer worse than no answer? | Much worse: a wrong citation in an audit trail is a finding. | The system refuses when evidence is thin, and says why. Refusal is a result, measured like an answer. |
 | 3 | Which acts, and which versions of them? | The EU ETS Directive, MRV and FuelEU Maritime, as consolidated and in force. | A pinned corpus: each text fetched by URL and checked by SHA-256 (`corpus/manifest.yaml`). Every answer names its version. |
-| 4 | Do the annexes and tables matter? | Sometimes, but the questions are mostly about the articles. | Annexes and tables are not indexed. A question that names an annex is refused rather than answered from the wrong place. |
+| 4 | Do the annexes and tables matter? | Sometimes, but the questions are mostly about the articles. | Annexes and tables are not indexed by default. A question that names an annex is refused rather than answered from the wrong place. `--include-annexes` indexes the 53 rows of the 3 tables that can be read ([ANNEXES.md](ANNEXES.md)). |
 | 5 | Do you want the system to tell you what to do? | No. "What does the text say", not "what should we do". | No legal advice and no judgement: "how much will we pay" or "are we compliant" is refused as out of scope. |
 | 6 | May your questions leave the building? | Not by default: questions can reveal commercial positions. | The default path uses no language model. Embeddings run locally on CPU. Traces hold a keyed hash of the question, not its text, unless the operator starts the server with `--log-questions`. A model is opt-in and named on every answer. |
 | 7 | Who decides what a right answer is? | Our compliance lead. | An owner-written golden set (14 questions, 2 deliberately unanswerable) is the oracle, and CI fails on a drop below its baseline. Nobody measured may edit it. |
@@ -29,7 +29,7 @@ That is not buildable as stated: "the answer" hides who reads it, what a wrong o
 
 **Deliberately not built:**
 
-- **Annexes and tables.** Tables cannot be quoted reliably as text. A question naming an annex is refused.
+- **Annexes and tables, by default.** Most tables cannot be quoted reliably as text, so a question naming an annex is refused. Behind `--include-annexes`, off by default, the 53 rows of the 3 readable tables are indexed and quoted row by row; the other 69 tables are listed with the reason ([ANNEXES.md](ANNEXES.md)).
 - **Legal advice.** No interpretation of the client's own situation, no prices, no compliance verdicts.
 - **Drafting.** No letters, no guidance text: the system's words would carry no citation.
 - **Summarising beyond the passages.** Generated mode may phrase an answer, but a sentence is shown only if its own verified quotes hold its words.
@@ -113,7 +113,7 @@ The texts and models land outside the repository (`data/raw`, ignored, and the u
 | `REGCITE_AZURE_DEPLOYMENT` | Azure OpenAI: the deployment is the model |
 | `REGCITE_AZURE_API_VERSION` | optional, default `2024-10-21` |
 
-Six more are optional: `REGCITE_CACHE` (where models and vectors live), `REGCITE_OPENAI_BASE_URL`, `REGCITE_OPENAI_API_KEY` and `REGCITE_OPENAI_MODEL` (the agent on any OpenAI-compatible endpoint), and `REGCITE_PRICE_INPUT_PER_MTOK` and `REGCITE_PRICE_OUTPUT_PER_MTOK` (the cost estimate in `/metrics`). A missing or unknown value stops the start, naming the variable; no value is ever printed.
+Seven more are optional: `REGCITE_CACHE` (where models and vectors live), `REGCITE_TRANSLATE_QUESTION` (`on` makes `serve` offer question translation, as its `--translate-question` does; it needs a model), `REGCITE_OPENAI_BASE_URL`, `REGCITE_OPENAI_API_KEY` and `REGCITE_OPENAI_MODEL` (the agent on any OpenAI-compatible endpoint), and `REGCITE_PRICE_INPUT_PER_MTOK` and `REGCITE_PRICE_OUTPUT_PER_MTOK` (the cost estimate in `/metrics`). A missing or unknown value stops the start, naming the variable; no value is ever printed.
 
 **5. The three things that will bite you:**
 

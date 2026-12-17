@@ -8,9 +8,9 @@ checked 2026-12-10 (UTC), straight after the deploy.
 | URL | https://regcite.thankfulgrass-0c0dbf29.swedencentral.azurecontainerapps.io |
 | Deploy run | [49185482717](https://github.com/KristofferHM/regcite/actions/runs/49185482717), `gh workflow run deploy.yml --ref main`: success, smoke test included |
 | Commit | `faa6addc37c844ec388058c2bcfc3eb0c1f63c2b` (main) |
-| Image | `regcitectr.azurecr.io/regcite@sha256:ceeafe6b67b78989cfdc34b324f25f78cfff4e4d90a495206e18d41c9ff194a9` |
+| Image | `<registry>/regcite@sha256:ceeafe6b67b78989cfdc34b324f25f78cfff4e4d90a495206e18d41c9ff194a9` |
 | Revision | `regcite--0000011` |
-| Rolled back to, if needed | `regcitectr.azurecr.io/regcite@sha256:45fecc7a054e67cd022d1b4e397952335925b21d8806f0cc42d946b1de1b6981` (the image before this run) |
+| Rolled back to, if needed | `<registry>/regcite@sha256:45fecc7a054e67cd022d1b4e397952335925b21d8806f0cc42d946b1de1b6981` (the image before this run) |
 
 **Tied to the commit from outside.** Every response carries `X-RegCite-Commit`, and `/healthz` gives
 `commit` and `revision`; the deploy workflow builds the commit in as `REGCITE_COMMIT`. Live:

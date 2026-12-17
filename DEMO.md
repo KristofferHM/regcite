@@ -119,11 +119,10 @@ instruction.
 
 ## 4:00 — the same question, with a language model
 
-**(cut: the live generated-mode call.)** The deployed instance has no model key, and a demo laptop should hold no
-secret, so this minute no longer runs a model. Scroll the page to **Both modes on the golden set** (`#modes`). It reads
-the committed records, one column each, newest first, each naming its provider, model, date and commit. The live app
-at `24c6f70` predates the Azure column and shows the NVIDIA one only; until the next deploy, show this table from the
-local run (`uv run regcite serve`, then `http://127.0.0.1:8501/#modes`):
+**(cut: the live generated-mode call, for time.)** Since 12 Dec 2026 the deployed instance answers in generated mode
+through `azure:chat` ([DEPLOYED.md](docs/DEPLOYED.md)), but this minute ran at two and a half times its thirty seconds.
+Scroll the page to **Both modes on the golden set** (`#modes`). It reads the committed records, one column each, newest
+first, each naming its provider, model, date and commit; the live page shows both columns:
 
 ```
                       extractive          Azure OpenAI, deployment chat       NVIDIA, nemotron-3.5-lightning-30b-a3b
@@ -150,7 +149,7 @@ with no network, and the deploy is OIDC with no stored cloud secret, deployed by
 questions:
 
 ```
-GitHub Actions    six jobs: secret/leak hygiene · lint · strict types · 761 tests · container · publish
+GitHub Actions    six jobs: secret/leak hygiene · lint · strict types · 1,126 tests · container · publish
 container         built in CI (no local Docker), run with --network none --read-only, non-root 10001,
                   refuses to start without its corpus
 Azure             Container Apps, scale-to-zero, one replica max, budget alerts at 50/80/100
@@ -163,8 +162,8 @@ Azure             Container Apps, scale-to-zero, one replica max, budget alerts 
 
 "Everything on screen is a number I can reproduce: the corpus is pinned by hash, the tests gate the merge, the
 evaluation gates the baseline, and the deployment is a pinned image digest. What is **not** built is equally clear —
-no annexes, no Swedish law, no Azure AI Search yet, and the one language model measured in the answer
-path loses to the extractive rules on this golden set. I would rather
+annexes only behind a flag, Swedish only by translating the question, no Azure AI Search, and both language
+models measured in the answer path lose to the extractive rules on this golden set. I would rather
 show you the boundary than pretend it isn't there."
 
 ## Questions you should expect
@@ -173,11 +172,13 @@ show you the boundary than pretend it isn't there."
 13/14. For a compliance question an unchecked generated sentence is exactly the failure mode, so a sentence is shown
 only if it rests on a verified quote that holds its words; the default stays extractive because it finds more.
 
-**"Why doesn't it just use Azure AI Search / Azure OpenAI?"** Both are the next step, not the current state. AI Search
-free tier is creatable in swedencentral; Azure OpenAI quota is unverified on a free subscription, so no claim is made.
+**"Why doesn't it just use Azure AI Search / Azure OpenAI?"** Azure OpenAI is used: generated mode is measured on the
+`chat` deployment and answers live through it. AI Search is not built; the index is in memory
+([NEXT.md](docs/NEXT.md)).
 
 **"What would you do for a client corpus?"** Point the manifest at their CELEX set — it is manifest-driven, the parser
-and verifier do not know what a ship is. That is the next milestone I've planned: REACH/CLP, to prove it.
+and verifier do not know what a ship is. The `reach` profile (REACH and CLP) loads and answers to show it; it has no
+golden set yet, so its quality is unmeasured.
 
 **"How do you know the evaluation isn't rigged?"** Because I wrote the failures down first: the golden set was written by
 the domain owner, the baseline records which items fail, and two features were switched off by their own criterion.
@@ -189,8 +190,8 @@ wrong for millions. That is the point at which AI Search, or a real vector store
 
 Not part of the five minutes: the transcript of the one generated-mode run read off a running server.
 
-Generated mode needs `NVIDIA_API_KEY` on the server; the deployed instance runs without one, so this
-step runs locally. Read off the running system on 8 Dec 2026, `localhost`, commit `778e246`:
+Generated mode needs a model key on the server; the deployed instance had none then, so this step ran
+locally. Read off the running system on 8 Dec 2026, `localhost`, commit `778e246`:
 
 ```bash
 REGCITE_LLM_PROVIDER=nvidia NVIDIA_API_KEY=... uv run regcite serve --port 9013

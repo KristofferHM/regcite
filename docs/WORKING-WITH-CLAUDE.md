@@ -1,7 +1,7 @@
 # Working with Claude: how this repository is driven
 
 This repository is built by Claude Code sessions working from written briefs, with the owner
-reviewing the results: 38 of the first 68 commits carry a Claude co-author line (`git log`).
+reviewing the results: 38 of the 68 commits up to `b64b328` carry a Claude co-author line (`git log`).
 This page is the loop, and the configuration in `.claude/` that holds it in place.
 
 ## The loop
@@ -12,7 +12,8 @@ This page is the loop, and the configuration in `.claude/` that holds it in plac
    **Every brief is committed in [`docs/briefs/`](briefs/) before its session starts.** The briefs
    before [`claude-config.md`](briefs/claude-config.md) pre-date this practice: they lived in a
    scratch folder that was pruned, and they are not in the repository.
-   Their results are, in the commits and the docs.
+   Their results are, in the commits and the docs. A brief is committed as written, except that
+   paths on the owner's machine are replaced by `this repository` or `<scratch>`.
 2. **The session runs unattended** (below): it does not stop to ask.
 3. **Commits at commit boundaries.** Each green step (tests, ruff, mypy) is committed as it is
    reached, so a usage limit or a crash lands on a committed, green tree, never on a half-edit. A
@@ -39,9 +40,9 @@ This page is the loop, and the configuration in `.claude/` that holds it in plac
   go in `.claude/settings.local.json`, which git ignores.
 - **[`hooks/ruff.sh`](../.claude/hooks/ruff.sh)**: after every `Edit` or `Write` of a `.py` file,
   `ruff format`, `ruff check --fix`, and `ruff format` again, on that one file. Silent when clean;
-  exit 2 with ruff's report, which Claude reads, only when ruff finds what it cannot fix. Timed when
-  it was added (2026-12-17, Windows laptop): 1.5 s for a file it skips, 2 to 3 s for a `.py` file,
-  nearly all of it `uv run` starting (`tests/test_claude_config.py` runs it on real files).
+  exit 2 with ruff's report, which Claude reads, only when ruff finds what it cannot fix. Most of its
+  cost is `uv run` starting; it was not timed for a record (`tests/test_claude_config.py` runs it on
+  real files).
 - **[`skills/unattended/`](../.claude/skills/unattended/SKILL.md)**: a session that cannot ask.
   `disallowed-tools: AskUserQuestion` removes the question tool; the skill says what to do instead:
   apply the pre-registered rule (brief, rules, ADRs, gates), or take the safe default, append the

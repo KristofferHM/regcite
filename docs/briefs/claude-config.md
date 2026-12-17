@@ -1,6 +1,6 @@
 # BRIEF: RegCite — make the repo drive itself the way the agents actually work
 
-Repository: C:\Users\harrk\Coding projects\regcite, `main` at the commit after A2b, clean, CI green.
+Repository: this repository, `main` at the commit after A2b, clean, CI green.
 This slice adds the Claude Code configuration the project has been missing: path-scoped rules, a
 settings file with an allowlist and one deterministic hook, and — the point of the exercise — a way for an
 unattended session to never park on a question. Read `.claude/` conventions in the Claude Code docs first and keep

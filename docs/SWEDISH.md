@@ -24,7 +24,7 @@ multilingual dense model fix that, and at what cost?
 So, as the brief asked, **no model flag ships.** There is no `--multilingual` on `ask`, `search`, `eval`
 or `serve`, the image is unchanged, and English is the only path. What is committed is the
 measurement, the two models pinned so that it can be run again, the Swedish set, and tests that
-hold the finding. Swedish is **not solved, not even partly in what a user sees**. Retrieval is
+hold the finding. A multilingual model does **not** solve Swedish in what a user sees: retrieval is
 partly better, and the answer path does not use it.
 
 **A2b, below, takes the other road:** `--translate-question` has a language model translate the
@@ -151,7 +151,8 @@ those tokens and its size are worth.
 ## What would close the gap
 
 The retrieval gap narrows with a larger model. The answer gap does not move at all, because the
-answer path decides scope and support on English words. Three ways forward, none built:
+answer path decides scope and support on English words. Three ways forward; when A2 was measured none
+was built, and the first now is (A2b):
 
 1. **Translate the question, never the evidence.** A model turns the Swedish question into English;
    the English pipeline runs unchanged, and every quote is the act's English text, verified at its
@@ -167,7 +168,8 @@ answer path decides scope and support on English words. Three ways forward, none
 The first is the one I would build: it is small, it keeps the verifier's guarantee whole, and it
 makes the language question one of translation quality, which can be shown to the asker and tested.
 
-It is built: see [A2b](#translated-first-a2b---translate-question) below.
+It is built, and measured: see [A2b](#translated-first-a2b---translate-question) below. The second and third
+are not built ([NEXT.md](NEXT.md)).
 
 ## Translated first (A2b): `--translate-question`
 
