@@ -47,6 +47,34 @@ This page is the loop, and the configuration in `.claude/` that holds it in plac
   apply the pre-registered rule (brief, rules, ADRs, gates), or take the safe default, append the
   question and the default to `DECISIONS-PENDING.md` at the root, and continue.
 
+## The two checking agents
+
+Both are read-only (`Read`, `Grep`, `Glob`), adapted from claude-code-best-practice
+([ATTRIBUTION.md](ATTRIBUTION.md)), and run headless so that they load from `.claude/agents/`:
+
+```
+claude -p --agent brief-check "Check this brief: docs/briefs/<brief>.md."
+claude -p --agent rules-check "Check this change: <file>.diff."
+```
+
+- **`brief-check`, before a session starts**, on every new brief in `docs/briefs/`: exact files,
+  exit criteria, a falsifier fixed in advance, what not to touch, a stop-and-report. It lists the
+  open questions an unattended session would have to guess, with the default it would take.
+  ACCEPT or REJECT. Fix a REJECT in the brief, not in the session.
+- **`rules-check`, before a change is committed** that touches evidence, corpus, tests or docs:
+  one verdict per rule of `.claude/rules/`, the ADRs and the EVALUATION gates, each with the file
+  and line it rests on. It reads a diff (`git diff > change.diff`, or `git show <commit>`), since
+  it cannot run git. Any FAIL is fixed or argued in the commit message, never ignored.
+
+What they said on this repository, committed as fixtures and held by `tests/test_claude_config.py`:
+`rules-check` failed a deliberately bad diff (a weakened verifier test and a script that writes
+digests) on five rules, on the first try. On the real A2b commit, 7031a17, it found four FAILs,
+two of them real defects: a translated `eval` skipped the "unverified quotes always fail" gate of
+ADR 0005, and the README still said no Swedish flag ships. Both were fixed in da9a323, on which it
+gives PASS. `brief-check` rejected "improve the retrieval" on all five checks, and rejected
+[`claude-config.md`](briefs/claude-config.md) chiefly because the `CLAUDE.md` it refers to does not
+exist. Their verdicts come from a language model: a fixture records what one run said.
+
 ## Running a session unattended
 
 Start the session with the skill: type `/unattended` first, or say "use the unattended skill" in the

@@ -1,0 +1,1538 @@
+commit 7031a17f2258f0d57850e25084194cb3b5443635
+Author: Kristoffer Harr <76737850+KristofferHM@users.noreply.github.com>
+Date:   Wed Dec 16 23:33:23 2026 +0100
+
+    feat(translate): translate the question, never the evidence (A2b)
+    
+    --translate-question on ask, eval and serve (REGCITE_TRANSLATE_QUESTION=on for a container), off
+    by default. The configured model (REGCITE_LLM_PROVIDER) turns the question into English before
+    anything else; retrieval, the extractive answerer, generated mode, the verifier and every refusal
+    run on that English unchanged. The acts are never sent to it and nothing quoted is translated.
+    Without a configured model the flag is an error, never a silent skip; an empty or overlong reply
+    answers nothing (502 on the server) rather than the untranslated question.
+    
+    The translation is always shown, refusals included: above the answer in the terminal, as
+    `translation` beside `answer` in --json and POST /ask, and on the page behind a checkbox offered
+    only by a server started with the flag. A trace keeps its model, time and tokens, and its text only
+    under --log-questions. eval --translate-question is extractive only, lists every translation, and
+    is never gated or written as a baseline.
+    
+    Tests use a scripted translator that looks each question up in golden-sv.yaml: with it, all 17
+    items give the English result item for item (16/17, same cites). scripts/translate_sv.py measures
+    the real thing; its record follows in the next commit, made at this one, and the two record tests
+    wait for it.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/README.md b/README.md
+index db4ca4b..07049ec 100644
+--- a/README.md
++++ b/README.md
+@@ -86,10 +86,12 @@ uv run regcite serve --corpus reach                      # GET /healthz names th
+ 
+ `maritime-wide` (`corpus/maritime-wide.yaml`) holds the three maritime acts, unchanged, and 45 more EU maritime instruments: sulphur, port reception facilities, ship-source pollution, port State control, flag State, vessel traffic monitoring, alternative fuels infrastructure and the MRV and FuelEU implementing acts. That is 48 acts and 4,192 passages, each CELEX verified in Cellar and each text parsed whole. It answers questions the three acts must refuse, but on the same golden set it does worse: 10/14 against 13/14, citation coverage 0.615 against 0.923, at about 2.6 times the median latency. Every quote it shows still verifies. So `maritime` stays the default and the live app. [docs/CORPUS-EXPANSION.md](docs/CORPUS-EXPANSION.md) has the method, the 14 rejected candidates and the before/after tables.
+ 
+-### Questions in Swedish: measured, not shipped
++### Questions in Swedish: translated first, on request
+ 
+ Asked in Swedish, the 15 answerable golden questions are all refused, with the English embedding model or with either multilingual one fastembed offers. A multilingual model ranks the right articles better (recall@10 from 0.222 to 0.300 with the small model, 0.567 with one too large for the image, against 0.744 for English questions), but the answer path decides scope and support on English words, so it refuses a Swedish question before reading any ranking. No flag ships. Quotes are never translated. [docs/SWEDISH.md](docs/SWEDISH.md) has the six configurations, the pinned models and what would close the gap.
+ 
++`--translate-question` (on `ask`, `eval` and `serve`; off by default, needs `REGCITE_LLM_PROVIDER`) has a language model translate the question into English before anything else. The English pipeline then runs unchanged, every quote stays the act's English text, and the translation is always shown beside the answer, refusals included, so a mistranslation is visible to the asker. [docs/SWEDISH.md](docs/SWEDISH.md#translated-first-a2b---translate-question) has every translation of the Swedish set verbatim and what translation does not fix.
++
+ `mode: "agent"` is off unless the server is started with `--agent-provider scripted|openai`. There is no separate `page` command: `serve` was the Streamlit page and is now the API and its page (Streamlit is gone). `--trace-file PATH` also appends each trace to a file; traces always go to standard output.
+ 
+ ## Read the plan
+diff --git a/docs/SWEDISH.md b/docs/SWEDISH.md
+index 1321c94..e73fe2a 100644
+--- a/docs/SWEDISH.md
++++ b/docs/SWEDISH.md
+@@ -21,12 +21,15 @@ multilingual dense model fix that, and at what cost?
+ - **The swap costs English something.** English questions on the small multilingual model pass
+   15/17 instead of 16/17 (mrv-09 is lost), and on the larger one 15/17 too.
+ 
+-So, as the brief asked, **no flag ships.** There is no `--multilingual` on `ask`, `search`, `eval`
++So, as the brief asked, **no model flag ships.** There is no `--multilingual` on `ask`, `search`, `eval`
+ or `serve`, the image is unchanged, and English is the only path. What is committed is the
+ measurement, the two models pinned so that it can be run again, the Swedish set, and tests that
+ hold the finding. Swedish is **not solved, not even partly in what a user sees**. Retrieval is
+ partly better, and the answer path does not use it.
+ 
++**A2b, below, takes the other road:** `--translate-question` has a language model translate the
++question into English first, and leaves the English pipeline and its evidence untouched.
++
+ ## What was measured
+ 
+ - **The questions.** [`corpus/golden-sv.yaml`](../corpus/golden-sv.yaml): the same 17 items as
+@@ -164,6 +167,60 @@ answer path decides scope and support on English words. Three ways forward, none
+ The first is the one I would build: it is small, it keeps the verifier's guarantee whole, and it
+ makes the language question one of translation quality, which can be shown to the asker and tested.
+ 
++It is built: see [A2b](#translated-first-a2b---translate-question) below.
++
++## Translated first (A2b): `--translate-question`
++
++The first way forward above is built. **What ships** is one flag, off by default:
++`--translate-question` on `ask`, `eval` and `serve` (`REGCITE_TRANSLATE_QUESTION=on` sets the
++server's default, for a container). The configured language model (`REGCITE_LLM_PROVIDER`) turns
++the question into English before anything else happens; retrieval, the extractive answerer,
++generated mode, the verifier and every refusal then run on that English exactly as they do for a
++question typed in English. The acts are never sent to the translator and nothing quoted is
++translated. With no configured model the flag is an error that says what to set, never a silent
++skip; a translation that fails, or that comes back empty or longer than any question, answers
++nothing rather than the untranslated question (HTTP 502 on the server).
++
++**The translation is always shown, refusals included.** `ask` prints "Asked:" and "Searched for
++and answered as (machine translation by …):" above the answer; `--json` and `POST /ask` return a
++`translation` object beside `answer`; the page offers a checkbox (only on a server started with the
++flag, never ticked by default) and shows the asked and the searched-for question above the answer.
++A trace records the translation's model, time and tokens, and its text only under
++`--log-questions`, as for the question itself. `eval --translate-question` is extractive only,
++lists every translation under its report, and is never gated nor written as a baseline: a model's
++translation drifts between runs.
++
++**The system prompt**, verbatim (`src/regcite/translate.py`):
++
++> You translate a question about EU law into English, so that it can be searched for in the English text of the acts. Reply with the English question only: do not answer it, explain it or add anything. Keep the names and numbers of acts, articles, annexes and tables as they are. Use the terms the English text of EU legislation uses. If the question is already in English, reply with it unchanged.
++
++**Measured** on the same 17 Swedish items as above, on the shipped extractive path, by a real
++model. A dry run with a perfect translator (each Swedish question replaced by its English item)
++reproduces the English results exactly, 16/17 with the same item failing; so any difference below
++is the translation's, and the table says where it is.
++
++<!-- translate:begin -->
++<!-- translate:end -->
++
++### What translation does not fix
++
++- **A mistranslated question gets a correct answer to the wrong question.** The verifier proves
++  every quote is the act's text at its offsets; it cannot prove the English question is the one the
++  asker meant. Only the asker can, by reading the translation, which is why it is never hidden.
++- **The evidence is still English.** The asker no longer has to write English; they still read
++  it. Every quote is the act's English text, by design: a translated quote could not be verified.
++- **The English path's limits stay.** At best the Swedish questions do as well as the English ones:
++  16/17, not 17/17. Whatever the extractive answerer misses in English it misses translated too.
++- **It costs a model call before retrieval**: latency, tokens, and a dependency on the provider
++  for a question that otherwise needs none. When the provider is down, a translated question gets
++  no answer.
++- **The question leaves the server.** With the flag, the text of the question is sent to the model
++  provider (Azure OpenAI here), as it already is in generated mode. Extractive mode without the flag
++  sends nothing anywhere.
++- **One run, one model.** The translations are what one model said on one day; another run can
++  word them differently. They are committed so that each can be judged, and nothing gates on them.
++- **The Swedish questions are still unreviewed** (above), and no other language was measured.
++
+ ## What is not claimed
+ 
+ - The Swedish phrasings are the assistant's and unreviewed. A native speaker might phrase several
+diff --git a/scripts/translate_sv.py b/scripts/translate_sv.py
+new file mode 100644
+index 0000000..b7f1151
+--- /dev/null
++++ b/scripts/translate_sv.py
+@@ -0,0 +1,343 @@
++"""Swedish questions, translated (A2b): golden-sv answered by the shipped extractive path with and
++without --translate-question, with every translation recorded verbatim.
++
++    REGCITE_LLM_PROVIDER=azure uv run --env-file .env.local python scripts/translate_sv.py --run
++                                               # measures; writes corpus/swedish-translated.json
++    uv run python scripts/translate_sv.py      # writes the tables into docs/SWEDISH.md
++    uv run python scripts/translate_sv.py --check   # fails if the doc is not the record's
++
++Three configurations on the same 17 items, all on the shipped path (the English embedding model,
++hybrid retrieval, no reranker, the extractive answerer, the verifier): English questions, Swedish
++questions as typed, and Swedish questions translated into English by the configured model before
++anything else. Only the questions are translated; the acts are never sent to the translator and
++nothing quoted is translated. The 3 annex items are answered with the annex tables indexed, as in
++English. A generated-mode answer to one Swedish question is recorded beside them, with and without
++the translation.
++
++Latency is wall clock per question, the translation call included; it moves between runs. The
++translations come from a real model and can differ on another run: the record is what one run
++said, committed so that a reader can judge each one.
++"""
++
++import argparse
++import importlib.util
++import json
++import statistics
++import sys
++import tempfile
++import time
++from collections.abc import Mapping, Sequence
++from datetime import date
++from pathlib import Path
++from typing import Any
++
++from regcite.answer import Answer, Answerer, hybrid_loader, load_acts
++from regcite.cli import current_commit
++from regcite.evaluate import ItemResult, aggregate, evaluate
++from regcite.generate import GeneratedAnswerer
++from regcite.llm_providers import Generator, llm_provider
++from regcite.profiles import DEFAULT, PROFILES
++from regcite.translate import SYSTEM, Translating, Translation, Translator, model_label, required
++
++ROOT = Path(__file__).resolve().parents[1]
++RECORD = ROOT / "corpus" / "swedish-translated.json"
++DOC = ROOT / "docs" / "SWEDISH.md"
++BEGIN, END = "<!-- translate:begin -->", "<!-- translate:end -->"
++CONFIGURATIONS = ("en", "sv", "sv-translated")
++NAMES = {
++    "en": "English questions (shipped)",
++    "sv": "Swedish questions, as typed",
++    "sv-translated": "Swedish questions, translated first (`--translate-question`)",
++}
++GENERATED_ITEM = "mrv-06"  # one question in generated mode: "När måste ett företag ändra ..."
++WARM = "What must a monitoring plan contain?"
++
++
++def _swedish() -> Any:
++    spec = importlib.util.spec_from_file_location("swedish", ROOT / "scripts" / "swedish.py")
++    if spec is None or spec.loader is None:
++        raise ImportError("scripts/swedish.py cannot be loaded")
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++A2 = _swedish()
++
++
++class Timed:
++    """Times each question whole: the translation, when there is one, and the answer."""
++
++    def __init__(self, answerer: Answerer | Translating) -> None:
++        self.answerer = answerer
++        self.milliseconds: list[float] = []
++
++    def ask(self, question: str) -> Answer:
++        started = time.perf_counter()
++        answer: Answer = self.answerer.ask(question)
++        self.milliseconds.append((time.perf_counter() - started) * 1000)
++        return answer
++
++
++def translation_row(made: Translation) -> dict[str, Any]:
++    return {
++        "english": made.english,
++        "milliseconds": round(made.milliseconds, 1),
++        "prompt_tokens": made.prompt_tokens,
++        "completion_tokens": made.completion_tokens,
++    }
++
++
++def measure(model: Generator) -> dict[str, Any]:
++    chosen = PROFILES[DEFAULT]
++    translator = Translator(model)
++    english_of = {i["id"]: i["question"] for i in A2.items_of("en")}
++    parts: dict[str, dict[str, Any]] = {c: {"items": [], "results": []} for c in CONFIGURATIONS}
++    with tempfile.TemporaryDirectory() as scratch:
++        for annexes in (False, True):
++            acts = {a.celex: a for a in load_acts(ROOT, chosen, annexes=annexes)}
++            answerer = Answerer(acts.values(), hybrid_loader(chosen), None, chosen.naming)
++            answerer.ask(WARM)  # loads the index; untimed
++            for configuration in CONFIGURATIONS:
++                language = "en" if configuration == "en" else "sv"
++                items = [i for i in A2.items_of(language) if i["annexes"] == annexes]
++                golden = A2.golden_file(items, Path(scratch), f"{configuration}-{annexes}")
++                translating = Translating(answerer, translator)
++                timed = Timed(translating if configuration == "sv-translated" else answerer)
++                run = evaluate(golden, acts, timed)
++                made = {t.asked: t for t in translating.translations}
++                for item, result, ms in zip(items, run.items, timed.milliseconds, strict=True):
++                    row = A2.item_row(result, ms)
++                    row["question"] = item["question"]
++                    if configuration == "sv-translated":
++                        row["translation"] = translation_row(made[item["question"]])
++                        row["english_reference"] = english_of[item["id"]]
++                    parts[configuration]["items"].append(row)
++                parts[configuration]["results"].extend(run.items)
++        generated = generated_one(model, translator, chosen)
++    return {
++        "configurations": {c: summary(parts[c]) for c in CONFIGURATIONS},
++        "generated": generated,
++    }
++
++
++def generated_one(model: Generator, translator: Translator, chosen: Any) -> dict[str, Any]:
++    """One Swedish question in generated mode, as typed and translated."""
++    item = next(i for i in A2.items_of("sv") if i["id"] == GENERATED_ITEM)
++    acts = {a.celex: a for a in load_acts(ROOT, chosen)}
++    answerer = Answerer(acts.values(), hybrid_loader(chosen), None, chosen.naming)
++    shown: dict[str, Any] = {"id": item["id"], "question": item["question"]}
++    for name, question in (
++        ("as_typed", item["question"]),
++        ("translated", translator(item["question"]).english),
++    ):
++        made = GeneratedAnswerer(answerer, acts, model).generate(question)
++        shown[name] = {
++            "searched": question,
++            "status": made.answer.status.value,
++            "refusal_reason": made.answer.refusal.reason.value if made.answer.refusal else None,
++            "model_asked": made.model_asked,
++            "sentences": [{"text": s.text, "claims": list(s.claims)} for s in made.sentences],
++            "sentences_proposed": made.sentences_proposed,
++            "sentences_dropped": made.sentences_dropped,
++            "claims": [
++                {"celex": c.celex, "path": c.path, "start": c.start, "end": c.end, "quote": c.quote}
++                for c in made.answer.claims
++            ],
++            "prompt_tokens": made.prompt_tokens,
++            "completion_tokens": made.completion_tokens,
++        }
++    return shown
++
++
++def summary(part: dict[str, Any]) -> dict[str, Any]:
++    results: list[ItemResult] = part["results"]
++    metrics = aggregate(results)
++    rows = part["items"]
++    times = [r["milliseconds"] for r in rows]
++
++    def count(name: str) -> list[float | int]:
++        m = metrics[name]
++        return [m.numerator, m.denominator]
++
++    tokens = [
++        r["translation"]["prompt_tokens"] + r["translation"]["completion_tokens"]
++        for r in rows
++        if "translation" in r
++    ]
++    return {
++        "items_passed": [sum(r["passed"] for r in rows), len(rows)],
++        "answerable_answered": [
++            sum(r["status"] == "answered" for r in rows if r["answerable"]),
++            sum(r["answerable"] for r in rows),
++        ],
++        "refusal_accuracy": count("refusal_accuracy"),
++        "citation_coverage": count("citation_coverage"),
++        "citations_verified": [sum(r["verified"] for r in rows), sum(r["displayed"] for r in rows)],
++        "milliseconds": [round(statistics.median(times), 1), round(A2.p95(times), 1)],
++        "translation_tokens": sum(tokens),
++        "items": rows,
++    }
++
++
++def run_all() -> int:
++    commit = current_commit(ROOT)
++    if commit.endswith("-dirty"):
++        print("ERROR commit first: the record names the commit it was made at", file=sys.stderr)
++        return 1
++    try:
++        model = required(llm_provider())
++    except Exception as error:  # an LLMProviderError says what to set; never a secret
++        print(f"ERROR provider unusable: {error}", file=sys.stderr)
++        return 1
++    measured = measure(model)
++    record = {
++        "measured_on": date.today().isoformat(),
++        "commit": commit,
++        "translator": model_label(model),
++        "system_prompt": SYSTEM,
++        "path": "the shipped extractive answerer; hybrid retrieval with the English model; no"
++        " reranker",
++        **measured,
++    }
++    RECORD.write_bytes((json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
++    print(f"Wrote {RECORD.relative_to(ROOT)}.")
++    return 0
++
++
++def fraction(pair: Sequence[float]) -> str:
++    return f"{pair[0]:g}/{pair[1]:g}"
++
++
++def _cell(text: str) -> str:
++    return " ".join(str(text).split()).replace("|", "\\|")
++
++
++def lost(record: Mapping[str, Any]) -> list[dict[str, Any]]:
++    """The items English passes and the translated Swedish does not: what translation cost."""
++    configurations = record["configurations"]
++    english = {r["id"]: r for r in configurations["en"]["items"]}
++    return [
++        r
++        for r in configurations["sv-translated"]["items"]
++        if english[r["id"]]["passed"] and not r["passed"]
++    ]
++
++
++def tables(record: Mapping[str, Any]) -> str:
++    configurations = record["configurations"]
++    lines = [
++        f"Measured {record['measured_on']} at commit {record['commit']}; translator"
++        f" `{record['translator']}`; {record['path']}. Made by `scripts/translate_sv.py --run`;"
++        " the record is [`corpus/swedish-translated.json`](../corpus/swedish-translated.json).",
++        "",
++        "**Table 5. The answer path, with and without the translation** (17 items; latency is"
++        " wall clock per question, the translation call included)",
++        "",
++        "| configuration | items passed | answerable answered | refusal accuracy |"
++        " citation coverage | citations verified | latency median / p95 | translation tokens |",
++        "|---|---|---|---|---|---|---|---|",
++    ]
++    for name in CONFIGURATIONS:
++        c = configurations[name]
++        tokens = f"{c['translation_tokens']:,}" if name == "sv-translated" else "none"
++        lines.append(
++            f"| {NAMES[name]} | {fraction(c['items_passed'])} |"
++            f" {fraction(c['answerable_answered'])} | {fraction(c['refusal_accuracy'])} |"
++            f" {fraction(c['citation_coverage'])} | {fraction(c['citations_verified'])} |"
++            f" {c['milliseconds'][0]:,.0f} / {c['milliseconds'][1]:,.0f} ms | {tokens} |"
++        )
++    english = {r["id"]: r for r in configurations["en"]["items"]}
++    typed = {r["id"]: r for r in configurations["sv"]["items"]}
++    lines += [
++        "",
++        "**Table 6. Every translation, verbatim**, beside the English question of the same item"
++        " (the reference, not the translator's input), and whether each configuration passed.",
++        "",
++        "| item | asked (Swedish) | searched for (the model's translation) | the English item |"
++        " English | Swedish | translated |",
++        "|---|---|---|---|---|---|---|",
++    ]
++    for row in configurations["sv-translated"]["items"]:
++        lines.append(
++            f"| {row['id']} | {_cell(row['question'])} | {_cell(row['translation']['english'])} |"
++            f" {_cell(row['english_reference'])} | {_mark(english[row['id']])} |"
++            f" {_mark(typed[row['id']])} | {_mark(row)} |"
++        )
++    cost = lost(record)
++    lines += [""]
++    if cost:
++        lines.append("**Where the translation cost the answer** (English passes, translated not):")
++        lines.append("")
++        for row in cost:
++            lines.append(
++                f'- **{row["id"]}**: searched for "{_cell(row["translation"]["english"])}";'
++                f" {row['status']}"
++                + (f" ({row['refusal_reason']})" if row["refusal_reason"] else "")
++                + f", {row['required_cited']}/{row['required']} required units cited."
++            )
++    else:
++        lines.append("**Where the translation cost the answer:** nowhere in this run.")
++    g = record["generated"]
++    lines += [
++        "",
++        f'**Generated mode, one question** ({g["id"]}, "{_cell(g["question"])}"):',
++        "",
++    ]
++    for key, title in (("as_typed", "As typed"), ("translated", "Translated first")):
++        r = g[key]
++        outcome = r["status"] + (f" ({r['refusal_reason']})" if r["refusal_reason"] else "")
++        asked = "asked" if r["model_asked"] else "not asked"
++        lines.append(
++            f'- {title}: searched for "{_cell(r["searched"])}"; {outcome}; the model was {asked};'
++            f" {len(r['sentences'])} sentence(s) shown of {r['sentences_proposed']} proposed,"
++            f" {len(r['claims'])} verified quote(s)."
++        )
++        for sentence in r["sentences"]:
++            cited = ", ".join(f"[{n}]" for n in sentence["claims"])
++            lines.append(f'  - "{_cell(sentence["text"])}" {cited}')
++        for number, claim in enumerate(r["claims"], 1):
++            lines.append(
++                f"  - [{number}] {claim['celex']} {claim['path']},"
++                f" characters {claim['start']}-{claim['end']}"
++            )
++    return "\n".join(lines) + "\n"
++
++
++def _mark(row: Mapping[str, Any]) -> str:
++    return "pass" if row["passed"] else "**fail**"
++
++
++def current_block() -> tuple[str, str]:
++    """(what the doc holds between the markers, what the record says it should)."""
++    doc = DOC.read_text(encoding="utf-8")
++    found = doc.split(BEGIN, 1)[1].split(END, 1)[0]
++    record = json.loads(RECORD.read_text(encoding="utf-8"))
++    return found, "\n" + tables(record)
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
++    parser.add_argument("--run", action="store_true", help="measure (calls the model)")
++    parser.add_argument("--check", action="store_true", help="fail if the doc is not the record's")
++    args = parser.parse_args(argv)
++    if sys.stdout.encoding.lower() != "utf-8":
++        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
++    if args.run:
++        return run_all()
++    found, wanted = current_block()
++    if args.check:
++        if found != wanted:
++            print(f"ERROR {DOC.name} is not the record's; run scripts/translate_sv.py")
++            return 1
++        print("The doc is the record's.")
++        return 0
++    doc = DOC.read_text(encoding="utf-8")
++    head, rest = doc.split(BEGIN, 1)
++    DOC.write_bytes((head + BEGIN + wanted + END + rest.split(END, 1)[1]).encode("utf-8"))
++    print(f"Wrote the tables into {DOC.relative_to(ROOT)}.")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/src/regcite/cli.py b/src/regcite/cli.py
+index cb50c1b..1b0f566 100644
+--- a/src/regcite/cli.py
++++ b/src/regcite/cli.py
+@@ -33,6 +33,9 @@ from regcite.parse import Chunk
+ from regcite.profiles import DEFAULT as DEFAULT_PROFILE
+ from regcite.profiles import PROFILES, Profile, ProfileError, profile
+ from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
++from regcite.translate import ENVIRONMENT as TRANSLATE_VARIABLE
++from regcite.translate import FLAG as TRANSLATE_FLAG
++from regcite.translate import Translating, Translation, Translator, model_label, required
+ from regcite.verify import ParsedAct
+ 
+ if TYPE_CHECKING:
+@@ -47,6 +50,11 @@ GENERATE = (
+     "extractive: the act's words only; generated: a language model writes sentences over the"
+     f" retrieved passages, each resting on a quote that verifies (needs {PROVIDER_VARIABLE})"
+ )
++TRANSLATE = (
++    "have a language model translate the question into English first (A2b, docs/SWEDISH.md);"
++    " the English pipeline then runs unchanged, every quote stays the act's English text, and the"
++    f" translation is shown beside the answer. Needs {PROVIDER_VARIABLE}; off by default"
++)
+ Load = Callable[[list[Chunk]], HybridIndex]
+ 
+ 
+@@ -70,7 +78,7 @@ def current_commit(root: Path) -> str:
+ class Timed:
+     """An answerer whose answers are timed; the times stay out of the run."""
+ 
+-    def __init__(self, answerer: Answerer) -> None:
++    def __init__(self, answerer: Answerer | Translating) -> None:
+         self.answerer = answerer
+         self.milliseconds: list[float] = []
+ 
+@@ -136,9 +144,10 @@ def run_variant(
+     load: Load,
+     reranked: bool,
+     chosen: Profile = PROFILES[DEFAULT_PROFILE],
++    translate: Translator | None = None,
+ ) -> Variant:
+     answerer = Answerer(acts.values(), load, open_reranker if reranked else None, chosen.naming)
+-    timed = Timed(answerer)
++    timed = Timed(answerer if translate is None else Translating(answerer, translate))
+     run = evaluate(golden, acts, timed)
+     problem = answerer.rerank_problem if reranked else ""
+     return Variant(
+@@ -220,7 +229,42 @@ def run_generated_evaluation(args: argparse.Namespace) -> int:
+     return 0
+ 
+ 
++def translator_for(remember: bool = True) -> Translator:
++    """The translator of --translate-question. Raises LLMProviderError, saying what to set, when
++    no model is configured: the question is never silently left untranslated."""
++    return Translator(required(llm_provider()), remember)
++
++
++def translation_lines(translations: list[Translation]) -> str:
++    """Every translation of an evaluation, verbatim, below its report."""
++    lines = ["", "## The questions as translated (--translate-question)", ""]
++    lines += [f"- {t.asked}\n  -> {t.english}" for t in translations]
++    tokens = sum(t.prompt_tokens + t.completion_tokens for t in translations)
++    model = translations[0].model if translations else "nobody"
++    lines += [
++        "",
++        f"Translated by {model}: {len(translations)} questions, {tokens} tokens. A language model"
++        " translated the questions; the answers are the extractive answerer's, on the English"
++        " text.",
++    ]
++    return "\n".join(lines) + "\n"
++
++
+ def run_evaluation(args: argparse.Namespace) -> int:
++    translate = None
++    if args.translate_question:
++        if args.mode == "generated" or args.write_baseline:
++            print(
++                f"ERROR {TRANSLATE_FLAG} is measured on the extractive path and never recorded as"
++                " its baseline: a model's translation drifts",
++                file=sys.stderr,
++            )
++            return 2
++        try:
++            translate = translator_for()
++        except LLMProviderError as error:
++            print(f"ERROR provider unusable: {error}", file=sys.stderr)
++            return 1
+     if args.mode == "generated":
+         return run_generated_evaluation(args)
+     started = time.perf_counter()
+@@ -239,14 +283,20 @@ def run_evaluation(args: argparse.Namespace) -> int:
+ 
+     with contextlib.suppress(ModelError, ImportError, OSError, ValueError):
+         load([c for act in acts.values() for c in act.chunks])
+-    gated = run_variant(golden, acts, load, args.rerank, chosen)
+-    if gated.problem:
+-        print(f"ERROR reranker unusable: {gated.problem}", file=sys.stderr)
+-        print(f"Run: {FETCH}", file=sys.stderr)
++    try:
++        gated = run_variant(golden, acts, load, args.rerank, chosen, translate)
++        if gated.problem:
++            print(f"ERROR reranker unusable: {gated.problem}", file=sys.stderr)
++            print(f"Run: {FETCH}", file=sys.stderr)
++            return 1
++        other = run_variant(golden, acts, load, not args.rerank, chosen, translate)
++    except LLMProviderError as error:
++        print(f"ERROR provider failed: {error}", file=sys.stderr)
+         return 1
+-    other = run_variant(golden, acts, load, not args.rerank, chosen)
+     run = gated.run
+     text = report(run, Comparison(gated, other))
++    if translate is not None:
++        text += translation_lines(translate.made())
+     out = args.out or ROOT / "out" / "eval"
+     out.mkdir(parents=True, exist_ok=True)
+     (out / "result.json").write_bytes(run.to_json().encode("utf-8"))
+@@ -265,6 +315,9 @@ def run_evaluation(args: argparse.Namespace) -> int:
+         path.write_bytes((json.dumps(baseline, indent=2) + "\n").encode("utf-8"))
+         print(f"Baseline written to {path}. Review it as its own change.")
+         return 0
++    if translate is not None:
++        print("Gate: not run on translated questions (a model's translation drifts).")
++        return 0
+     if args.no_gate:
+         print("Gate: not run.")
+         return 0
+@@ -480,6 +533,13 @@ def run_server(args: argparse.Namespace) -> int:
+         print(f"ERROR provider unusable: {error}", file=sys.stderr)
+         return 1
+     generator = None if isinstance(selected, NullProvider) else selected
++    translator = None
++    if args.translate_question:
++        try:
++            translator = Translator(required(generator), remember=False)
++        except LLMProviderError as error:
++            print(f"ERROR provider unusable: {error}", file=sys.stderr)
++            return 1
+     try:
+         prices = observe.prices_from()
+     except ValueError as error:
+@@ -500,6 +560,7 @@ def run_server(args: argparse.Namespace) -> int:
+         log_questions=args.log_questions,
+         agent=agent,
+         generator=generator,
++        translator=translator,
+         traces=traces,
+         metrics=observe.Metrics(prices=prices),
+     )
+@@ -513,6 +574,9 @@ def run_server(args: argparse.Namespace) -> int:
+     )
+     if generator is not None:
+         print(f"Generated mode: on, model {generator.name}:{generator.model}.")
++    if translator is not None:
++        label = model_label(translator.model)
++        print(f"Question translation: offered on each request that asks for it, model {label}.")
+     if args.log_questions:
+         print("WARNING --log-questions: the text of every question is written to the log.")
+     sys.stdout.flush()
+@@ -520,7 +584,11 @@ def run_server(args: argparse.Namespace) -> int:
+     return 0
+ 
+ 
+-def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | None) -> int:
++def run_generated(
++    args: argparse.Namespace,
++    reranker: Callable[[], Reranker] | None,
++    translation: Translation | None = None,
++) -> int:
+     """``ask --mode generated``. Raises what ``ask`` raises."""
+     try:
+         model = generator_for()
+@@ -529,15 +597,36 @@ def run_generated(args: argparse.Namespace, reranker: Callable[[], Reranker] | N
+         return 1
+     acts = acts_of(args, args.corpus)
+     answerer = Answerer(acts, hybrid_loader(args.corpus), reranker, args.corpus.naming)
++    question = args.question if translation is None else translation.english
+     try:
+-        made = GeneratedAnswerer(answerer, acts, model).generate(args.question)
++        made = GeneratedAnswerer(answerer, acts, model).generate(question)
+     except LLMProviderError as error:
+         print(f"ERROR provider failed: {error}", file=sys.stderr)
+         return 1
+-    sys.stdout.write(made.to_json() if args.json else render_generation(made))
++    if translation is None:
++        sys.stdout.write(made.to_json() if args.json else render_generation(made))
++    elif args.json:
++        shown = {"translation": translation.as_dict(), **json.loads(made.to_json())}
++        sys.stdout.write(json.dumps(shown, ensure_ascii=False, indent=2) + "\n")
++    else:
++        sys.stdout.write("\n".join(translation.lines()) + "\n\n" + render_generation(made))
+     return 0
+ 
+ 
++def translated(args: argparse.Namespace) -> Translation | int:
++    """``ask --translate-question``: the question's translation, or the exit code of a failure."""
++    try:
++        translate = translator_for(remember=False)
++    except LLMProviderError as error:
++        print(f"ERROR provider unusable: {error}", file=sys.stderr)
++        return 1
++    try:
++        return translate(args.question)
++    except LLMProviderError as error:
++        print(f"ERROR provider failed: {error}", file=sys.stderr)
++        return 1
++
++
+ def run_compare(args: argparse.Namespace) -> int:
+     """``compare``: the plain RAG answer and the generated one, over one retrieval (A1)."""
+     from regcite.compare import Comparer, render_compared
+@@ -577,6 +666,7 @@ def main(argv: list[str] | None = None) -> int:
+     add_annexes(asking)
+     asking.add_argument("--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK)
+     asking.add_argument("--mode", choices=ANSWER_MODES, default="extractive", help=GENERATE)
++    asking.add_argument(TRANSLATE_FLAG, action="store_true", help=TRANSLATE)
+     comparing = commands.add_parser(
+         "compare", help="plain RAG beside generated mode: same passages, same model (A1)"
+     )
+@@ -619,6 +709,9 @@ def main(argv: list[str] | None = None) -> int:
+     evaluating.add_argument(
+         "--rerank", type=on_off, default=DEFAULT, metavar="on|off", help=RERANK + "; gated"
+     )
++    evaluating.add_argument(
++        TRANSLATE_FLAG, action="store_true", help=TRANSLATE + "; extractive only, not gated"
++    )
+     gating = evaluating.add_mutually_exclusive_group()
+     gating.add_argument("--no-gate", action="store_true", help="report only")
+     gating.add_argument("--write-baseline", metavar="REASON", help="record this run instead")
+@@ -638,6 +731,12 @@ def main(argv: list[str] | None = None) -> int:
+         help="write the text of each question into its trace; for local debugging only",
+     )
+     serving.add_argument("--trace-file", type=Path, help="also append each trace to this file")
++    serving.add_argument(
++        TRANSLATE_FLAG,
++        action="store_true",
++        default=os.environ.get(TRANSLATE_VARIABLE, "").strip() == "on",
++        help="offer each request the option to " + TRANSLATE + f"; or {TRANSLATE_VARIABLE}=on",
++    )
+     serving.add_argument(
+         "--agent-provider",
+         choices=["scripted", "openai", "azure"],
+@@ -676,12 +775,19 @@ def main(argv: list[str] | None = None) -> int:
+         if args.command == "compare":
+             return run_compare(args)
+         reranker = open_reranker if args.rerank else None
++        translation = None
++        if args.translate_question:
++            made = translated(args)
++            if isinstance(made, int):
++                return made
++            translation = made
+         if args.mode == "generated":
+-            return run_generated(args, reranker)
++            return run_generated(args, reranker, translation)
++        question = args.question if translation is None else translation.english
+         if annexes_of(args):
+-            answer = ask(args.question, args.root, reranker, args.corpus, annexes=True)
++            answer = ask(question, args.root, reranker, args.corpus, annexes=True)
+         else:
+-            answer = ask(args.question, args.root, reranker, args.corpus)
++            answer = ask(question, args.root, reranker, args.corpus)
+     except ModelError as error:
+         print(f"ERROR model unusable: {error}", file=sys.stderr)
+         print(f"Run: {RELOAD}", file=sys.stderr)
+@@ -693,7 +799,13 @@ def main(argv: list[str] | None = None) -> int:
+             fetch += f" --corpus {args.corpus.name}"
+         print(f"Run: {fetch}", file=sys.stderr)
+         return 1
+-    sys.stdout.write(answer.to_json() if args.json else render(answer))
++    if translation is None:
++        sys.stdout.write(answer.to_json() if args.json else render(answer))
++    elif args.json:
++        shown = {"translation": translation.as_dict(), **answer.as_dict()}
++        sys.stdout.write(json.dumps(shown, ensure_ascii=False, indent=2) + "\n")
++    else:
++        sys.stdout.write("\n".join(translation.lines()) + "\n\n" + render(answer))
+     return 0
+ 
+ 
+diff --git a/src/regcite/serve.py b/src/regcite/serve.py
+index e463b60..3a70ee9 100644
+--- a/src/regcite/serve.py
++++ b/src/regcite/serve.py
+@@ -1,7 +1,10 @@
+ """The web server: an HTTP API and a page that is only a client of it, in one process.
+ 
+-    POST /ask              {"question": "...", "mode": "extractive" | "agent" | "generated"}
+-                           -> answer and trace
++    POST /ask              {"question": "...", "mode": "extractive" | "agent" | "generated",
++                            "translate": false}
++                           -> answer and trace; with "translate": true (on a server started with
++                           --translate-question) the question is translated into English first,
++                           and the translation is in the response and on the page
+     GET  /healthz          the build's commit, the profile, its index, acts, passage count and
+                            digests; 503 without
+     GET  /                 the page, rendered here: a form and the answer, no JavaScript
+@@ -46,6 +49,7 @@ if TYPE_CHECKING:
+     from regcite.library import Library
+     from regcite.llm_providers import Generator
+     from regcite.providers import Provider
++    from regcite.translate import Translator
+ 
+ # No script runs, nothing loads from or posts to another origin, and the page cannot be framed.
+ POLICY = (
+@@ -76,11 +80,14 @@ MODES = ("extractive", "agent", "generated")
+ class Options:
+     """How the server was started. ``agent`` makes a fresh provider for each agent request, or is
+     None when agent mode is off. ``generator`` is the language model of generated mode, or None
+-    when it is off (``REGCITE_LLM_PROVIDER`` unset or ``none``)."""
++    when it is off (``REGCITE_LLM_PROVIDER`` unset or ``none``). ``translator``, when set, is
++    offered to each request: one that asks for it has its question translated into English
++    before anything else, and is answered on the English (A2b)."""
+ 
+     log_questions: bool = False
+     agent: "Callable[[], Provider] | None" = None
+     generator: "Generator | None" = None
++    translator: "Translator | None" = None
+     traces: trace.Traces = field(default_factory=trace.Traces)
+     metrics: observe.Metrics = field(default_factory=observe.Metrics)
+ 
+@@ -90,6 +97,7 @@ class Asked(BaseModel):
+ 
+     question: str = Field(min_length=1, max_length=MAX_QUESTION)
+     mode: Literal["extractive", "agent", "generated"] = "extractive"
++    translate: bool = False
+ 
+ 
+ class Unavailable(Exception):
+@@ -106,6 +114,7 @@ class Result:
+     answer: Answer
+     payload: dict[str, Any]
+     sentences: tuple[Any, ...] = ()  # generated mode: the model's sentences that survived
++    translation: Any = None  # a Translation, when the request asked for one
+ 
+ 
+ class Server:
+@@ -126,11 +135,17 @@ class Server:
+             self._library = Library(service.acts.values(), load)
+         return self._library
+ 
+-    def ask(self, question: str, mode: str) -> Result:
++    def ask(self, question: str, mode: str, translate: bool = False) -> Result:
+         """Answer one question and trace it: the one path of both the API and the page."""
+         service = self.service
+         if service is None:
+             raise Unavailable(503, "The corpus and its index are not loaded.")
++        if translate and self.options.translator is None:
++            raise Unavailable(
++                503,
++                "Question translation is off on this server: start it with --translate-question"
++                " and a configured model.",
++            )
+         if mode == "agent" and self.options.agent is None:
+             raise Unavailable(
+                 503, "Agent mode is off on this server: start it with --agent-provider."
+@@ -141,6 +156,18 @@ class Server:
+             )
+         request_id = uuid.uuid4().hex
+         started = datetime.now(UTC)
++        asked = question
++        translation = None
++        if translate:
++            from regcite.llm_providers import LLMProviderError
++
++            translator = self.options.translator
++            assert translator is not None  # noqa: S101 - checked above
++            try:
++                translation = translator(question)
++            except LLMProviderError as error:
++                raise Unavailable(502, f"The translation failed: {error}") from None
++            question = translation.english
+         agent: trace.AgentRun | None = None
+         generated: dict[str, Any] | None = None
+         sentences: tuple[Any, ...] = ()
+@@ -212,7 +239,7 @@ class Server:
+         traced = trace.build(
+             request_id=request_id,
+             started=started,
+-            question=question,
++            question=asked,
+             mode=mode,
+             answer=answer,
+             probe=probe,
+@@ -222,6 +249,15 @@ class Server:
+             agent=agent,
+             generated=generated,
+         )
++        if translation is not None:  # its text is the question's, so logged only as the question is
++            traced["translation"] = {
++                "model": translation.model,
++                "ms": round(translation.milliseconds, 3),
++                "prompt_tokens": translation.prompt_tokens,
++                "completion_tokens": translation.completion_tokens,
++                "english": translation.english if log_questions else None,
++            }
++            traced["timings_ms"]["translation"] = round(translation.milliseconds, 3)
+         self.options.traces.add(traced)
+         self.options.metrics.record(traced)
+         payload = {
+@@ -230,9 +266,10 @@ class Server:
+             "question_logged": log_questions,
+             "answer": answer.as_dict(),
+             **extra,
++            **({"translation": translation.as_dict()} if translation is not None else {}),
+             "trace": traced,
+         }
+-        return Result(answer, payload, sentences)
++        return Result(answer, payload, sentences, translation)
+ 
+     def modes(self) -> list[str]:
+         """The modes this server answers in: extractive always, the others when started so."""
+@@ -275,6 +312,7 @@ class Server:
+                 "load_ms": service.index_load_ms,
+             },
+             "modes": self.modes(),
++            **({"translation": "offered"} if self.options.translator is not None else {}),
+             "question_logging": self.options.log_questions,
+             "traces": {"held": len(self.options.traces), "bound": self.options.traces.size},
+         }
+@@ -317,7 +355,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
+     @app.post("/ask")
+     def ask(asked: Asked) -> JSONResponse:
+         try:
+-            result = server.ask(asked.question, asked.mode)
++            result = server.ask(asked.question, asked.mode, asked.translate)
+         except Unavailable as error:
+             raise HTTPException(error.status, error.detail) from None
+         return JSONResponse(result.payload)
+@@ -348,6 +386,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
+             "service": service,
+             "max_question": MAX_QUESTION,
+             "modes": server.modes(),
++            "translation_offered": server.options.translator is not None,
+             "log_questions": server.options.log_questions,
+             "ring_size": server.options.traces.size,
+         }
+@@ -362,6 +401,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
+         request: Request,
+         question: Annotated[str, Form()] = "",
+         mode: Annotated[str, Form()] = "extractive",
++        translate: Annotated[str, Form()] = "",
+     ) -> HTMLResponse:
+         if server.service is None:
+             return page(request, 503)
+@@ -372,7 +412,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
+                 request, 422, question=question, problem=f"At most {MAX_QUESTION} characters."
+             )
+         try:
+-            result = server.ask(question, mode)
++            result = server.ask(question, mode, translate == "on")
+         except Unavailable as error:
+             return page(request, error.status, question=question, problem=error.detail)
+         service = server.service
+@@ -395,6 +435,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
+             answer=answer,
+             claims=claims,
+             sentences=result.sentences,
++            translation=result.translation,
+             payload=result.payload,
+             produced=[model_line(answer), retrieval_line(answer), *search_lines(answer)],
+             considered=considered_lines(service, answer.search.considered),
+diff --git a/src/regcite/templates/page.css b/src/regcite/templates/page.css
+index e714439..e9a7a0a 100644
+--- a/src/regcite/templates/page.css
++++ b/src/regcite/templates/page.css
+@@ -11,7 +11,7 @@ fieldset { border: 1px solid #ccc; }
+ .claim, .refusal { border: 1px solid #ccc; border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
+ .refusal { border-color: #b36b00; }
+ .quote { white-space: pre-wrap; margin: 0.5rem 0; padding: 0.5rem 0.75rem; background: #f4f4f4; border-left: 3px solid #555; }
+-.where, .offsets, .line, .question { white-space: pre-wrap; margin: 0.25rem 0; }
++.where, .offsets, .line, .question, .translation { white-space: pre-wrap; margin: 0.25rem 0; }
+ .offsets, .caption { color: #555; font-size: 0.9rem; }
+ .around { white-space: pre-wrap; color: #333; }
+ .error { color: #8b0000; font-weight: bold; }
+diff --git a/src/regcite/templates/page.html b/src/regcite/templates/page.html
+index c181d03..2e39687 100644
+--- a/src/regcite/templates/page.html
++++ b/src/regcite/templates/page.html
+@@ -34,6 +34,9 @@ Start the server with: uv run regcite serve</p>
+ {% else %}
+ <input type="hidden" name="mode" value="extractive">
+ {% endif %}
++{% if translation_offered %}
++<label><input type="checkbox" name="translate" value="on"{% if translation %} checked{% endif %}> Not in English? Translate my question into English first (a language model does it; the translation is shown, and the quotes stay the act's English text)</label>
++{% endif %}
+ <button type="submit">Ask</button>
+ </form>
+ {% if log_questions %}
+@@ -44,7 +47,15 @@ written to its log.</p>
+ 
+ {% if answer %}
+ <section id="answer">
++{% if translation %}
++<p class="question">Asked: {{ translation.asked }}</p>
++<p class="translation">Searched for and answered as: {{ translation.english }}</p>
++<p class="caption">A machine translation of your question, by {{ translation.model }}. Check it: if it
++is not what you meant, the answer below is to another question. Only the question was translated;
++every quote is the act's English text.</p>
++{% else %}
+ <p class="question">Question: {{ answer.question }}</p>
++{% endif %}
+ 
+ {% if sentences %}
+ <h2>Generated answer</h2>
+diff --git a/src/regcite/translate.py b/src/regcite/translate.py
+new file mode 100644
+index 0000000..070709f
+--- /dev/null
++++ b/src/regcite/translate.py
+@@ -0,0 +1,147 @@
++"""Translate the question, never the evidence (A2b).
++
++A question asked in another language is turned into English by a language model before anything
++else happens. Retrieval, the extractive answerer, generated mode, the verifier and every refusal
++then run on the English question exactly as they do for a question typed in English. Every quote
++stays the act's English text, verified at its offsets: nothing the corpus says is translated.
++
++The translation is shown beside the answer, always, refusals included. A mistranslated question
++gets a correct answer to the wrong question, and that is only survivable if the asker can see what
++was searched for.
++
++Off unless asked for (``--translate-question`` on ``ask``, ``eval`` and ``serve``). It needs a
++configured model (``REGCITE_LLM_PROVIDER``); without one it is an error, never a silent skip.
++"""
++
++import time
++from collections.abc import Callable
++from dataclasses import asdict, dataclass
++from typing import Any, Protocol, TypeVar
++
++from regcite.llm_providers import PROVIDER_VARIABLE, Generator, LLMProviderError, NullProvider
++
++FLAG = "--translate-question"
++ENVIRONMENT = "REGCITE_TRANSLATE_QUESTION"  # serve only: the flag's default, for a container
++SYSTEM = (
++    "You translate a question about EU law into English, so that it can be searched for in the"
++    " English text of the acts. Reply with the English question only: do not answer it, explain"
++    " it or add anything. Keep the names and numbers of acts, articles, annexes and tables as they"
++    " are. Use the terms the English text of EU legislation uses. If the question is already in"
++    " English, reply with it unchanged."
++)
++LONGEST = 2000  # characters; a reply longer than this is not a translation of a question
++NOT_CONFIGURED = (
++    f"{FLAG} needs a language model to translate the question: set {PROVIDER_VARIABLE}=azure and"
++    " the REGCITE_AZURE_* variables, or =nvidia and NVIDIA_API_KEY. Nothing was translated."
++)
++_QUOTES = "\"'\u201c\u201d\u2018\u2019\u00ab\u00bb\u201e"  # straight, curly, guillemets, low
++
++
++class TranslationFailed(LLMProviderError):
++    """The model gave no usable translation. Nothing is answered rather than the original."""
++
++
++@dataclass(frozen=True)
++class Translation:
++    """The question as typed, and the English one that was searched for and answered."""
++
++    asked: str
++    english: str
++    model: str
++    prompt_tokens: int
++    completion_tokens: int
++    milliseconds: float
++
++    def as_dict(self) -> dict[str, Any]:
++        shown = asdict(self)
++        shown["milliseconds"] = round(self.milliseconds, 3)
++        return shown
++
++    def lines(self) -> list[str]:
++        """The terminal's form: printed above the answer, whatever the answer is."""
++        return [
++            f"Asked: {self.asked}",
++            f"Searched for and answered as (machine translation by {self.model}): {self.english}",
++            "The quotes below are the act's English text; the translation is of the question only.",
++        ]
++
++
++def model_label(model: Generator) -> str:
++    return f"{model.name}:{model.model}" if model.model else model.name
++
++
++def cleaned(reply: str) -> str:
++    """The reply as one line, without quotation marks around it."""
++    text = " ".join(reply.split())
++    while len(text) >= 2 and text[0] in _QUOTES and text[-1] in _QUOTES:
++        text = text[1:-1].strip()
++    return text
++
++
++def required(model: Generator | None) -> Generator:
++    """The model, if there is one to ask. Raises LLMProviderError, which says what to set."""
++    if model is None or isinstance(model, NullProvider):
++        raise LLMProviderError(NOT_CONFIGURED)
++    return model
++
++
++class Translator:
++    """Asks the model for each question. With ``remember``, once per distinct question, kept for
++    the run, so that two passes over the same questions search for the same English (an
++    evaluation); a server does not remember, so it holds no question."""
++
++    def __init__(self, model: Generator, remember: bool = True) -> None:
++        self.model = required(model)
++        self.remember = remember
++        self._made: dict[str, Translation] = {}
++
++    def __call__(self, question: str) -> Translation:
++        if question in self._made:
++            return self._made[question]
++        started = time.perf_counter()
++        completion = self.model.complete(SYSTEM, question)
++        milliseconds = (time.perf_counter() - started) * 1000
++        english = cleaned(completion.text)
++        if not english:
++            raise TranslationFailed(f"{model_label(self.model)} returned no translation")
++        if len(english) > LONGEST:
++            raise TranslationFailed(
++                f"{model_label(self.model)} returned {len(english)} characters, not a question"
++            )
++        made = Translation(
++            question,
++            english,
++            model_label(self.model),
++            completion.prompt_tokens,
++            completion.completion_tokens,
++            milliseconds,
++        )
++        if self.remember:
++            self._made[question] = made
++        return made
++
++    def made(self) -> list[Translation]:
++        """What was translated, one per distinct question, in the order first asked."""
++        return list(self._made.values())
++
++
++A = TypeVar("A", covariant=True)
++
++
++class Asks(Protocol[A]):
++    def ask(self, question: str) -> A: ...
++
++
++class Translating:
++    """An answerer that is asked the English translation of each question. The answerer itself is
++    the English one, unchanged; ``translations`` keeps what each question became, in order."""
++
++    def __init__(self, answerer: Asks[Any], translate: Callable[[str], Translation]) -> None:
++        self.answerer = answerer
++        self.translate = translate
++        self.translations: list[Translation] = []
++
++    def ask(self, question: str) -> Any:
++        made = self.translate(question)
++        self.translations.append(made)
++        return self.answerer.ask(made.english)
+diff --git a/tests/test_translate.py b/tests/test_translate.py
+new file mode 100644
+index 0000000..25553ce
+--- /dev/null
++++ b/tests/test_translate.py
+@@ -0,0 +1,400 @@
++"""Translate the question, never the evidence (A2b). With --translate-question a Swedish question
++is answered as its English counterpart is, and the translation is shown beside the answer; without
++it, the question is refused as before; with no configured model the flag is an error, never a
++silent skip. The model here is scripted: it translates by looking the question up in the
++committed Swedish set. Needs the English model (scripts/fetch_model.py)."""
++
++import importlib.util
++import json
++from collections.abc import Iterator
++from pathlib import Path
++from typing import Any
++
++import pytest
++import yaml
++from fastapi.testclient import TestClient
++
++from regcite import cli, serve
++from regcite.llm_providers import ScriptedProvider
++from regcite.page import Service, open_service
++from regcite.translate import (
++    NOT_CONFIGURED,
++    SYSTEM,
++    Translating,
++    TranslationFailed,
++    Translator,
++    cleaned,
++    required,
++)
++from tests.conftest import ROOT
++from tests.test_page import Page, toy
++
++SWEDISH = ROOT / "corpus" / "golden-sv.yaml"
++ENGLISH_SETS = (ROOT / "corpus" / "golden-set.yaml", ROOT / "corpus" / "golden-annex.yaml")
++# mrv-06: its required unit is MRV Article 7(2).
++WHEN_TO_MODIFY = "När måste ett företag ändra sin övervakningsplan?"
++# out-of-scope-01: refused in English too.
++PRICE = "Hur mycket kostar ETS-utsläppsrätterna för en överfart mellan Klaipeda och Karlshamn 2026?"
++
++
++def _items(path: Path) -> list[dict[str, Any]]:
++    items: list[dict[str, Any]] = yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
++    return items
++
++
++ENGLISH_OF: dict[str, str] = {
++    sv["question"]: en["question"]
++    for sv, en in zip(_items(SWEDISH), [i for p in ENGLISH_SETS for i in _items(p)], strict=True)
++}
++
++
++def by_the_set(system: str, user: str) -> str:
++    """A translator that knows only the committed set: the English question of each item."""
++    assert system == SYSTEM
++    return ENGLISH_OF[user]
++
++
++def scripted(n: int = 20) -> ScriptedProvider:
++    return ScriptedProvider([by_the_set] * n, name="scripted", model="translator")
++
++
++@pytest.fixture
++def no_model(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.delenv("REGCITE_LLM_PROVIDER", raising=False)
++
++
++@pytest.fixture
++def model(monkeypatch: pytest.MonkeyPatch) -> ScriptedProvider:
++    """The configured model, as cli.llm_provider would return it."""
++    chosen = scripted()
++    monkeypatch.setattr(cli, "llm_provider", lambda: chosen)
++    return chosen
++
++
++def run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
++    code = cli.main(list(argv))
++    out, err = capsys.readouterr()
++    return code, out, err
++
++
++# The translator.
++
++
++def test_the_reply_is_taken_as_one_line_without_quotation_marks() -> None:
++    assert cleaned('  "When must a company\n modify its monitoring plan?"  ') == (
++        "When must a company modify its monitoring plan?"
++    )
++    assert cleaned("“What is a voyage?”") == "What is a voyage?"
++
++
++@pytest.mark.parametrize("reply", ["", "   ", '""', "x" * 2001])
++def test_no_usable_translation_is_an_error_not_the_original(reply: str) -> None:
++    with pytest.raises(TranslationFailed):
++        Translator(ScriptedProvider([reply]))(WHEN_TO_MODIFY)
++
++
++def test_no_configured_model_is_refused_by_the_translator() -> None:
++    from regcite.llm_providers import LLMProviderError, NullProvider
++
++    for none in (None, NullProvider()):
++        with pytest.raises(LLMProviderError, match="--translate-question needs a language model"):
++            required(none)
++
++
++def test_an_evaluation_asks_once_per_question_a_server_every_time() -> None:
++    remembering = Translator(scripted())
++    remembering(WHEN_TO_MODIFY)
++    remembering(WHEN_TO_MODIFY)
++    assert len(remembering.model.asked) == 1  # type: ignore[attr-defined]
++    assert [t.asked for t in remembering.made()] == [WHEN_TO_MODIFY]
++    forgetting = Translator(scripted(), remember=False)
++    forgetting(WHEN_TO_MODIFY)
++    forgetting(WHEN_TO_MODIFY)
++    assert len(forgetting.model.asked) == 2  # type: ignore[attr-defined]
++    assert forgetting.made() == []
++
++
++def test_the_answerer_is_asked_the_english_and_nothing_else() -> None:
++    class Echo:
++        def __init__(self) -> None:
++            self.asked: list[str] = []
++
++        def ask(self, question: str) -> str:
++            self.asked.append(question)
++            return question
++
++    echo = Echo()
++    translating = Translating(echo, Translator(scripted()))
++    assert translating.ask(WHEN_TO_MODIFY) == ENGLISH_OF[WHEN_TO_MODIFY]
++    assert echo.asked == [ENGLISH_OF[WHEN_TO_MODIFY]]
++    assert translating.translations[0].asked == WHEN_TO_MODIFY
++
++
++# ask.
++
++
++def test_a_swedish_question_with_translation_answers_as_its_english_counterpart(
++    model: ScriptedProvider, capsys: pytest.CaptureFixture[str]
++) -> None:
++    code, out, err = run(capsys, "ask", WHEN_TO_MODIFY, "--translate-question", "--json")
++    assert code == 0, err
++    translated = json.loads(out)
++    code, out, _ = run(capsys, "ask", ENGLISH_OF[WHEN_TO_MODIFY], "--json")
++    assert code == 0
++    english = json.loads(out)
++    shown = translated.pop("translation")
++    assert translated == english  # the same answer, claim for claim, offset for offset
++    assert english["status"] == "answered"
++    assert any(c["path"].startswith("article 7(2)") for c in english["claims"])
++    assert shown["asked"] == WHEN_TO_MODIFY
++    assert shown["english"] == ENGLISH_OF[WHEN_TO_MODIFY]
++    assert shown["model"] == "scripted:translator"
++    assert model.asked == [(SYSTEM, WHEN_TO_MODIFY)]  # the question, and nothing of the acts
++
++
++def test_without_the_flag_a_swedish_question_is_still_refused_and_no_model_is_asked(
++    model: ScriptedProvider, capsys: pytest.CaptureFixture[str]
++) -> None:
++    code, out, _ = run(capsys, "ask", WHEN_TO_MODIFY, "--json")
++    assert code == 0
++    answer = json.loads(out)
++    assert answer["status"] == "refused"
++    assert answer["refusal"]["reason"] == "out_of_scope"
++    assert "translation" not in answer
++    assert model.asked == []
++
++
++def test_the_translation_is_printed_above_the_answer_and_above_a_refusal(
++    model: ScriptedProvider, capsys: pytest.CaptureFixture[str]
++) -> None:
++    code, out, _ = run(capsys, "ask", WHEN_TO_MODIFY, "--translate-question")
++    assert code == 0
++    head = out.split("\n\n", 1)[0]
++    assert f"Asked: {WHEN_TO_MODIFY}" in head
++    assert "answered as (machine translation by scripted:translator): " in head
++    assert ENGLISH_OF[WHEN_TO_MODIFY] in head
++    assert "Status: answered" in out
++    code, out, _ = run(capsys, "ask", PRICE, "--translate-question")
++    assert code == 0
++    assert f"Asked: {PRICE}" in out
++    assert ENGLISH_OF[PRICE] in out
++    assert "Refused:" in out
++
++
++@pytest.mark.usefixtures("no_model")
++@pytest.mark.parametrize(
++    "argv",
++    [
++        ["ask", WHEN_TO_MODIFY, "--translate-question"],
++        ["ask", WHEN_TO_MODIFY, "--translate-question", "--mode", "generated"],
++        ["eval", "--translate-question"],
++        ["serve", "--translate-question"],
++    ],
++)
++def test_with_no_configured_model_the_flag_is_a_clear_error(
++    argv: list[str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
++) -> None:
++    monkeypatch.setattr(serve, "run", lambda *a, **k: pytest.fail("a port was opened"))
++    code, out, err = run(capsys, *argv)
++    assert code == 1
++    assert NOT_CONFIGURED in err
++    assert "Status:" not in out
++    assert "Index loaded" not in out
++
++
++def test_a_failed_translation_answers_nothing(
++    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
++) -> None:
++    monkeypatch.setattr(cli, "llm_provider", lambda: ScriptedProvider([""]))
++    code, out, err = run(capsys, "ask", WHEN_TO_MODIFY, "--translate-question")
++    assert code == 1
++    assert "returned no translation" in err
++    assert out == ""
++
++
++@pytest.mark.parametrize("extra", [["--mode", "generated"], ["--write-baseline", "translated"]])
++def test_a_translated_evaluation_is_never_recorded_or_generated(
++    model: ScriptedProvider, capsys: pytest.CaptureFixture[str], extra: list[str]
++) -> None:
++    code, _, err = run(capsys, "eval", "--translate-question", *extra)
++    assert code == 2
++    assert "never recorded" in err
++    assert model.asked == []
++
++
++def test_a_translated_evaluation_lists_every_translation_and_is_not_gated(
++    model: ScriptedProvider, capsys: pytest.CaptureFixture[str], tmp_path: Path
++) -> None:
++    item = next(i for i in _items(SWEDISH) if i["id"] == "mrv-06")
++    golden = tmp_path / "golden.yaml"
++    golden.write_text(yaml.safe_dump({"version": 1, "items": [item]}, allow_unicode=True), "utf-8")
++    code, out, err = run(
++        capsys, "eval", "--translate-question", "--golden", str(golden), "--out", str(tmp_path)
++    )
++    assert code == 0, err
++    assert "1/1 items passed" in out
++    assert f"- {WHEN_TO_MODIFY}\n  -> {ENGLISH_OF[WHEN_TO_MODIFY]}" in out
++    assert "Gate: not run on translated questions" in out
++    assert len(model.asked) == 1  # both variants searched for the same English
++
++
++def test_a_perfect_translation_gives_every_item_the_english_result(tmp_path: Path) -> None:
++    """All 17: a translator that returns each item's English question reproduces the English run
++    item for item, cites included. What a real model's run differs by is then its translation's."""
++    from regcite.answer import Answerer, hybrid_loader, load_acts
++    from regcite.evaluate import evaluate
++    from regcite.profiles import DEFAULT, PROFILES
++
++    a2 = _script().A2
++    chosen = PROFILES[DEFAULT]
++    outcomes: dict[str, list[tuple[str, bool, str, tuple[Any, ...]]]] = {"en": [], "sv": []}
++    for annexes in (False, True):
++        acts = {a.celex: a for a in load_acts(ROOT, chosen, annexes=annexes)}
++        answerer = Answerer(acts.values(), hybrid_loader(chosen), None, chosen.naming)
++        for language in outcomes:
++            items = [i for i in a2.items_of(language) if i["annexes"] == annexes]
++            golden = a2.golden_file(items, tmp_path, f"{language}-{annexes}")
++            asked = answerer if language == "en" else Translating(answerer, Translator(scripted()))
++            outcomes[language] += [
++                (r.id, r.passed, r.status, r.cited) for r in evaluate(golden, acts, asked).items
++            ]
++    assert outcomes["sv"] == outcomes["en"]
++    assert sum(passed for _, passed, _, _ in outcomes["en"]) == 16
++
++
++# serve: the API and the page.
++
++
++@pytest.fixture(scope="module")
++def service() -> Service:
++    return open_service(ROOT, toy)
++
++
++@pytest.fixture
++def offered(service: Service) -> Iterator[TestClient]:
++    options = serve.Options(translator=Translator(scripted(), remember=False))
++    with TestClient(serve.web_app(service, options)) as client:
++        yield client
++
++
++@pytest.fixture
++def plain(service: Service) -> Iterator[TestClient]:
++    with TestClient(serve.web_app(service)) as client:
++        yield client
++
++
++def test_the_api_answers_the_translation_and_returns_it(
++    offered: TestClient, plain: TestClient
++) -> None:
++    body = offered.post("/ask", json={"question": WHEN_TO_MODIFY, "translate": True}).json()
++    english = plain.post("/ask", json={"question": ENGLISH_OF[WHEN_TO_MODIFY]}).json()
++    assert body["answer"] == english["answer"]
++    assert body["translation"]["asked"] == WHEN_TO_MODIFY
++    assert body["translation"]["english"] == ENGLISH_OF[WHEN_TO_MODIFY]
++    traced = body["trace"]["translation"]
++    assert traced["model"] == "scripted:translator"
++    assert traced["english"] is None  # the question's text is not logged, nor its translation
++    assert "translation" in body["trace"]["timings_ms"]
++
++
++def test_a_request_that_does_not_ask_is_answered_as_before(
++    offered: TestClient, plain: TestClient
++) -> None:
++    body = offered.post("/ask", json={"question": WHEN_TO_MODIFY}).json()
++    assert "translation" not in body
++    assert "translation" not in body["trace"]
++    assert body["answer"]["refusal"]["reason"] == "out_of_scope"
++    before = plain.post("/ask", json={"question": WHEN_TO_MODIFY}).json()
++    assert body["answer"] == before["answer"]
++    assert "translation" not in plain.get("/healthz").json()
++    assert offered.get("/healthz").json()["translation"] == "offered"
++
++
++def test_a_server_without_translation_says_so(plain: TestClient) -> None:
++    response = plain.post("/ask", json={"question": WHEN_TO_MODIFY, "translate": True})
++    assert response.status_code == 503
++    assert "--translate-question" in response.json()["detail"]
++
++
++def test_the_page_offers_the_translation_only_when_the_server_does(
++    offered: TestClient, plain: TestClient
++) -> None:
++    def boxes(client: TestClient) -> list[dict[str, str | None]]:
++        page = Page(client.get("/").text)
++        return [a for tag, a in page.forms[0]["fields"] if a.get("name") == "translate"]
++
++    assert boxes(plain) == []
++    [box] = boxes(offered)
++    assert box["type"] == "checkbox"
++    assert "checked" not in box  # asked for, never assumed
++
++
++def test_the_page_shows_the_translation_beside_the_answer(offered: TestClient) -> None:
++    response = offered.post(
++        "/",
++        data={"question": WHEN_TO_MODIFY, "mode": "extractive", "translate": "on"},
++    )
++    assert response.status_code == 200
++    page = Page(response.text)
++    lines = page.text("p")
++    assert f"Asked: {WHEN_TO_MODIFY}" in lines
++    assert f"Searched for and answered as: {ENGLISH_OF[WHEN_TO_MODIFY]}" in lines
++    assert any("machine translation of your question" in line for line in lines)
++    unticked = Page(offered.post("/", data={"question": WHEN_TO_MODIFY}).text)
++    assert f"Question: {WHEN_TO_MODIFY}" in unticked.text("p")
++    assert not any(line.startswith("Searched for and answered as") for line in unticked.text("p"))
++
++
++def test_a_failed_translation_is_a_502_and_answers_nothing(service: Service) -> None:
++    options = serve.Options(translator=Translator(ScriptedProvider([""]), remember=False))
++    with TestClient(serve.web_app(service, options)) as client:
++        response = client.post("/ask", json={"question": WHEN_TO_MODIFY, "translate": True})
++    assert response.status_code == 502
++    assert "translation failed" in response.json()["detail"]
++
++
++def test_the_tokens_of_a_translation_are_recorded() -> None:
++    provider = ScriptedProvider([ENGLISH_OF[WHEN_TO_MODIFY]], tokens=(41, 9))
++    made = Translator(provider)(WHEN_TO_MODIFY)
++    assert (made.prompt_tokens, made.completion_tokens) == (41, 9)
++
++
++# The record of the run on a real model (scripts/translate_sv.py --run) and the doc made from it.
++# Only what holds whatever the model translated: the translations themselves are what it said.
++
++RECORD = ROOT / "corpus" / "swedish-translated.json"
++
++
++def _script() -> Any:
++    spec = importlib.util.spec_from_file_location(
++        "translate_sv", ROOT / "scripts" / "translate_sv.py"
++    )
++    assert spec is not None
++    assert spec.loader is not None
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++def test_the_record_holds_what_translation_cannot_change() -> None:
++    record = json.loads(RECORD.read_text(encoding="utf-8"))
++    assert record["system_prompt"] == SYSTEM
++    assert record["translator"] not in ("", "none", "scripted")
++    configurations = record["configurations"]
++    assert configurations["en"]["items_passed"] == [16, 17]  # the English path, unchanged
++    typed = configurations["sv"]["items"]
++    assert [i for i in typed if i["answerable"] and i["passed"]] == []  # still refused, as in A2
++    for name, configuration in configurations.items():
++        verified, displayed = configuration["citations_verified"]
++        assert verified == displayed, name  # every quote shown is the act's text, translated or not
++    translated = configurations["sv-translated"]["items"]
++    assert [i["id"] for i in translated] == [i["id"] for i in configurations["en"]["items"]]
++    for item in translated:
++        assert item["translation"]["english"].strip(), item["id"]
++        assert item["question"] in ENGLISH_OF, item["id"]  # the committed Swedish, as asked
++    assert configurations["sv-translated"]["translation_tokens"] > 0
++
++
++def test_the_doc_is_the_translated_record() -> None:
++    found, wanted = _script().current_block()
++    assert found == wanted

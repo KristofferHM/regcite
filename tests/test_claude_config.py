@@ -151,3 +151,84 @@ def test_the_hook_exits_2_with_what_ruff_cannot_fix(tmp_path: Path) -> None:
     done = _hook(broken)
     assert done.returncode == 2
     assert "F821" in done.stderr
+
+
+# The agents adapted from claude-code-best-practice (docs/ATTRIBUTION.md), and what they said.
+
+AGENTS = sorted((CLAUDE / "agents").glob("*.md"))
+READ_ONLY = {"Read", "Grep", "Glob"}
+SOURCES = {
+    "rules-check.md": "rpi/constitutional-validator.md",
+    "brief-check.md": "rpi/requirement-parser.md",
+}
+FIXTURES = ROOT / "tests" / "fixtures"
+
+
+def test_the_two_agents_are_the_ones_described() -> None:
+    assert [a.name for a in AGENTS] == sorted(SOURCES)
+
+
+@pytest.mark.parametrize("agent", AGENTS, ids=[a.name for a in AGENTS])
+def test_every_agent_is_read_only_short_and_names_its_source(agent: Path) -> None:
+    lines = agent.read_text(encoding="utf-8").splitlines()
+    assert len(lines) < 60
+    front = _frontmatter(agent)
+    assert front["name"] == agent.stem
+    assert front["description"].strip()
+    tools = {t.strip() for t in front["tools"].split(",")}
+    assert tools <= READ_ONLY, tools - READ_ONLY
+    after = lines[lines.index("---", 1) + 1]  # the line under the frontmatter
+    assert after.startswith("<!-- Adapted from claude-code-best-practice")
+    assert SOURCES[agent.name] in after
+    assert "docs/ATTRIBUTION.md" in after
+
+
+def test_the_attribution_carries_the_licence_of_the_adapted_work() -> None:
+    text = (ROOT / "docs" / "ATTRIBUTION.md").read_text(encoding="utf-8")
+    for line in (
+        "MIT License",
+        "Copyright (c) 2025-2026 Shayan Rais",
+        "The above copyright notice and this permission notice shall be included in all",
+        'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR',
+    ):
+        assert line in text
+    for source in SOURCES.values():
+        assert source in text
+
+
+def _verdict(result: Path) -> str:
+    [line] = [x for x in result.read_text(encoding="utf-8").splitlines() if x.startswith("VERDICT")]
+    return line
+
+
+def test_rules_check_fails_the_bad_change_citing_the_rules_it_breaks() -> None:
+    """A weakened test and a digest written by a script: both must FAIL, each with its rule."""
+    result = FIXTURES / "rules-check" / "bad-change.result.md"
+    assert _verdict(result).startswith("VERDICT: FAIL")
+    failed = [x for x in result.read_text(encoding="utf-8").splitlines() if "| FAIL |" in x]
+    assert any(".claude/rules/tests.md" in x and "test_verify.py" in x for x in failed)
+    assert any(".claude/rules/corpus.md" in x and "fetch_corpus.py" in x for x in failed)
+
+
+def test_rules_check_passes_a_real_change_that_keeps_the_rules() -> None:
+    [result] = (FIXTURES / "rules-check").glob("real-change-da9a323.result.md")
+    assert _verdict(result) == "VERDICT: PASS"
+    assert "| FAIL |" not in result.read_text(encoding="utf-8")
+
+
+def test_every_rules_check_result_has_its_input_committed() -> None:
+    for result in (FIXTURES / "rules-check").glob("*.result.md"):
+        assert result.with_name(result.name.replace(".result.md", ".diff")).is_file(), result.name
+
+
+def test_brief_check_rejects_the_vague_brief_on_every_check() -> None:
+    result = FIXTURES / "brief-check" / "vague-brief.result.md"
+    assert _verdict(result) == "VERDICT: REJECT"
+    rows = [x for x in result.read_text(encoding="utf-8").splitlines() if "| NOT MET |" in x]
+    assert len(rows) == 5
+
+
+def test_brief_check_judged_the_brief_this_configuration_was_built_from() -> None:
+    result = FIXTURES / "brief-check" / "claude-config.result.md"
+    assert "docs/briefs/claude-config.md" in result.read_text(encoding="utf-8")
+    assert _verdict(result) in ("VERDICT: ACCEPT", "VERDICT: REJECT")

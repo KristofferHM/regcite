@@ -1,0 +1,163 @@
+commit da9a323362854bee255ed4f3198938c5b9cb8470
+Author: Kristoffer Harr <76737850+KristofferHM@users.noreply.github.com>
+Date:   Thu Dec 17 12:45:42 2026 +0100
+
+    fix(translate): a translated eval still fails on an unverified quote (ADR 0005)
+    
+    `eval --translate-question` returned 0 before the gate, and the check that every displayed quote
+    verifies lived only inside gate(), so a translated run could pass with a quote that does not
+    verify. ADR 0005: unverified displayed quotes always fail. The check is now unverified_quotes(),
+    used by gate() and by the translated path, which still skips the baseline comparison (a model's
+    translation drifts) and exits 3 with GATE FAILED on an unverified quote. The test was written first
+    and failed (exit 0) before the change.
+    
+    README and EVALUATION.md still said nothing ships for Swedish, beside the shipped flag; rewritten.
+    
+    Found by the rules-check agent on 7031a17 (next commit).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/README.md b/README.md
+index 0528119..6be2f80 100644
+--- a/README.md
++++ b/README.md
+@@ -88,7 +88,7 @@ uv run regcite serve --corpus reach                      # GET /healthz names th
+ 
+ ### Questions in Swedish: translated first, on request
+ 
+-Asked in Swedish, the 15 answerable golden questions are all refused, with the English embedding model or with either multilingual one fastembed offers. A multilingual model ranks the right articles better (recall@10 from 0.222 to 0.300 with the small model, 0.567 with one too large for the image, against 0.744 for English questions), but the answer path decides scope and support on English words, so it refuses a Swedish question before reading any ranking. No flag ships. Quotes are never translated. [docs/SWEDISH.md](docs/SWEDISH.md) has the six configurations, the pinned models and what would close the gap.
++Asked in Swedish, the 15 answerable golden questions are all refused, with the English embedding model or with either multilingual one fastembed offers. A multilingual model ranks the right articles better (recall@10 from 0.222 to 0.300 with the small model, 0.567 with one too large for the image, against 0.744 for English questions), but the answer path decides scope and support on English words, so it refuses a Swedish question before reading any ranking. No multilingual model ships; translating the question does (below). Quotes are never translated. [docs/SWEDISH.md](docs/SWEDISH.md) has the six configurations, the pinned models and what would close the gap.
+ 
+ `--translate-question` (on `ask`, `eval` and `serve`; off by default, needs `REGCITE_LLM_PROVIDER`) has a language model translate the question into English before anything else. The English pipeline then runs unchanged, every quote stays the act's English text, and the translation is always shown beside the answer, refusals included, so a mistranslation is visible to the asker. Measured with `azure:chat` on the 17 Swedish items it raises items passed from 2/17 to 7/17, against 16/17 for English: the losses are fair translations that use other words than the act's (*amend* for *modify*, *journey* for *voyage*), which the extractive answerer does not bridge. [docs/SWEDISH.md](docs/SWEDISH.md#translated-first-a2b---translate-question) has every translation of the Swedish set verbatim and what translation does not fix.
+ 
+diff --git a/docs/EVALUATION.md b/docs/EVALUATION.md
+index 54c1383..827c3f1 100644
+--- a/docs/EVALUATION.md
++++ b/docs/EVALUATION.md
+@@ -232,5 +232,10 @@ The 17 items asked in Swedish ([`corpus/golden-sv.yaml`](../corpus/golden-sv.yam
+ not yet reviewed, cites unchanged) on the English embedding model and on two multilingual ones:
+ retrieval improves but does not reach English (hybrid recall@10 0.300 with the small model, 0.567 with
+ a larger one, against 0.744), and the extractive answer path refuses all 15 answerable Swedish
+-questions with every model, because its scope check is on English words. Nothing ships; the English
+-numbers above are unchanged. [SWEDISH.md](SWEDISH.md).
++questions with every model, because its scope check is on English words. No multilingual model ships;
++the English numbers above are unchanged. Translating the question first (A2b,
++`--translate-question`, off by default) raises Swedish from 2/17 to 7/17 items passed against 16/17
++for English on the same run (2026-12-16, commit 7031a17, `azure:chat`), every displayed quote
++verified; a translated `eval` is not compared with the baseline,
++but an unverified quote still fails it. [SWEDISH.md](SWEDISH.md), record
++[`corpus/swedish-translated.json`](../corpus/swedish-translated.json).
+diff --git a/src/regcite/cli.py b/src/regcite/cli.py
+index 1b0f566..097febd 100644
+--- a/src/regcite/cli.py
++++ b/src/regcite/cli.py
+@@ -16,7 +16,15 @@ from typing import TYPE_CHECKING
+ 
+ from regcite.answer import Answer, Answerer, ask, hybrid_loader, load_acts, render
+ from regcite.corpus import CorpusError
+-from regcite.evaluate import Comparison, Variant, baseline_of, evaluate, gate, report
++from regcite.evaluate import (
++    Comparison,
++    Variant,
++    baseline_of,
++    evaluate,
++    gate,
++    report,
++    unverified_quotes,
++)
+ from regcite.generate import GeneratedAnswerer, render_generation
+ from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
+ from regcite.llm_providers import (
+@@ -315,8 +323,16 @@ def run_evaluation(args: argparse.Namespace) -> int:
+         path.write_bytes((json.dumps(baseline, indent=2) + "\n").encode("utf-8"))
+         print(f"Baseline written to {path}. Review it as its own change.")
+         return 0
+-    if translate is not None:
+-        print("Gate: not run on translated questions (a model's translation drifts).")
++    if translate is not None:  # no baseline comparison, but an unverified quote still fails
++        problems = unverified_quotes(run)
++        for problem in problems:
++            print(f"GATE FAILED {problem}", file=sys.stderr)
++        if problems:
++            return 3
++        print(
++            "Gate: not run on translated questions (a model's translation drifts); every displayed"
++            " quote verified."
++        )
+         return 0
+     if args.no_gate:
+         print("Gate: not run.")
+diff --git a/src/regcite/evaluate.py b/src/regcite/evaluate.py
+index adb376d..ec91a50 100644
+--- a/src/regcite/evaluate.py
++++ b/src/regcite/evaluate.py
+@@ -589,13 +589,19 @@ def baseline_of(run: Run, measured_on: str, commit: str, reason: str) -> dict[st
+     }
+ 
+ 
+-def gate(run: Run, baseline: Mapping[str, Any]) -> list[str]:
+-    """Why the run fails against the baseline; empty when it does not. The tolerance is zero."""
+-    problems = [
++def unverified_quotes(run: Run) -> list[str]:
++    """Each item that displayed a quote that does not verify: a failure with or without a baseline
++    (ADR 0005)."""
++    return [
+         f"{r.id}: {r.displayed - r.verified} displayed quote(s) do not verify"
+         for r in run.items
+         if r.verified != r.displayed
+     ]
++
++
++def gate(run: Run, baseline: Mapping[str, Any]) -> list[str]:
++    """Why the run fails against the baseline; empty when it does not. The tolerance is zero."""
++    problems = unverified_quotes(run)
+     try:
+         was_inputs, was_metrics = dict(baseline["inputs"]), dict(baseline["metrics"])
+         was_values = {name: m["value"] for name, m in was_metrics.items()}
+diff --git a/tests/test_translate.py b/tests/test_translate.py
+index 25553ce..3937f3c 100644
+--- a/tests/test_translate.py
++++ b/tests/test_translate.py
+@@ -4,6 +4,7 @@ it, the question is refused as before; with no configured model the flag is an e
+ silent skip. The model here is scripted: it translates by looking the question up in the
+ committed Swedish set. Needs the English model (scripts/fetch_model.py)."""
+ 
++import dataclasses
+ import importlib.util
+ import json
+ from collections.abc import Iterator
+@@ -262,6 +263,34 @@ def test_a_perfect_translation_gives_every_item_the_english_result(tmp_path: Pat
+     assert sum(passed for _, passed, _, _ in outcomes["en"]) == 16
+ 
+ 
++def test_a_translated_evaluation_still_fails_on_an_unverified_quote(
++    model: ScriptedProvider,
++    capsys: pytest.CaptureFixture[str],
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    """ADR 0005: unverified displayed quotes always fail, translated or not. The comparison with
++    the baseline is skipped for translated questions; this check is not (found by rules-check)."""
++    from regcite.evaluate import evaluate as real
++
++    def one_quote_unverified(*args: Any, **kwargs: Any) -> Any:
++        run = real(*args, **kwargs)
++        first = run.items[0]
++        assert first.displayed > 0
++        tampered = dataclasses.replace(first, verified=first.displayed - 1)
++        return dataclasses.replace(run, items=(tampered, *run.items[1:]))
++
++    monkeypatch.setattr(cli, "evaluate", one_quote_unverified)
++    item = next(i for i in _items(SWEDISH) if i["id"] == "mrv-06")
++    golden = tmp_path / "golden.yaml"
++    golden.write_text(yaml.safe_dump({"version": 1, "items": [item]}, allow_unicode=True), "utf-8")
++    code, _, err = run(
++        capsys, "eval", "--translate-question", "--golden", str(golden), "--out", str(tmp_path)
++    )
++    assert code == 3
++    assert "GATE FAILED mrv-06: 1 displayed quote(s) do not verify" in err
++
++
+ # serve: the API and the page.
+ 
+ 
