@@ -34,12 +34,11 @@
 
 **Live:** <https://regcite.thankfulgrass-0c0dbf29.swedencentral.azurecontainerapps.io> — Azure Container Apps, one replica
 maximum, scaled to zero when idle, so the first request after a quiet spell takes about 30 seconds (30.7 s measured on
-12 Dec 2026; 0.25 s warm). Verified on the
-deployed instance on 4 Dec 2026: `/healthz` reported 1,132 passages across the three acts; "What must the monitoring
-plan contain?" returned 35 quotes each with its CELEX, article path and character offsets; "How much does an EU
-allowance cost in 2026?" was refused as out of scope, naming what was searched; `POST /ask` returned the same answer
-with a JSON trace (retrieval 12.9 ms, extraction 1.8 ms, verification 3.6 ms, total 18.3 ms, 35/35 quotes verified,
-no question text in the trace) and `GET /trace/{id}` served it back. The page is a client of that same endpoint.
+12 Dec 2026; 0.25 s warm). Verified from outside on 17 Dec 2026, at commit `e95be41`, revision `regcite--0000015`
+([DEPLOYED.md](docs/DEPLOYED.md)): `/healthz` reported 1,132 passages across the three acts; "What must a monitoring
+plan contain?" returned 35 quotes, 35/35 verified, each with its CELEX, article path and character offsets; "How much
+does an allowance cost?" was refused as out of scope, naming what was searched; one generated-mode question was
+answered through `azure:chat` with both its quotes verified; `/metrics` answered. The page is a client of `POST /ask`.
 
 RegCite answers operational questions about EU energy and freight regulation (EU ETS maritime, MRV, FuelEU Maritime). Every answer cites the article and a quote checked verbatim against the source; when evidence is thin, it refuses. Retrieval and answer quality are measured against an owner-written golden set that gates CI.
 
