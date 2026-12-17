@@ -589,13 +589,19 @@ def baseline_of(run: Run, measured_on: str, commit: str, reason: str) -> dict[st
     }
 
 
-def gate(run: Run, baseline: Mapping[str, Any]) -> list[str]:
-    """Why the run fails against the baseline; empty when it does not. The tolerance is zero."""
-    problems = [
+def unverified_quotes(run: Run) -> list[str]:
+    """Each item that displayed a quote that does not verify: a failure with or without a baseline
+    (ADR 0005)."""
+    return [
         f"{r.id}: {r.displayed - r.verified} displayed quote(s) do not verify"
         for r in run.items
         if r.verified != r.displayed
     ]
+
+
+def gate(run: Run, baseline: Mapping[str, Any]) -> list[str]:
+    """Why the run fails against the baseline; empty when it does not. The tolerance is zero."""
+    problems = unverified_quotes(run)
     try:
         was_inputs, was_metrics = dict(baseline["inputs"]), dict(baseline["metrics"])
         was_values = {name: m["value"] for name, m in was_metrics.items()}

@@ -232,5 +232,10 @@ The 17 items asked in Swedish ([`corpus/golden-sv.yaml`](../corpus/golden-sv.yam
 not yet reviewed, cites unchanged) on the English embedding model and on two multilingual ones:
 retrieval improves but does not reach English (hybrid recall@10 0.300 with the small model, 0.567 with
 a larger one, against 0.744), and the extractive answer path refuses all 15 answerable Swedish
-questions with every model, because its scope check is on English words. Nothing ships; the English
-numbers above are unchanged. [SWEDISH.md](SWEDISH.md).
+questions with every model, because its scope check is on English words. No multilingual model ships;
+the English numbers above are unchanged. Translating the question first (A2b,
+`--translate-question`, off by default) raises Swedish from 2/17 to 7/17 items passed against 16/17
+for English on the same run (2026-12-16, commit 7031a17, `azure:chat`), every displayed quote
+verified; a translated `eval` is not compared with the baseline,
+but an unverified quote still fails it. [SWEDISH.md](SWEDISH.md), record
+[`corpus/swedish-translated.json`](../corpus/swedish-translated.json).

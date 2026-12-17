@@ -4,6 +4,7 @@ it, the question is refused as before; with no configured model the flag is an e
 silent skip. The model here is scripted: it translates by looking the question up in the
 committed Swedish set. Needs the English model (scripts/fetch_model.py)."""
 
+import dataclasses
 import importlib.util
 import json
 from collections.abc import Iterator
@@ -260,6 +261,34 @@ def test_a_perfect_translation_gives_every_item_the_english_result(tmp_path: Pat
             ]
     assert outcomes["sv"] == outcomes["en"]
     assert sum(passed for _, passed, _, _ in outcomes["en"]) == 16
+
+
+def test_a_translated_evaluation_still_fails_on_an_unverified_quote(
+    model: ScriptedProvider,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR 0005: unverified displayed quotes always fail, translated or not. The comparison with
+    the baseline is skipped for translated questions; this check is not (found by rules-check)."""
+    from regcite.evaluate import evaluate as real
+
+    def one_quote_unverified(*args: Any, **kwargs: Any) -> Any:
+        run = real(*args, **kwargs)
+        first = run.items[0]
+        assert first.displayed > 0
+        tampered = dataclasses.replace(first, verified=first.displayed - 1)
+        return dataclasses.replace(run, items=(tampered, *run.items[1:]))
+
+    monkeypatch.setattr(cli, "evaluate", one_quote_unverified)
+    item = next(i for i in _items(SWEDISH) if i["id"] == "mrv-06")
+    golden = tmp_path / "golden.yaml"
+    golden.write_text(yaml.safe_dump({"version": 1, "items": [item]}, allow_unicode=True), "utf-8")
+    code, _, err = run(
+        capsys, "eval", "--translate-question", "--golden", str(golden), "--out", str(tmp_path)
+    )
+    assert code == 3
+    assert "GATE FAILED mrv-06: 1 displayed quote(s) do not verify" in err
 
 
 # serve: the API and the page.

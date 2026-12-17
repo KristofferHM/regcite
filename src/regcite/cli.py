@@ -16,7 +16,15 @@ from typing import TYPE_CHECKING
 
 from regcite.answer import Answer, Answerer, ask, hybrid_loader, load_acts, render
 from regcite.corpus import CorpusError
-from regcite.evaluate import Comparison, Variant, baseline_of, evaluate, gate, report
+from regcite.evaluate import (
+    Comparison,
+    Variant,
+    baseline_of,
+    evaluate,
+    gate,
+    report,
+    unverified_quotes,
+)
 from regcite.generate import GeneratedAnswerer, render_generation
 from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
 from regcite.llm_providers import (
@@ -315,8 +323,16 @@ def run_evaluation(args: argparse.Namespace) -> int:
         path.write_bytes((json.dumps(baseline, indent=2) + "\n").encode("utf-8"))
         print(f"Baseline written to {path}. Review it as its own change.")
         return 0
-    if translate is not None:
-        print("Gate: not run on translated questions (a model's translation drifts).")
+    if translate is not None:  # no baseline comparison, but an unverified quote still fails
+        problems = unverified_quotes(run)
+        for problem in problems:
+            print(f"GATE FAILED {problem}", file=sys.stderr)
+        if problems:
+            return 3
+        print(
+            "Gate: not run on translated questions (a model's translation drifts); every displayed"
+            " quote verified."
+        )
         return 0
     if args.no_gate:
         print("Gate: not run.")
