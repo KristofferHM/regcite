@@ -64,3 +64,6 @@ files = ["src", "scripts", "tests"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = [
+    "live: asks a real Azure AI Search service; skipped unless REGCITE_SEARCH_* is set, never in CI",
+]

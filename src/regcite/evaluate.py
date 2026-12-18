@@ -371,7 +371,8 @@ def report(run: Run, compared: "Comparison | None" = None) -> str:
     passed = sum(r.passed for r in results)
     lines = ["# Evaluation of the golden set", ""]
     lines.append(
-        f"{passed}/{len(results)} items passed. Retrieval: {run.inputs['retrieval']}."
+        f"{passed}/{len(results)} items passed. Retrieval: {run.inputs['retrieval']}"
+        f"{f' by {by}' if (by := run.inputs.get('retriever')) else ''}."
         " No language model. Passing means every grade-2 unit was cited (or, for an unanswerable"
         " item, that it was refused); it does not judge the wording or the completeness."
     )

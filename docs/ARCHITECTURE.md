@@ -11,7 +11,7 @@ OFFLINE
                             v                  v
                      article store        index writer
                      (exact text)        /            \
-                                  SQLite+vectors   Azure AI Search
+                              in memory (default)  Azure AI Search
 
 ONLINE
  question -> scope check -> lexical --+
@@ -122,9 +122,18 @@ the model's sentences as its words, beside the verified quotes they rest on.
 
 ## Index
 
-ASSUMPTION: the corpus is at most 3,000 chunks and fits one 50 MB free index; RC-02's count and an RC-23 trial upload confirm it.
+Two indexes sit behind `Retriever` (`src/regcite/retriever.py`, [ADR 0012](adr/0012-retriever-seam.md)), selected by `REGCITE_RETRIEVER`. Any value it does not know is an error.
 
-Both sit behind `Retriever`: `LocalIndex` (SQLite FTS5 plus exact vector search) and `AzureSearchIndex` (BM25 plus vector, Free tier). Fusion and reranking happen in RegCite, so there is one behaviour to evaluate.
+| `REGCITE_RETRIEVER` | Ranks with | Fuses | Needs |
+|---|---|---|---|
+| `local` (default) | BM25 and exact vector search, in memory (`search.py`, `dense.py`) | RegCite (`hybrid.py`) | nothing |
+| `azure-search` | Azure AI Search: full text and HNSW over the same local vectors (`azure_search.py`) | the service, in one request | `REGCITE_SEARCH_ENDPOINT` (https), `REGCITE_SEARCH_QUERY_KEY`, and an index built by `scripts/azure_search_index.py` |
+
+`azure-search` gives candidates only: the service returns keys and scores, hits are built from the pinned passages, and quotes are verified against the pinned text in the image. It never falls back: a failure is a 502 from the API and an error from the command line. `GET /healthz` names the retriever the process opened, and each trace the one that served the request (`local` for definitions and lookups, which the in-memory lexical index always answers). Reranking, off by default, happens in RegCite for both.
+
+**The live app runs `local`.** The adapter passes the contract suite against a fake of the REST API; it has not been run against the real service, so its ranking quality is unmeasured.
+
+Size, from `uv run python scripts/azure_search_index.py --dry-run` on 2026-12-18: the default corpus is 1,132 passages and a 6.48 MB upload, `maritime-wide` 4,192 passages and 23.64 MB (`--corpus maritime-wide`). The script stops above 40 MB. ASSUMPTION: either fits the 50 MB Free index; the size the service reports after a real upload confirms it.
 
 ## Deployment
 
@@ -135,7 +144,7 @@ Both sit behind `Retriever`: `LocalIndex` (SQLite FTS5 plus exact vector search)
     ACR (image, built      |     app: min 0, max 1 replica
     pinned corpus,         +-- no index volume needed: the image carries its vectors,
     no index)              |   built from the pinned text with digests checked at build
-                           +-- AI Search (Free; stretch)
+                           +-- AI Search (Free; not used by the app)
                            +-- Azure OpenAI (optional)
                            +-- Log Analytics (daily cap)
                            +-- Budget alert
@@ -147,7 +156,7 @@ an earlier draft of this diagram said `rg-regcite`, which nothing creates. The d
 digest; CI still builds and publishes to GHCR, which `deploy/azure-deploy.sh` pins. The image carries the corpus and
 its vectors, so no mount is used today.
 
-The original plan, kept for RC-23: a setup job fetches and indexes into an Azure Files mount, which also holds the text for quote verification. With stretch story RC-23, AI Search holds both instead. ASSUMPTION: account credit covers Azure Files and SQLite reads work on the mount (opened read-only); the price page and an RC-19 smoke test confirm.
+The original plan, an Azure Files mount holding the index and the text, was dropped: the image carries both ([ADR 0010](adr/0010-corpus-in-image.md)). With `azure-search` the image would still carry the pinned text, because quotes are verified against it and never against what Search holds.
 
 ## Trust boundaries
 

@@ -25,6 +25,7 @@ from typing import Any, Protocol, TextIO
 from regcite.answer import Answer
 from regcite.observe import Probe
 from regcite.page import Service
+from regcite.retriever import LOCAL
 
 TRACE_VERSION = 1
 RING_SIZE = 100
@@ -50,6 +51,14 @@ def retrieval_of(answer: Answer) -> str:
     if answer.reranked.startswith("on"):
         return "reranked"
     return answer.retrieval
+
+
+def retriever_of(answer: Answer, service: Service) -> str:
+    """Which retriever ranked this request's passages. A question settled by lookup, definition or
+    scope rules is served by the lexical index in memory, whichever retriever is selected."""
+    if answer.retrieval == "hybrid" and service.index is not None:
+        return service.index.name
+    return LOCAL
 
 
 def _chunks(answer: Answer, probe: Probe, service: Service) -> list[dict[str, Any]]:
@@ -129,6 +138,7 @@ def build(
         "question_logged": log_questions,
         "mode": mode,
         "retrieval": retrieval_of(answer),
+        "retriever": retriever_of(answer, service),
         "timings_ms": timings,
         "chunks": _chunks(answer, probe, service),
         "quotes": quotes,

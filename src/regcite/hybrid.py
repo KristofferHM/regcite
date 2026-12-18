@@ -55,6 +55,10 @@ def _ranks(ranking: Sequence[str]) -> Mapping[str, int]:
 
 
 class HybridIndex:
+    """The reference ``retriever.Retriever``: in memory, offline."""
+
+    name = "local"
+
     def __init__(
         self, chunks: Iterable[Chunk], embedder: Embedder, vectors: Path | None = None
     ) -> None:

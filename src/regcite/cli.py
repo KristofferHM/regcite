@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -26,7 +27,7 @@ from regcite.evaluate import (
     unverified_quotes,
 )
 from regcite.generate import GeneratedAnswerer, render_generation
-from regcite.hybrid import HybridHit, HybridIndex, load_hybrid
+from regcite.hybrid import HybridHit
 from regcite.llm_providers import (
     PROVIDER_VARIABLE,
     Generator,
@@ -41,6 +42,14 @@ from regcite.parse import Chunk
 from regcite.profiles import DEFAULT as DEFAULT_PROFILE
 from regcite.profiles import PROFILES, Profile, ProfileError, profile
 from regcite.rerank import DEFAULT, FETCH, Reranker, load_reranker
+from regcite.retriever import (
+    LOCAL,
+    RETRIEVER_VARIABLE,
+    Retriever,
+    RetrieverError,
+    open_retriever,
+    retriever_name,
+)
 from regcite.translate import ENVIRONMENT as TRANSLATE_VARIABLE
 from regcite.translate import FLAG as TRANSLATE_FLAG
 from regcite.translate import Translating, Translation, Translator, model_label, required
@@ -63,7 +72,7 @@ TRANSLATE = (
     " the English pipeline then runs unchanged, every quote stays the act's English text, and the"
     f" translation is shown beside the answer. Needs {PROVIDER_VARIABLE}; off by default"
 )
-Load = Callable[[list[Chunk]], HybridIndex]
+Load = Callable[[list[Chunk]], Retriever]
 
 
 def search_lines(hits: list[HybridHit]) -> str:
@@ -157,6 +166,8 @@ def run_variant(
     answerer = Answerer(acts.values(), load, open_reranker if reranked else None, chosen.naming)
     timed = Timed(answerer if translate is None else Translating(answerer, translate))
     run = evaluate(golden, acts, timed)
+    if (retriever := retriever_name()) != LOCAL:  # so that no baseline can be taken for its own
+        run = replace(run, inputs={**run.inputs, "retriever": retriever})
     problem = answerer.rerank_problem if reranked else ""
     return Variant(
         reranked,
@@ -282,11 +293,11 @@ def run_evaluation(args: argparse.Namespace) -> int:
     acts = {act.celex: act for act in acts_of(args, chosen)}
     golden = args.golden or args.root / chosen.golden
     # One hybrid index for both variants, opened before either is timed.
-    opened: list[HybridIndex] = []
+    opened: list[Retriever] = []
 
-    def load(chunks: list[Chunk]) -> HybridIndex:
+    def load(chunks: list[Chunk]) -> Retriever:
         if not opened:
-            opened.append(load_hybrid(chunks, profile=chosen))
+            opened.append(open_retriever(chunks, chosen))
         return opened[0]
 
     with contextlib.suppress(ModelError, ImportError, OSError, ValueError):
@@ -336,6 +347,17 @@ def run_evaluation(args: argparse.Namespace) -> int:
         return 0
     if args.no_gate:
         print("Gate: not run.")
+        return 0
+    if (retriever := retriever_name()) != LOCAL:
+        problems = unverified_quotes(run)
+        for problem in problems:
+            print(f"GATE FAILED {problem}", file=sys.stderr)
+        if problems:
+            return 3
+        print(
+            f"Gate: not run on {retriever} (the baseline is the {LOCAL} retriever's); every"
+            " displayed quote verified."
+        )
         return 0
     if not path.is_file():
         print(f"GATE FAILED no baseline at {path}", file=sys.stderr)
@@ -465,7 +487,7 @@ def run_agent_evaluation(args: argparse.Namespace) -> int:
         path.write_bytes((json.dumps(baseline, indent=2) + "\n").encode("utf-8"))
         print(f"Baseline written to {path}. Review it as its own change.")
         return 0
-    if args.no_gate or not scripted or args.repeat is not None:
+    if args.no_gate or not scripted or args.repeat is not None or retriever_name() != LOCAL:
         print("Gate: not run.")
         return 0
     try:
@@ -582,6 +604,7 @@ def run_server(args: argparse.Namespace) -> int:
     )
     print(
         f"Index loaded: profile {service.profile.name}, {len(service.chunks)} passages."
+        f"{'' if retriever_name() == LOCAL else f' Retriever: {retriever_name()}.'}"
         f" Page: http://{args.host}:{args.port}"
     )
     print(
@@ -765,6 +788,18 @@ def main(argv: list[str] | None = None) -> int:
     except LLMProviderError as error:
         print(f"ERROR provider unusable: {error}", file=sys.stderr)
         return 1
+    try:  # so is an unsupported retriever; and no committed record is written from another one
+        retriever = retriever_name()
+    except RetrieverError as error:
+        print(f"ERROR retriever unusable: {error}", file=sys.stderr)
+        return 1
+    if retriever != LOCAL and (
+        getattr(args, "write_baseline", None) is not None or getattr(args, "write_docs", False)
+    ):
+        parser.error(
+            f"the committed baselines and tables are of the {LOCAL} retriever; unset"
+            f" {RETRIEVER_VARIABLE} to write one"
+        )
     if args.command == "agent-eval" and (refused := check_agent_eval(args)):
         agent_eval.error(refused)
     # A profile without a golden set has no numbers; none are made up for it.
@@ -777,7 +812,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "search":
             chunks = [chunk for act in acts_of(args, args.corpus) for chunk in act.chunks]
-            hits = load_hybrid(chunks, profile=args.corpus).search(args.query, args.limit)
+            hits = open_retriever(chunks, args.corpus).search(args.query, args.limit)
             sys.stdout.write(search_lines(hits))
             return 0
         if args.command == "eval":
@@ -804,6 +839,9 @@ def main(argv: list[str] | None = None) -> int:
             answer = ask(question, args.root, reranker, args.corpus, annexes=True)
         else:
             answer = ask(question, args.root, reranker, args.corpus)
+    except RetrieverError as error:
+        print(f"ERROR retriever unusable: {error}", file=sys.stderr)
+        return 1
     except ModelError as error:
         print(f"ERROR model unusable: {error}", file=sys.stderr)
         print(f"Run: {RELOAD}", file=sys.stderr)

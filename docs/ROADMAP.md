@@ -86,7 +86,7 @@ If Azure is blocked by the end of E11, release locally, record the blocker, and 
 
 ## Stretch, in order
 
-RC-03 annexes and tables, RC-23 Azure AI Search, RC-11 agent loop, RC-16 ablation. Start one only when every Must due by that evening is done. Until RC-23 ships, Azure runs the local index and the CV must not claim AI Search.
+RC-03 annexes and tables, RC-23 Azure AI Search, RC-11 agent loop, RC-16 ablation. Start one only when every Must due by that evening is done. RC-23's adapter was built on 2026-12-18 but not measured; Azure runs the local index, and the CV must not claim AI Search until it is.
 
 ## Cut order for Musts
 

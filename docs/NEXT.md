@@ -1,7 +1,8 @@
 # Next: considered, not built
 
-RegCite stopped at v1.0.0 on 2026-12-17. Nothing below is built, and none of it will be built under
-this tag. Each item says why it matters and a rough size: **small** (a day or less), **medium**
+RegCite stopped at v1.0.0 on 2026-12-17. Nothing below is built under that tag. One item has been
+started since: the Azure AI Search adapter (RC-23, [ADR 0012](adr/0012-retriever-seam.md)), whose
+remaining steps are listed. Each item says why it matters and a rough size: **small** (a day or less), **medium**
 (a few days), **large** (a week or more). These sizes are guesses, not measurements.
 
 ## The evaluation
@@ -25,7 +26,7 @@ this tag. Each item says why it matters and a rough size: **small** (a day or le
 | Authentication and question history | The live app is open and keeps no history: traces of the last 100 requests are held in memory only. Accounts and history need storage and a privacy decision, because questions can reveal commercial positions (ENGAGEMENT.md, question 6). | large |
 | An API key and a rate limit | Anyone with the URL can make the live app spend Azure tokens in generated mode. A budget alert gives notice but does not stop spending. | small to medium |
 | Cost in `/metrics` | `/metrics` computes a cost per question only when `REGCITE_PRICE_INPUT_PER_MTOK` and `REGCITE_PRICE_OUTPUT_PER_MTOK` are set. They are not set live, so it reports `null`, "no price configured". Setting them needs a checked price for the Azure deployment. | small |
-| Azure AI Search (RC-23) | The index is in memory, built at container start. That is fine for thousands of passages and wrong for millions. The adapter was planned and never built, so nothing claims AI Search. | medium |
+| Azure AI Search on the real service (what is left of RC-23) | The adapter is built and tested against a fake only. Left, in order: the owner creates the Free service and sets its three variables; `scripts/azure_search_index.py --probe` shows whether vector fields work on that tier; the same script builds the index; the contract suite runs live; the golden set is measured against the local 13/14, with an ablation row. Until then no claim about its quality. The live app would change only by a decision after that. | small |
 | A concurrency test | The app runs one replica with an in-memory index and trace buffer. No test sends simultaneous requests, so behaviour under load is unmeasured. | small |
 
 ## Operations

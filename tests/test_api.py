@@ -38,6 +38,7 @@ TRACE_FIELDS = {
     "question_logged",
     "mode",
     "retrieval",
+    "retriever",
     "timings_ms",
     "chunks",
     "quotes",

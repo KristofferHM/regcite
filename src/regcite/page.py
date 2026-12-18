@@ -11,12 +11,12 @@ from typing import Any
 
 import yaml
 
-from regcite.answer import Answer, Answerer, Claim, coverage_note, load_acts
+from regcite.answer import Answer, Answerer, Claim, coverage_note, hybrid_loader, load_acts
 from regcite.corpus import load_manifest
 from regcite.generated_eval import SIDE_BY_SIDE
-from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.parse import Chunk
 from regcite.profiles import DEFAULT, PROFILES, Profile
+from regcite.retriever import Retriever
 from regcite.verify import ParsedAct
 
 MAX_QUESTION = 500  # characters
@@ -84,7 +84,7 @@ class Service:
     names: Mapping[str, str]
     figures: tuple[Figures, ...]
     lock: threading.Lock = field(default_factory=threading.Lock)
-    index: HybridIndex | None = None  # the hybrid index the answerer searches
+    index: Retriever | None = None  # the retriever the answerer searches
     index_load_ms: float | None = None  # how long it took to open, at start
     corpus: Mapping[str, str] = field(default_factory=dict)  # CELEX -> sha256 of its text
     profile: Profile = PROFILES[DEFAULT]
@@ -272,20 +272,16 @@ def mode_figures(
 
 def open_service(
     root: Path,
-    load: Callable[[list[Chunk]], HybridIndex] | None = None,
+    load: Callable[[list[Chunk]], Retriever] | None = None,
     chosen: Profile | None = None,
     annexes: bool = False,
 ) -> Service:
     """Load the profile's corpus and build its index now, or raise; nothing is left for the first
     visitor. Unlike ``ask``, which falls back to lexical search, the page does not start without
-    the model.
+    the model. A retriever that cannot be used raises RetrieverError: none takes its place.
     """
     chosen = chosen or PROFILES[DEFAULT]
-    if load is None:
-
-        def load(chunks: list[Chunk]) -> HybridIndex:
-            return load_hybrid(chunks, profile=chosen)
-
+    load = load or hybrid_loader(chosen)
     manifest = root / chosen.manifest
     pinned = load_manifest(manifest)
     acts = {act.celex: act for act in load_acts(root, chosen, annexes)}

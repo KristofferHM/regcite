@@ -51,11 +51,11 @@ from regcite import observe
 from regcite.annex import AnnexError, is_annex_path, parse_annexes
 from regcite.corpus import CorpusError, load_manifest, raw_path, read_xhtml
 from regcite.dense import passage_text
-from regcite.hybrid import HybridIndex, load_hybrid
 from regcite.model import MODEL_ID, ModelError
 from regcite.parse import Chunk, in_unit, is_deleted_marker
 from regcite.profiles import DEFAULT, MARITIME_NAMES, PROFILES, Naming, Profile
 from regcite.rerank import FETCH, RERANKER_ID, Reranker, Reranking, rerank
+from regcite.retriever import LOCAL, Retriever, RetrieverError, open_retriever
 from regcite.search import Hit, LexicalIndex, defined_terms, tokenise
 from regcite.verify import Citation, ParsedAct, Rejected, by_celex, verify
 
@@ -82,6 +82,13 @@ COVERAGE_NOTE_ANNEXES = (
 
 def coverage_note(acts: Iterable[ParsedAct]) -> str:
     return COVERAGE_NOTE_ANNEXES if any(a.annex_tables for a in acts) else COVERAGE_NOTE
+
+
+def fused_by(retriever: str) -> str:
+    """How the passages were ranked, as an answer says it."""
+    if retriever == LOCAL:
+        return f"Lexical and dense ({MODEL_ID}) rankings were fused."
+    return f"Full-text and dense ({MODEL_ID}) rankings were fused by {retriever}."
 
 
 def searched_units(note: str) -> str:
@@ -461,13 +468,13 @@ class Answerer:
     def __init__(
         self,
         acts: Iterable[ParsedAct],
-        load: Callable[[list[Chunk]], HybridIndex] | None = None,
+        load: Callable[[list[Chunk]], Retriever] | None = None,
         reranker: Callable[[], Reranker] | None = None,
         naming: Naming = MARITIME_NAMES,
     ) -> None:
         self._naming = naming
         self._load = load
-        self._hybrid: HybridIndex | None = None
+        self._hybrid: Retriever | None = None
         self._retrieval_reason = "Lexical search only: hybrid search was not asked for."
         self._open = reranker
         self._rerank_asked = reranker is not None
@@ -529,13 +536,16 @@ class Answerer:
             found = self._index.search(query, limit=max(1, len(self._chunks)))
             return [hit for hit in found if hit.celex in scope]
 
-    def _open_hybrid(self) -> HybridIndex | None:
+    def _open_hybrid(self) -> Retriever | None:
         if self._load:
             load, self._load = self._load, None
             try:
                 with observe.timed("index_load"):
                     self._hybrid = load(list(self._chunks.values()))
-                self._retrieval_reason = f"Lexical and dense ({MODEL_ID}) rankings were fused."
+                self._retrieval_reason = fused_by(self._hybrid.name)
+            except RetrieverError:
+                self._load = load  # so that the next question fails too, not turns lexical
+                raise
             except ModelError:
                 self._retrieval_reason = (
                     "Lexical search only: the embedding model is missing or not the pinned one"
@@ -1028,9 +1038,11 @@ def answerer_for(
     return Answerer(acts, hybrid_loader(chosen), reranker, chosen.naming)
 
 
-def hybrid_loader(chosen: Profile) -> Callable[[list[Chunk]], HybridIndex]:
-    def load(chunks: list[Chunk]) -> HybridIndex:
-        return load_hybrid(chunks, profile=chosen)
+def hybrid_loader(chosen: Profile) -> Callable[[list[Chunk]], Retriever]:
+    """Opens the retriever ``REGCITE_RETRIEVER`` selects; unset, the local index."""
+
+    def load(chunks: list[Chunk]) -> Retriever:
+        return open_retriever(chunks, chosen)
 
     return load
 

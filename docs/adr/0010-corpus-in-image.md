@@ -44,6 +44,7 @@ page both carry (`docs/RISKS.md`).
 
 ## Revisit when
 
-The index moves to AI Search (RC-23), at which point the image keeps the corpus for the reranker and the refusal gate to
+The live app's index moves to AI Search (RC-23 built the adapter, [ADR 0012](0012-retriever-seam.md); the live app does
+not use it), at which point the image keeps the corpus for the reranker and the refusal gate to
 quote from, or a corpus too large for an image is pinned — then a mounted volume becomes the right answer and this ADR
 is superseded.

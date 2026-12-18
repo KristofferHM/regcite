@@ -65,13 +65,15 @@ Corpus and model weights are fetched by pinned hash and kept in the CI cache, ne
 
 Sources: [search limits](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity), [search tiers](https://learn.microsoft.com/en-us/azure/search/search-sku-tier), [Container Apps billing](https://learn.microsoft.com/en-us/azure/container-apps/billing), [limited access](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/limited-access), [OpenAI quotas](https://learn.microsoft.com/en-us/azure/foundry/openai/quotas-limits).
 
-- ASSUMPTION: vector fields work on Free (the limits page lists vector dimensions for it, but no separate vector quota). A one-document vector query when RC-23 starts confirms it.
-- ASSUMPTION: the owner's subscription has non-zero quota for one chat model. The portal's quota page confirms it.
-- ASSUMPTION: Azure OpenAI tokens are billed, with no permanent free allowance, so "free tier only" permits it solely against account credit. The price page and the owner confirm it.
-- ASSUMPTION: Sweden Central offers every service. Portal creation confirms it.
-- ASSUMPTION: role-based query access works on Search Free. If not, use a query key as a Container Apps secret.
+Assumptions, as of 2026-12-18:
 
-AI Search applies only once stretch story RC-23 ships; until then the app uses the local index on Azure Files.
+- ASSUMPTION, **still open**: vector fields work on Free (the limits page lists vector dimensions for it, but no separate vector quota). `uv run python scripts/azure_search_index.py --probe` tests it with one document, once the service exists. It has not been run.
+- **Confirmed**: the owner's subscription has non-zero quota for one chat model. The `chat` deployment answers live ([DEPLOYED.md](DEPLOYED.md)).
+- ASSUMPTION, **still open**: Azure OpenAI tokens are billed, with no permanent free allowance, so "free tier only" permits it solely against account credit. The price page and the owner confirm it.
+- ASSUMPTION, **confirmed in part**: Sweden Central offers every service. Container Apps runs there ([DEPLOYED.md](DEPLOYED.md)). AI Search is open until the owner has created it.
+- **Not needed, never tested**: role-based query access on Search Free. The owner has ruled out managed identity, so the adapter uses a query key ([ADR 0012](adr/0012-retriever-seam.md)).
+
+The AI Search rows apply only to the optional `azure-search` retriever. The live app does not use it: its index is in the image ([ADR 0010](adr/0010-corpus-in-image.md)).
 
 ## Cost guardrail
 

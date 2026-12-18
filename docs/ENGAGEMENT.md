@@ -113,6 +113,8 @@ The texts and models land outside the repository (`data/raw`, ignored, and the u
 | `REGCITE_AZURE_DEPLOYMENT` | Azure OpenAI: the deployment is the model |
 | `REGCITE_AZURE_API_VERSION` | optional, default `2024-10-21` |
 
+Three select the retriever: `REGCITE_RETRIEVER` (`local`, the default, or `azure-search`), and for `azure-search` `REGCITE_SEARCH_ENDPOINT` and `REGCITE_SEARCH_QUERY_KEY`. `REGCITE_SEARCH_ADMIN_KEY` is for `scripts/azure_search_index.py` on a person's machine only; never give it to the app.
+
 Seven more are optional: `REGCITE_CACHE` (where models and vectors live), `REGCITE_TRANSLATE_QUESTION` (`on` makes `serve` offer question translation, as its `--translate-question` does; it needs a model), `REGCITE_OPENAI_BASE_URL`, `REGCITE_OPENAI_API_KEY` and `REGCITE_OPENAI_MODEL` (the agent on any OpenAI-compatible endpoint), and `REGCITE_PRICE_INPUT_PER_MTOK` and `REGCITE_PRICE_OUTPUT_PER_MTOK` (the cost estimate in `/metrics`). A missing or unknown value stops the start, naming the variable; no value is ever printed.
 
 **5. The three things that will bite you:**

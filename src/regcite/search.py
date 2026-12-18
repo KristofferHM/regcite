@@ -52,6 +52,16 @@ def tokenise(text: str) -> list[str]:
     return _TOKEN.findall(text.lower())
 
 
+def reference_unit(query: str) -> tuple[str, bool] | None:
+    """The unit a query names if it is an article reference and nothing else, and whether it can be
+    nothing but one: "2018" may be a year; "Article 2018" is a missing article."""
+    reference = _REFERENCE.fullmatch(query)
+    if not reference:
+        return None
+    unit = f"article {reference['number']}{''.join(reference['parts'].split())}".lower()
+    return unit, bool(reference["word"] or reference["parts"])
+
+
 def defined_terms(chunk: Chunk) -> set[str]:
     return {
         " ".join(tokenise(term))
@@ -103,17 +113,15 @@ class LexicalIndex:
         return Hit(c.chunk_id, c.celex, c.version, c.article, c.path, score, match, snippet)
 
     def _by_reference(self, query: str, terms: list[str]) -> list[Hit] | None:
-        reference = _REFERENCE.fullmatch(query)
-        if not reference:
+        reference = reference_unit(query)
+        if reference is None:
             return None
-        unit = f"article {reference['number']}{''.join(reference['parts'].split())}".lower()
+        unit, explicit = reference
         hits = [
             self._hit(i, self._score(i, terms), "reference", set())
             for i, chunk in enumerate(self._chunks)
             if in_unit(same_label(chunk.path), unit)  # every list that has this label
         ]
-        # "2018" may be a year; "Article 2018" cannot be anything but a missing article.
-        explicit = reference["word"] or reference["parts"]
         return hits if hits or explicit else None
 
     def is_reference(self, query: str) -> bool:

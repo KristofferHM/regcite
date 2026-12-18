@@ -71,6 +71,10 @@ class DenseIndex:
         if not np.isfinite(self._vectors).all():
             raise ValueError("a vector holds a value that is not a number")
 
+    def rows(self) -> tuple[list[Chunk], Vectors]:
+        """The chunks in order, and the vector of each: what RC-23 uploads."""
+        return self._chunks, self._vectors
+
     def search(self, query: str, limit: int = 10) -> list[DenseHit]:
         """Every chunk has a similarity, so this gives ``limit`` hits for any words at all."""
         if limit < 1:

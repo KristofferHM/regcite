@@ -44,6 +44,7 @@ from regcite.page import (
     retrieval_line,
     search_lines,
 )
+from regcite.retriever import RetrieverError
 
 if TYPE_CHECKING:
     from regcite.library import Library
@@ -136,7 +137,14 @@ class Server:
         return self._library
 
     def ask(self, question: str, mode: str, translate: bool = False) -> Result:
-        """Answer one question and trace it: the one path of both the API and the page."""
+        """Answer one question and trace it: the one path of both the API and the page. A retriever
+        that fails fails the request, in every mode: nothing else is searched in its place."""
+        try:
+            return self._ask(question, mode, translate)
+        except RetrieverError as error:
+            raise Unavailable(502, f"The retriever failed: {error}") from None
+
+    def _ask(self, question: str, mode: str, translate: bool) -> Result:
         service = self.service
         if service is None:
             raise Unavailable(503, "The corpus and its index are not loaded.")
@@ -307,6 +315,7 @@ class Server:
             },
             "index": {
                 "retrieval": "hybrid",
+                "retriever": index.name,
                 "embedder": index.embedder,
                 "digest": index.digest,
                 "load_ms": service.index_load_ms,

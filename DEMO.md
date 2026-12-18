@@ -162,8 +162,8 @@ Azure             Container Apps, scale-to-zero, one replica max, budget alerts 
 
 "Everything on screen is a number I can reproduce: the corpus is pinned by hash, the tests gate the merge, the
 evaluation gates the baseline, and the deployment is a pinned image digest. What is **not** built is equally clear —
-annexes only behind a flag, Swedish only by translating the question, no Azure AI Search, and both language
-models measured in the answer path lose to the extractive rules on this golden set. I would rather
+annexes only behind a flag, Swedish only by translating the question, an Azure AI Search adapter that is not yet
+measured and not what runs here, and both language models measured in the answer path lose to the extractive rules on this golden set. I would rather
 show you the boundary than pretend it isn't there."
 
 ## Questions you should expect
@@ -173,8 +173,9 @@ show you the boundary than pretend it isn't there."
 only if it rests on a verified quote that holds its words; the default stays extractive because it finds more.
 
 **"Why doesn't it just use Azure AI Search / Azure OpenAI?"** Azure OpenAI is used: generated mode is measured on the
-`chat` deployment and answers live through it. AI Search is not built; the index is in memory
-([NEXT.md](docs/NEXT.md)).
+`chat` deployment and answers live through it. The live index is in memory. An AI Search adapter exists
+([ADR 0012](docs/adr/0012-retriever-seam.md)), tested against a fake of its API and not yet measured on the real
+service ([NEXT.md](docs/NEXT.md)).
 
 **"What would you do for a client corpus?"** Point the manifest at their CELEX set — it is manifest-driven, the parser
 and verifier do not know what a ship is. The `reach` profile (REACH and CLP) loads and answers to show it; it has no

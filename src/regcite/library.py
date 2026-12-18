@@ -7,9 +7,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from regcite import observe
-from regcite.hybrid import HybridIndex
 from regcite.model import ModelError
 from regcite.parse import Chunk
+from regcite.retriever import LOCAL, Retriever, RetrieverError
 from regcite.search import LexicalIndex
 from regcite.verify import Citation, ParsedAct, Rejected, Verified, by_celex, unit_of, verify
 
@@ -48,17 +48,17 @@ class Library:
     def __init__(
         self,
         acts: Iterable[ParsedAct],
-        load: Callable[[list[Chunk]], HybridIndex] | None = None,
+        load: Callable[[list[Chunk]], Retriever] | None = None,
     ) -> None:
         self.acts = by_celex(acts)
         self._chunks = {c.chunk_id: c for act in self.acts.values() for c in act.chunks}
         self._load = load
-        self._hybrid: HybridIndex | None = None
+        self._hybrid: Retriever | None = None
         self._lexical: LexicalIndex | None = None
         self.retrieval = "lexical"
         self.retrieval_reason = "No search was made."
 
-    def _open(self) -> HybridIndex | None:
+    def _open(self) -> Retriever | None:
         if self._lexical is None:
             self._lexical = LexicalIndex(self._chunks.values())
             self.retrieval_reason = "Lexical search only: hybrid search was not asked for."
@@ -68,7 +68,14 @@ class Library:
                 with observe.timed("index_load"):
                     self._hybrid = load(list(self._chunks.values()))
                 self.retrieval = "hybrid"
-                self.retrieval_reason = "Lexical and dense rankings were fused."
+                self.retrieval_reason = (
+                    "Lexical and dense rankings were fused."
+                    if self._hybrid.name == LOCAL
+                    else f"Full-text and dense rankings were fused by {self._hybrid.name}."
+                )
+            except RetrieverError:
+                self._load = load  # so that the next question fails too, not turns lexical
+                raise
             except ModelError:
                 self.retrieval_reason = (
                     "Lexical search only: the embedding model is missing or not the pinned one"

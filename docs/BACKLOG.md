@@ -39,9 +39,9 @@ As asker I want paraphrases found.
 - Given fused candidates, when reranked, then order and latency are logged.
 - Given the reranker is off, when evaluated, then both variants appear in the report; if it does not help on the dev split, it ships off.
 
-**RC-23 Azure AI Search adapter · Should · 3 · stretch**
-- Given the retriever contract tests, when run against Azure, then the same suite passes as locally.
-- Given an index above 40 MB, when uploading, then it aborts.
+**RC-23 Azure AI Search adapter · Should · 3 · stretch** · built 2026-12-18 ([ADR 0012](adr/0012-retriever-seam.md)), **not done**: never run against the real service
+- Given the retriever contract tests, when run against Azure, then the same suite passes as locally. *Open: it passes locally and against a fake of the REST API; the live run needs the owner's service.*
+- Given an index above 40 MB, when uploading, then it aborts. *Met: `tests/test_azure_search.py`.*
 
 ## C Answering
 
