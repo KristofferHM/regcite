@@ -1,12 +1,14 @@
 # ADR 0002: Index
 
-Status: proposed
+Status: accepted, amended: the local adapter is BM25 in Python and exact vector search, both in memory
+(`src/regcite/search.py`, `src/regcite/dense.py`, fused in `src/regcite/hybrid.py`), not SQLite FTS5. The `Retriever`
+interface and the Azure adapter are not built yet (RC-23).
 
 ## Context
 The app must run without an account, yet demonstrate Azure hybrid search within 50 MB and 3 indexes.
 
 ## Decision
-One `Retriever` interface, two adapters: SQLite FTS5 with exact vector search locally; Azure AI Search Free on Azure. RegCite performs RRF itself. The local adapter is the reference for the gate.
+One `Retriever` interface, two adapters: SQLite FTS5 *(amended: BM25 in memory; see Status)* with exact vector search locally; Azure AI Search Free on Azure. RegCite performs RRF itself. The local adapter is the reference for the gate.
 
 ## Rejected
 - **Azure only**: breaks the no-account rule.

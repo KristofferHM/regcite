@@ -1,12 +1,14 @@
 # ADR 0003: Embeddings and reranking
 
-Status: proposed
+Status: accepted, amended: the reranker was judged on the whole golden set, which has no `dev` split
+(`corpus/golden-set.yaml`), and ships off (`DEFAULT` in `src/regcite/rerank.py`). The embedding model is as decided
+(`src/regcite/model.py`).
 
 ## Context
 CI needs determinism without a key; storage is scarce; legal vocabulary is literal.
 
 ## Decision
-Local `bge-small-en-v1.5` (384 dimensions) in every profile and `ms-marco-MiniLM-L6-v2` as reranker, both ONNX on CPU with pinned hashes. Reranking ships only if it helps on `dev`.
+Local `bge-small-en-v1.5` (384 dimensions) in every profile and `ms-marco-MiniLM-L6-v2` as reranker, both ONNX on CPU with pinned hashes. Reranking ships only if it helps on `dev` *(amended: on the whole golden set; see Status)*.
 
 ASSUMPTION: both licences allow this use, the 512-token limit suits our chunks, and they fit a 1 GiB container. Model cards and an RC-04b memory measurement confirm it.
 
