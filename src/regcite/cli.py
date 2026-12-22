@@ -583,6 +583,11 @@ def run_server(args: argparse.Namespace) -> int:
     except ValueError as error:
         print(f"ERROR prices unusable: {error}", file=sys.stderr)
         return 1
+    try:
+        guard = serve.guard_from()
+    except ValueError as error:
+        print(f"ERROR guard unusable: {error}", file=sys.stderr)
+        return 1
     print("Loading the corpus and the index (the first time embeds every passage) ...", flush=True)
     try:
         if annexes_of(args):
@@ -601,6 +606,8 @@ def run_server(args: argparse.Namespace) -> int:
         translator=translator,
         traces=traces,
         metrics=observe.Metrics(prices=prices),
+        rate_limit=guard.rate_limit(),
+        api_key=guard.key,
     )
     print(
         f"Index loaded: profile {service.profile.name}, {len(service.chunks)} passages."
@@ -618,6 +625,13 @@ def run_server(args: argparse.Namespace) -> int:
         print(f"Question translation: offered on each request that asks for it, model {label}.")
     if args.log_questions:
         print("WARNING --log-questions: the text of every question is written to the log.")
+    limit = (
+        f"at most {guard.limit} per client per {guard.window} s" if guard.limit else "no rate limit"
+    )
+    print(
+        f"Model-calling requests: {limit};"
+        f" API key {'required' if guard.key else 'not required'}. Extractive: open."
+    )
     sys.stdout.flush()
     serve.run(service, args.host, args.port, options)
     return 0

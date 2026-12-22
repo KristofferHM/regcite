@@ -17,7 +17,7 @@ L/I = likelihood/impact, judged low, medium or high.
 | R11 | Tables parse wrongly | H | H | Excluded until RC-03 (Should); then exclude and report what cannot parse. Refuse, and say annexes are not indexed. |
 | R15 | No local Docker: container faults surface late | M | M | CI builds from E9; small Dockerfile; demo runs without a container. |
 | R16 | Azure demo lacks AI Search, which the ad's vector-search focus may expect | H | M | The adapter is built (RC-23, [ADR 0012](adr/0012-retriever-seam.md)), not measured, and not what the live app runs; say all three. |
-| R12 | Public endpoint abused | M | M | Rate limit, caps, extractive default. |
+| R12 | Public endpoint abused | M | M | Extractive default. In the code, not yet deployed: a per-client rate limit on model-calling requests and an optional API key (`src/regcite/serve.py`, [DEPLOYED.md](DEPLOYED.md#the-guard-on-model-calling-requests-in-the-code-not-live)); the live app runs a commit without them. |
 | R13 | Prompt injection | L | M | Read-only tools, verifier outside the model, test. |
 | R14 | Threshold overfits | M | H | Dev/gate split assigned before any run. |
 

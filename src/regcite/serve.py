@@ -13,14 +13,22 @@
 
 The index is loaded before the port is opened, so a server that answers has one. Every response
 carries a policy that lets the browser run no script and send nothing elsewhere.
+
+A request that calls a language model (mode agent or generated, or translate) is guarded: with
+REGCITE_API_KEY set it needs that key (401 without), and each client may make at most
+REGCITE_RATE_LIMIT of them in REGCITE_RATE_WINDOW_SECONDS (429 beyond). Extractive requests use no
+model and are never guarded.
 """
 
+import hmac
+import math
 import os
 import re
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections import OrderedDict, deque
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -76,6 +84,155 @@ def build_commit() -> str:
 
 MODES = ("extractive", "agent", "generated")
 
+RATE_LIMIT = "REGCITE_RATE_LIMIT"
+RATE_WINDOW = "REGCITE_RATE_WINDOW_SECONDS"
+API_KEY = "REGCITE_API_KEY"
+DEFAULT_RATE_LIMIT = 10
+DEFAULT_RATE_WINDOW = 3600
+MAX_CLIENTS = 10_000  # clients tracked at once; the memory the limit can take is bounded by it
+_CLIENT_CHARS = 64  # a client key longer than an IPv6 address is cut, not stored whole
+FORM_KEY = "key"  # the page's field for the API key
+
+
+def calls_a_model(mode: str, translate: bool) -> bool:
+    """Whether a request spends model tokens: every mode but extractive, and any translation."""
+    return mode != "extractive" or translate
+
+
+class RateLimit:
+    """A sliding window per client: at most ``limit`` admitted requests in any ``window`` seconds.
+
+    Memory is bounded: a client's expired times are dropped when it is next seen, a client with
+    none left is forgotten, and at most ``max_clients`` are tracked. When that many hold live
+    times, a new client is refused until one expires, rather than an old one forgotten (which
+    would hand its quota back)."""
+
+    def __init__(
+        self,
+        limit: int,
+        window: float,
+        clock: Callable[[], float] = time.monotonic,
+        max_clients: int = MAX_CLIENTS,
+    ) -> None:
+        if limit < 1 or not (math.isfinite(window) and window > 0) or max_clients < 1:
+            raise ValueError("a rate limit needs a limit, a window and a client cap above zero")
+        self.limit = limit
+        self.window = window
+        self._clock = clock
+        self._max_clients = max_clients
+        self._seen: OrderedDict[str, deque[float]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._seen)
+
+    def _expire(self, client: str, now: float) -> deque[float] | None:
+        times = self._seen.get(client)
+        if times is None:
+            return None
+        while times and times[0] <= now - self.window:
+            times.popleft()
+        if not times:
+            del self._seen[client]
+            return None
+        return times
+
+    def admit(self, client: str) -> float | None:
+        """None if the request is admitted (and counted); else the seconds until it would be."""
+        with self._lock:
+            now = self._clock()
+            times = self._expire(client, now)
+            if times is None:
+                if len(self._seen) >= self._max_clients:
+                    for other in list(self._seen):
+                        self._expire(other, now)
+                if len(self._seen) >= self._max_clients:
+                    soonest = min(t[0] for t in self._seen.values())
+                    return max(soonest + self.window - now, 0.0)
+                fresh: deque[float] = deque()
+                self._seen[client] = times = fresh
+            if len(times) >= self.limit:
+                return max(times[0] + self.window - now, 0.0)
+            times.append(now)
+            return None
+
+
+@dataclass(frozen=True)
+class Guard:
+    """What guards the model-calling requests, as read from the environment. ``key`` is never
+    shown: not in its repr, not in /healthz, not in any message."""
+
+    limit: int = DEFAULT_RATE_LIMIT  # 0: no rate limit
+    window: int = DEFAULT_RATE_WINDOW
+    key: str | None = field(default=None, repr=False)
+
+    def rate_limit(self, clock: Callable[[], float] = time.monotonic) -> RateLimit | None:
+        return RateLimit(self.limit, self.window, clock) if self.limit else None
+
+
+def guard_from(environment: Mapping[str, str] = os.environ) -> Guard:
+    """The guard the environment asks for; the defaults for what it leaves unset. Raises
+    ValueError, naming the variable but never the key's value, for a value that is not usable."""
+    values: dict[str, int] = {}
+    for name, default, least in (
+        (RATE_LIMIT, DEFAULT_RATE_LIMIT, 0),
+        (RATE_WINDOW, DEFAULT_RATE_WINDOW, 1),
+    ):
+        text = environment.get(name, "").strip()
+        if not text:
+            values[name] = default
+            continue
+        try:
+            values[name] = int(text)
+        except ValueError:
+            raise ValueError(f"{name} must be a whole number, not {text!r}") from None
+        if values[name] < least:
+            raise ValueError(f"{name} must be {least} or more, not {values[name]}")
+    key = environment.get(API_KEY, "")
+    if key != key.strip():
+        raise ValueError(f"{API_KEY} must not begin or end with white space")
+    if key and not key.isascii():
+        raise ValueError(f"{API_KEY} must be ASCII, as an HTTP header is")
+    return Guard(values[RATE_LIMIT], values[RATE_WINDOW], key or None)
+
+
+def client_of(request: Request) -> str:
+    """The client a request is counted against: the first X-Forwarded-For hop when there is one
+    (Azure Container Apps answers behind a proxy), else the socket's peer. Used for nothing else.
+    The first hop is whatever the client sent, so a client that rewrites it is counted afresh; the
+    cap on tracked clients bounds what that buys."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    first = forwarded.split(",", 1)[0].strip()
+    if first:
+        return first[:_CLIENT_CHARS]
+    return request.client.host if request.client else "unknown"
+
+
+def bearer(request: Request) -> str | None:
+    """The token of an ``Authorization: Bearer <token>`` header, or None."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    return token.strip() or None
+
+
+def key_matches(given: str | None, key: str) -> bool:
+    """A constant-time comparison; a missing key never matches."""
+    if given is None:
+        return False
+    return hmac.compare_digest(given.encode("utf-8"), key.encode("utf-8"))
+
+
+class Refused(Exception):
+    """A model-calling request the guard turns away: 401 without the key, 429 over the limit."""
+
+    def __init__(self, status: int, detail: str, headers: dict[str, str]) -> None:
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+        self.headers = headers
+
 
 @dataclass
 class Options:
@@ -83,7 +240,9 @@ class Options:
     None when agent mode is off. ``generator`` is the language model of generated mode, or None
     when it is off (``REGCITE_LLM_PROVIDER`` unset or ``none``). ``translator``, when set, is
     offered to each request: one that asks for it has its question translated into English
-    before anything else, and is answered on the English (A2b)."""
+    before anything else, and is answered on the English (A2b). ``rate_limit`` and ``api_key``
+    guard the requests that call a model; None for either leaves it off (``regcite serve`` sets
+    them from the environment, ``guard_from``)."""
 
     log_questions: bool = False
     agent: "Callable[[], Provider] | None" = None
@@ -91,6 +250,8 @@ class Options:
     translator: "Translator | None" = None
     traces: trace.Traces = field(default_factory=trace.Traces)
     metrics: observe.Metrics = field(default_factory=observe.Metrics)
+    rate_limit: RateLimit | None = None
+    api_key: str | None = field(default=None, repr=False)
 
 
 class Asked(BaseModel):
@@ -144,9 +305,35 @@ class Server:
         except RetrieverError as error:
             raise Unavailable(502, f"The retriever failed: {error}") from None
 
-    def _ask(self, question: str, mode: str, translate: bool) -> Result:
-        service = self.service
-        if service is None:
+    def guard(self, mode: str, translate: bool, key: str | None, client: str) -> None:
+        """Raise Unavailable if the request cannot be served here, then, for a model-calling
+        request, Refused without the key and then Refused over the client's limit. Nothing is
+        counted against the limit for a request turned away before it."""
+        self.available(mode, translate)
+        if not calls_a_model(mode, translate):
+            return
+        expected = self.options.api_key
+        if expected is not None and not key_matches(key, expected):
+            raise Refused(
+                401,
+                "This mode calls a language model and needs this server's API key: send it as"
+                " 'Authorization: Bearer <key>', or in the page's key field. Extractive mode"
+                " needs none.",
+                {"WWW-Authenticate": "Bearer"},
+            )
+        limit = self.options.rate_limit
+        if limit is not None and (wait := limit.admit(client)) is not None:
+            seconds = max(1, math.ceil(wait))
+            raise Refused(
+                429,
+                f"Too many requests that call a language model: at most {limit.limit} per"
+                f" {limit.window:g} seconds from one client. Try again in {seconds} seconds;"
+                " extractive mode is not limited.",
+                {"Retry-After": str(seconds)},
+            )
+
+    def available(self, mode: str, translate: bool) -> None:
+        if self.service is None:
             raise Unavailable(503, "The corpus and its index are not loaded.")
         if translate and self.options.translator is None:
             raise Unavailable(
@@ -162,6 +349,11 @@ class Server:
             raise Unavailable(
                 503, "Generated mode is off on this server: start it with REGCITE_LLM_PROVIDER set."
             )
+
+    def _ask(self, question: str, mode: str, translate: bool) -> Result:
+        self.available(mode, translate)
+        service = self.service
+        assert service is not None  # noqa: S101 - checked above
         request_id = uuid.uuid4().hex
         started = datetime.now(UTC)
         asked = question
@@ -287,6 +479,16 @@ class Server:
         }
         return [m for m in MODES if not off.get(m, False)]
 
+    def guarded(self) -> dict[str, Any]:
+        """Whether the model-calling requests are guarded, and how: booleans and numbers only."""
+        limit = self.options.rate_limit
+        return {
+            "api_key_required": self.options.api_key is not None,
+            "rate_limit": None
+            if limit is None
+            else {"requests": limit.limit, "window_seconds": limit.window, "clients": len(limit)},
+        }
+
     def health(self) -> tuple[int, dict[str, Any]]:
         service = self.service
         if service is None or not service.chunks:
@@ -323,6 +525,7 @@ class Server:
             "modes": self.modes(),
             **({"translation": "offered"} if self.options.translator is not None else {}),
             "question_logging": self.options.log_questions,
+            "guard": self.guarded(),
             "traces": {"held": len(self.options.traces), "bound": self.options.traces.size},
         }
 
@@ -362,11 +565,14 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
     css = (FOLDER / "page.css").read_text(encoding="utf-8")
 
     @app.post("/ask")
-    def ask(asked: Asked) -> JSONResponse:
+    def ask(asked: Asked, request: Request) -> JSONResponse:
         try:
+            server.guard(asked.mode, asked.translate, bearer(request), client_of(request))
             result = server.ask(asked.question, asked.mode, asked.translate)
         except Unavailable as error:
             raise HTTPException(error.status, error.detail) from None
+        except Refused as error:
+            raise HTTPException(error.status, error.detail, error.headers) from None
         return JSONResponse(result.payload)
 
     @app.get("/healthz")
@@ -389,17 +595,30 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
     def stylesheet() -> Response:
         return Response(css, media_type="text/css")
 
-    def page(request: Request, status: int = 200, **context: Any) -> HTMLResponse:
+    def page(
+        request: Request,
+        status: int = 200,
+        headers: Mapping[str, str] | None = None,
+        **context: Any,
+    ) -> HTMLResponse:
         service = server.service
+        translation_offered = server.options.translator is not None
         context |= {
             "service": service,
             "max_question": MAX_QUESTION,
             "modes": server.modes(),
-            "translation_offered": server.options.translator is not None,
+            "translation_offered": translation_offered,
+            # The field is offered when a model-calling choice is; the key is never sent back.
+            "key_field": FORM_KEY
+            if server.options.api_key is not None
+            and (len(server.modes()) > 1 or translation_offered)
+            else None,
             "log_questions": server.options.log_questions,
             "ring_size": server.options.traces.size,
         }
-        return templates.TemplateResponse(request, "page.html", context, status_code=status)
+        return templates.TemplateResponse(
+            request, "page.html", context, status_code=status, headers=dict(headers or {})
+        )
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> HTMLResponse:
@@ -411,6 +630,7 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
         question: Annotated[str, Form()] = "",
         mode: Annotated[str, Form()] = "extractive",
         translate: Annotated[str, Form()] = "",
+        key: Annotated[str, Form()] = "",
     ) -> HTMLResponse:
         if server.service is None:
             return page(request, 503)
@@ -421,9 +641,14 @@ def web_app(service: Service | None, options: Options | None = None) -> FastAPI:
                 request, 422, question=question, problem=f"At most {MAX_QUESTION} characters."
             )
         try:
+            server.guard(mode, translate == "on", key or None, client_of(request))
             result = server.ask(question, mode, translate == "on")
         except Unavailable as error:
             return page(request, error.status, question=question, problem=error.detail)
+        except Refused as error:
+            return page(
+                request, error.status, error.headers, question=question, problem=error.detail
+            )
         service = server.service
         answer = result.answer
         claims = [

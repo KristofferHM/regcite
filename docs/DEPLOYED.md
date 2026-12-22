@@ -51,6 +51,28 @@ documents-only commit.
    (2 `out_of_scope`), verification 72/72 = 1.0, total p50 21.1 ms and p95 3391 ms, one model
    question at 2,136 tokens in and 301 out. Cost per question is `null`: "no price configured".
 
+## The guard on model-calling requests: in the code, not live
+
+The live commit `e95be41` predates it: on the live app, generated mode is open to anyone with the
+URL. In the code since then, `regcite serve` guards every request that calls a language model
+(mode `generated` or `agent`, or a translated question); extractive requests are never guarded.
+Two settings, read at start, where an invalid value stops the server before it opens a port:
+
+| variable | default when unset | what it does |
+|---|---|---|
+| `REGCITE_RATE_LIMIT` | `10` | model-calling requests per client in the window; `0` turns the limit off. Over it: 429 with `Retry-After` |
+| `REGCITE_RATE_WINDOW_SECONDS` | `3600` | the sliding window, in whole seconds |
+| `REGCITE_API_KEY` | unset: no key asked | when set, a model-calling request needs `Authorization: Bearer <key>` or the key in the page's key field; without it, 401 |
+
+**Neither is set on the live app.** Deployed as it is, a build with the guard would run with the
+defaults: 10 model-calling requests per client per hour, and no key. A client is the first
+`X-Forwarded-For` hop, which the client itself can write; the limit holds back a casual visitor,
+not a determined one, and the table of clients is capped at 10,000, after which new clients are
+refused until an entry expires. The limit is in memory, per replica, and starts empty at each
+restart. `/healthz` reports under `guard` whether a key is required and the limit's numbers, never
+the key. Setting `REGCITE_API_KEY` needs a Container Apps secret, not a plain variable; it has not
+been done.
+
 ## Teardown
 
 **The rehearsal was not run.** It deletes the live app, and the owner has not said yes to it in
