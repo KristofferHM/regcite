@@ -1,7 +1,7 @@
 {
-  "measured_on": "2026-12-14",
-  "commit": "fb7bf8a18492-dirty",
-  "reason": "first baseline of the maritime-wide profile (48 acts, 2026-12-14, docs/CORPUS-EXPANSION.md)",
+  "measured_on": "2026-12-22",
+  "commit": "v1.0.0-3-g44dbf83f437e",
+  "reason": "re-record on a clean commit (was fb7bf8a18492-dirty); same results as 2026-12-17",
   "inputs": {
     "corpus": {
       "32003L0087": "f33f4955f8e0bb403625b7354f27dbf72385743495926ae7338eab788019322a",
